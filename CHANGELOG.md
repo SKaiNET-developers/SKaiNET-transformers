@@ -9,6 +9,15 @@ requiring an engine release. `0.57.1` against engine `0.57.0` is such a release.
 The format roughly follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `IreeModuleRunner.runAll(inputs, maxOutputs)` (`runtime-iree-android`): several float32 tensors in, in argument
+  order, and every result back with its shape, for a module with more than one argument or result (a decode step
+  whose state goes in and comes back out). `libskainet_iree_module.so` rebuilt for both ABIs with Vulkan.
+  LFM2.5-350M's decode step (27 arguments, 23 results) on an arm32 Mali GPU: 152 ms per step.
+
 ## [0.64.1] — 2026-11-07
 
 Against engine **0.63.0**. A packaging fix: Maven Central refused the 0.64.0 deployment, so **0.64.0 was never
