@@ -41,6 +41,10 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
   that keeps the history in the backend's storage. The factory can take the layer as well, for its `slidingWindow`.
 - **Interleaved RoPE stays in the backend** for `BackendAttentionOps`: the rotation of a Llama-style GGUF model runs as
   tensor ops there instead of on a float array, which read the queries and keys of every layer back at every token.
+- **`IreeModuleRunner.runAll(inputs, maxOutputs)`** (`runtime-iree-android`): several float32 tensors in, in argument
+  order, and every result back with its shape, for a module with more than one argument or result (a decode step
+  whose state goes in and comes back out). `libskainet_iree_module.so` rebuilt for both ABIs with Vulkan.
+  LFM2.5-350M's decode step (27 arguments, 23 results) on an arm32 Mali GPU: 152 ms per step.
 
 ### Changed
 

@@ -72,6 +72,22 @@ public class IreeModuleRunner(
         return FloatTensor.fromNative(out, shapeBuffer)
     }
 
+    /**
+     * Invokes the function on every tensor of [inputs], in argument order, and returns every result in order: for a
+     * function with several arguments and results, e.g. a decode step whose state goes in and comes back out. Throws
+     * with the IREE status logged under `skainet_iree` on failure, or when it returns more than [maxOutputs] results.
+     */
+    public fun runAll(inputs: List<FloatTensor>, maxOutputs: Int = 64): List<FloatTensor> {
+        check(handle != 0L) { "runner is closed" }
+        require(inputs.isNotEmpty()) { "runAll needs at least one input" }
+        val shapeBuffers = Array(maxOutputs) { IntArray(1 + FloatTensor.MAX_RANK) }
+        val outs = nativeRunAll(handle, Array(inputs.size) { inputs[it].data }, Array(inputs.size) { inputs[it].shape }, shapeBuffers)
+            ?: throw IllegalStateException(
+                "IREE module run failed (function='$functionName', ${inputs.size} inputs); the cause is in logcat under tag skainet_iree.",
+            )
+        return outs.indices.map { FloatTensor.fromNative(outs[it], shapeBuffers[it]) }
+    }
+
     override fun close() {
         if (handle != 0L) {
             nativeDestroy(handle)
@@ -81,6 +97,7 @@ public class IreeModuleRunner(
 
     private external fun nativeCreate(device: String, vmfbPath: String, irpaPath: String, functionName: String, taskTopologyGroupCount: Int): Long
     private external fun nativeRun(handle: Long, input: FloatArray, inputShape: IntArray, outputShape: IntArray): FloatArray?
+    private external fun nativeRunAll(handle: Long, inputs: Array<FloatArray>, shapes: Array<IntArray>, outputShapes: Array<IntArray>): Array<FloatArray>?
     private external fun nativeDestroy(handle: Long)
 
     public companion object {
