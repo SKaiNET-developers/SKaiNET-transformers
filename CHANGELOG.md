@@ -31,6 +31,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   only at a sentence end whose next sentence starts with the first word of the utterance, which is what a restart
   looks like; a sentence that starts differently stays. Partial transcripts are unchanged.
 
+- **Whisper computes GELU exactly** (`llm-inference:whisper`). The encoder and decoder called `ops.gelu(x)`, whose
+  default is the tanh approximation; Whisper is trained with the exact (erf) form. The two differ by up to 4.7e-4 per
+  activation, and through a Whisper-tiny encoder with a small classifier on top (smart-turn) that moved the output
+  probability by up to 4e-3 near 0.5. All five calls now pass `approximate = false`.
+
 ### Changed
 
 - **Engine 0.65.0** (`sk.ainet.core:*`): the engine removed its old storage layer (`TensorStorage`, `BufferHandle`,
