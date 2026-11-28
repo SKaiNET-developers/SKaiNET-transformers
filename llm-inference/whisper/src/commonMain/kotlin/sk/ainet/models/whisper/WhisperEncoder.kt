@@ -20,7 +20,7 @@ import kotlin.reflect.KClass
  *
  *   conv1 (nMels→dim, k=3, s=1, p=1) → GELU
  *   conv2 (dim→dim,  k=3, s=2, p=1) → GELU        (NCW, stride-2 halves frames)
- *   → permute `[1, audioCtx, dim]` → + positional embedding
+ *   → permute `[batch, audioCtx, dim]` → + positional embedding
  *   → [encoderLayers] pre-norm blocks (biased attention except k_proj, GELU MLP)
  *   → ln_post
  *
@@ -120,12 +120,12 @@ public class WhisperEncoderModel<T : DType, V>(
 
     override val modules: List<Module<T, V>> = listOf(conv1, conv2) + layers + listOf(lnPost)
 
-    /** mel `[1, nMels, melFrames]` → features `[1, audioCtx, dim]`. */
+    /** mel `[batch, nMels, melFrames]` → features `[batch, audioCtx, dim]`. Any batch; the positions broadcast over it. */
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
         var x = ops.gelu(conv1.forward(input.bind(ctx), ctx), approximate = false)
-        x = ops.gelu(conv2.forward(x, ctx), approximate = false)                  // [1, dim, audioCtx]
-        x = ops.permute(x, intArrayOf(0, 2, 1))              // [1, audioCtx, dim]
+        x = ops.gelu(conv2.forward(x, ctx), approximate = false)                  // [batch, dim, audioCtx]
+        x = ops.permute(x, intArrayOf(0, 2, 1))              // [batch, audioCtx, dim]
         val pos = ops.reshape(params[0].value, Shape(1, cfg.audioCtx, cfg.dim))
         x = ops.add(x, pos)
         for (layer in layers) x = layer.forward(x, ctx)

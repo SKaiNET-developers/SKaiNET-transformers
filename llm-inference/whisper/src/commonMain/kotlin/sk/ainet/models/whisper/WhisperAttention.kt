@@ -42,7 +42,8 @@ public class WhisperAttentionProjections<T : DType, V>(
     /** `[1, S, dim]` → heads-first `[1, nHeads, S, headDim]`. */
     public fun toHeads(x: Tensor<T, V>, seq: Int, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
-        val r = ops.reshape(x, Shape(1, seq, nHeads, headDim))
+        // The batch is read from the input: `[batch, seq, dim]` in, `[batch, heads, seq, headDim]` out.
+        val r = ops.reshape(x, Shape(x.shape.dimensions[0], seq, nHeads, headDim))
         return ops.permute(r, intArrayOf(0, 2, 1, 3))
     }
 
@@ -50,7 +51,7 @@ public class WhisperAttentionProjections<T : DType, V>(
     public fun mergeHeads(x: Tensor<T, V>, seq: Int, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
         val p = ops.permute(x, intArrayOf(0, 2, 1, 3))
-        return ops.reshape(p, Shape(1, seq, dim))
+        return ops.reshape(p, Shape(x.shape.dimensions[0], seq, dim))
     }
 
     /**
