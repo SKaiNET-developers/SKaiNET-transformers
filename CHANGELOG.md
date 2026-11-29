@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   weights stay packed (or are dequantized with `keepQuantizedPacked = false`), embedding tables are dequantized to
   FP32. Pass the resolver to `createBertEncoderRuntime(resolver = ...)`.
 
+- **The Whisper encoder takes any batch** (`llm-inference:whisper`). `WhisperEncoderModel` maps
+  `[batch, nMels, melFrames]` to `[batch, audioCtx, dim]`: the attention head reshapes read the batch from their input
+  instead of fixing it at one. A batch of one is unchanged. Under a gradient tape the encoder trains on a batch.
+
 ### Fixed
 
 - **Moonshine streaming: speech after a pause is no longer cut from the final transcript**
