@@ -94,7 +94,7 @@ public class WhisperDecoderLayer<T : DType, V>(
         val cv = linearProjectBias(crossAttn.vProj, memory, ctx)
         val afterCross = ops.add(afterSelf, crossAttn.attend(cn, ck, cv, seq, audioCtx, null, ctx))
 
-        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterCross, ctx), ctx))
+        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterCross, ctx), ctx), approximate = false)
         val out = ops.add(afterCross, linearProjectBias(fc2, h, ctx))
 
         val skPadded = ops.concat(listOf(sk, zeroPad), dim = 1) // [1, maxP, dim]
@@ -133,7 +133,7 @@ public class WhisperDecoderLayer<T : DType, V>(
         val cn = crossNorm.forward(afterSelf, ctx)
         val afterCross = ops.add(afterSelf, crossAttn.attend(cn, crossKIn, crossVIn, 1, audioCtx, null, ctx))
 
-        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterCross, ctx), ctx))
+        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterCross, ctx), ctx), approximate = false)
         val out = ops.add(afterCross, linearProjectBias(fc2, h, ctx))
         return WhisperLayerStep(out, uk, uv)
     }

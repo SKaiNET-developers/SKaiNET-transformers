@@ -67,7 +67,7 @@ public class WhisperEncoderLayer<T : DType, V>(
         val k = linearProject(sn, attn.kProj, ctx)
         val v = linearProjectBias(attn.vProj, sn, ctx)
         val afterAttn = ops.add(x, attn.attend(sn, k, v, seq, seq, mask = null, ctx = ctx))
-        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterAttn, ctx), ctx))
+        val h = ops.gelu(linearProjectBias(fc1, mlpNorm.forward(afterAttn, ctx), ctx), approximate = false)
         return ops.add(afterAttn, linearProjectBias(fc2, h, ctx))
     }
 
@@ -123,8 +123,8 @@ public class WhisperEncoderModel<T : DType, V>(
     /** mel `[1, nMels, melFrames]` → features `[1, audioCtx, dim]`. */
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
-        var x = ops.gelu(conv1.forward(input.bind(ctx), ctx))
-        x = ops.gelu(conv2.forward(x, ctx))                  // [1, dim, audioCtx]
+        var x = ops.gelu(conv1.forward(input.bind(ctx), ctx), approximate = false)
+        x = ops.gelu(conv2.forward(x, ctx), approximate = false)                  // [1, dim, audioCtx]
         x = ops.permute(x, intArrayOf(0, 2, 1))              // [1, audioCtx, dim]
         val pos = ops.reshape(params[0].value, Shape(1, cfg.audioCtx, cfg.dim))
         x = ops.add(x, pos)
