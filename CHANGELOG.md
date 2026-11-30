@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.66.0] — 2026-11-30
+
+Against engine **0.66.0**. Headline: **GGUF-BERT checkpoints load into `BertEncoderRuntime`, and the Whisper encoder
+takes any batch and computes GELU exactly.** The library also moves to the engine's single storage model, which the
+engine introduced in 0.65.0.
+
+Version note: there was no 0.65 release of this library; 0.66.0 follows 0.64.2.
+
 ### Added
 
 - **GGUF-BERT checkpoints load into `BertEncoderRuntime`** (`llm-inference:bert`): `BertGgufNameResolver` maps the
@@ -42,8 +50,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Engine 0.65.0** (`sk.ainet.core:*`): the engine removed its old storage layer (`TensorStorage`, `BufferHandle`,
-  `DefaultBufferResolver`, the per-format source factories). What changes here:
+- **Engine 0.66.0** (`sk.ainet.core:*`), from 0.63.0. In 0.65.0 the engine removed its old storage layer
+  (`TensorStorage`, `BufferHandle`, `DefaultBufferResolver`, the per-format source factories); 0.66.0 needed no
+  source change. What changes here:
   - The export harnesses (SmolLM2, Qwen, Whisper, LFM2, Gemma 3n, FunctionGemma) and the IRPA bake tests read an
     external parameter through `ConstantSource` and the engine's `readBytes(offset, length)`, instead of resolving a
     `BufferHandle`. The copied `bytesOf` helpers shrink to one call; the harnesses that matched `BufferHandle.Owned` /
