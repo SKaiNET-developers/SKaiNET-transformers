@@ -131,22 +131,24 @@ public final class sk/ainet/lang/nn/quant/PackedRowDequantTensorData : sk/ainet/
 	public fun dequantizeBlock (I[FI)V
 	public fun get ([I)Ljava/lang/Float;
 	public synthetic fun get ([I)Ljava/lang/Object;
+	public fun getBlockAxis ()I
 	public fun getBlockCount ()I
 	public fun getBlockOrder ()Lsk/ainet/lang/memory/BlockOrder;
 	public fun getBlockSize ()I
 	public fun getElementCount ()J
 	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
 	public fun getPackedData ()[B
 	public fun getPackedStorage ()Lsk/ainet/lang/memory/Storage;
 	public fun getPackedView ()Lsk/ainet/lang/memory/TensorView;
 	public fun getPhysicalBytes ()J
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
 	public fun getView ()Lsk/ainet/lang/memory/TensorView;
 	public fun set ([IF)V
 	public synthetic fun set ([ILjava/lang/Object;)V
 	public fun toFloatArray ()[F
-	public fun toTensorStorage (Lsk/ainet/lang/tensor/storage/LogicalDType;Lsk/ainet/lang/tensor/storage/Placement;)Lsk/ainet/lang/tensor/storage/TensorStorage;
-	public fun toTensorStorage (Lsk/ainet/lang/types/DType;Lsk/ainet/lang/tensor/storage/Placement;)Lsk/ainet/lang/tensor/storage/TensorStorage;
 }
 
 public final class sk/ainet/lang/nn/quant/PackedRowDequantTensorData$Companion {
@@ -338,7 +340,10 @@ public final class sk/ainet/lang/nn/transformer/PhaseProfile {
 public final class sk/ainet/lang/nn/transformer/PositionalKVCache : sk/ainet/lang/nn/transformer/KVCache {
 	public fun <init> (IIILjava/lang/String;)V
 	public synthetic fun <init> (IIILjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IIILjava/lang/String;Ljava/lang/Integer;)V
+	public synthetic fun <init> (IIILjava/lang/String;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun getPosition ()I
+	public final fun getWindow ()Ljava/lang/Integer;
 	public fun reset ()V
 	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lkotlin/Pair;
 }

@@ -11,6 +11,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`PositionalKVCache` has a ring mode for sliding-window layers** (`transformer-core`). With
+  `PositionalKVCache(maxSeqLen, nKVHeads, headDim, window = N)` the cache holds `N` rows per head instead of
+  `maxSeqLen`: position `p` lives in row `p % N`, so the buffers take `N × nKVHeads × headDim` floats and the cache
+  does not overflow at `maxSeqLen`. Reads return the positions still held, oldest first. The fused attention path
+  reads a wrapped ring in place (`KVBufferView` addresses its two physical runs) and gives the same bits as over the
+  full history; the general path matches within float tolerance. A layer may use a ring only if its `slidingWindow`
+  is no wider than the cache's `window`; `MultiHeadAttention` checks this on forward. `OwnerReadOnlyKVCache` and
+  `SharedKVCache` followers work on a ring owner; the write-through variants (`SharedPositionalKVCache`,
+  `PaddedSharedPositionalKVCache`) reject one. Without `window`, or with a window that covers `maxSeqLen`, nothing
+  changes. No model uses the ring yet.
+
 ## [0.66.0] — 2026-11-30
 
 Against engine **0.66.0**. Headline: **GGUF-BERT checkpoints load into `BertEncoderRuntime`, and the Whisper encoder
