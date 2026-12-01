@@ -100,11 +100,14 @@ public fun <T : DType, V> gemma3nNetwork(
                 base = ropeBase,
             )
             if (!isInSharedGroup) {
+                // A sliding layer never reads past its window, so its cache is a ring of that
+                // many rows (null on a global layer: the full `seqLen`).
                 val own = PositionalKVCache<T, V>(
                     maxSeqLen = seqLen,
                     nKVHeads = nKVHeads,
                     headDim = headDim,
                     name = "blk.$layer.attn.kv_cache",
+                    window = slidingWindow,
                 )
                 kvCache(own)
                 if (typeOwnerLayerIdx[layerType] == layer) typeOwners[layerType] = own

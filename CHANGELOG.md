@@ -22,7 +22,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is no wider than the cache's `window`; `MultiHeadAttention` checks this on forward. `OwnerReadOnlyKVCache` and
   `SharedKVCache` followers work on a ring owner; the write-through variants (`SharedPositionalKVCache`,
   `PaddedSharedPositionalKVCache`) reject one. Without `window`, or with a window that covers `maxSeqLen`, nothing
-  changes. No model uses the ring yet.
+  changes.
+
+### Changed
+
+- **Sliding-window layers of Gemma and Gemma 3n keep their K/V in a ring** (`llm-inference:gemma`,
+  `llm-inference:gemma3n`). A sliding layer that owns its cache gets `PositionalKVCache(window = slidingWindow)`,
+  so it allocates `slidingWindow` rows instead of `maxInferenceLen`; global layers and the kv-shared followers are
+  unchanged (a follower reads its owner's ring). Output is the same bits as before. For Gemma 4 E2B (35 layers,
+  12 sliding and 3 global cache owners, window 512) at the default `maxInferenceLen` of 4096 the KV buffers go from
+  144 MiB to 60 MiB: 8 MiB to 1 MiB per sliding layer, 16 MiB per global layer as before.
+- `HybridTransformerBlock.compile` leaves a block with sliding-window attention on the direct path, because the
+  imperative attention of hybrid mode applies no window mask. Gemma blocks were never compiled (their FFN is not a
+  `SwiGLUFFN`), so no model changes behaviour.
 
 ## [0.66.0] — 2026-11-30
 
