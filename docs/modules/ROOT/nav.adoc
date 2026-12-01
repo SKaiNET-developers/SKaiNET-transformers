@@ -9,6 +9,7 @@
 * xref:tutorials/llama3-tool-calling.adoc[Llama 3 / 3.1 / 3.2 Tool Calling]
 * xref:tutorials/embeddings.adoc[Embeddings — Getting Started]
 * xref:tutorials/parallel-attention-getting-started.adoc[Parallel Attention — Getting Started]
+* xref:tutorials/turboquant-kv-cache.adoc[TurboQuant KV Cache — Getting Started]
 * xref:tutorials/getting-started-leaf.adoc[Getting Started with LEAF]
 * xref:tutorials/smoke-tests.adoc[Running Smoke Tests]
 
@@ -42,3 +43,4 @@
 * xref:explanation/embeddings.adoc[How Embeddings Work]
 * xref:explanation/android-eager-vs-compiled.adoc[Eager vs. Compiled on Android]
 * xref:explanation/attention-schedule.adoc[Parallel Attention Heads via Schedules]
+* xref:explanation/kv-cache.adoc[The KV Cache Family]
