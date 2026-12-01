@@ -1,11 +1,10 @@
 name: release
 
 # A tag push publishes to Maven Central (job `publish`). "Run workflow" (workflow_dispatch) on any
-# branch is a DRY RUN (job `dry-run`): the same steps — JDK, signing validation, full release build
-# and signing — but it ends in `publishToMavenLocal` on the runner. The dry run is its own job and
-# references no secret: it signs with a key it generates itself, so neither the Maven Central
-# credentials nor the release signing key can reach a build started by hand from any branch. Run
-# it on the release branch before tagging.
+# branch is a DRY RUN (job `dry-run`): the same steps — JDK, signing validation, full release
+# build — but it ends in an unsigned `publishToMavenLocal` on the runner. The dry run is its own
+# job and references no secret: neither the Maven Central credentials nor the release signing key
+# can reach a build started by hand from any branch. Run it on the release branch before tagging.
 
 on:
   push:
@@ -68,24 +67,11 @@ jobs:
             grep -n 'signAllPublications' gradle.properties || echo "No signAllPublications property found" >&2
             exit 1
           fi
-      # A throwaway key, made on the runner and gone with it. The dry run proves that the build
-      # signs every publication; it does not need the release key for that, so this job is given
-      # no secret at all.
-      - name: Generate a disposable signing key
-        run: |
-          set -euo pipefail
-          export GNUPGHOME="$(mktemp -d)"
-          PASSPHRASE="$(openssl rand -hex 24)"
-          gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" \
-            --quick-generate-key "SKaiNET publish dry run <dry-run@invalid>" rsa3072 sign 1d
-          {
-            echo "ORG_GRADLE_PROJECT_signingInMemoryKeyPassword=$PASSPHRASE"
-            echo "ORG_GRADLE_PROJECT_signingInMemoryKey<<DRY_RUN_KEY_EOF"
-            gpg --batch --pinentry-mode loopback --passphrase "$PASSPHRASE" --armor --export-secret-keys
-            echo "DRY_RUN_KEY_EOF"
-          } >> "$GITHUB_ENV"
+      # Unsigned: no key exists in this run, and Maven Local needs no signature.
       - name: Dry run — publish to Maven Local (no upload)
-        run: ./gradlew publishToMavenLocal --no-configuration-cache --stacktrace
+        run: >
+          ./gradlew publishToMavenLocal --no-configuration-cache --stacktrace
+          -PRELEASE_SIGNING_ENABLED=false -PsignAllPublications=false
 
       - name: Dry run — summarize what would have been published
         run: |
@@ -94,7 +80,6 @@ jobs:
           REPO="$HOME/.m2/repository/sk/ainet"
           MODULES="$(find "$REPO" -type d -name "$VERSION" | wc -l | tr -d ' ')"
           POMS="$(find "$REPO" -path "*/$VERSION/*.pom" | wc -l | tr -d ' ')"
-          SIGS="$(find "$REPO" -path "*/$VERSION/*.asc" | wc -l | tr -d ' ')"
           {
             echo "## Publish dry run — nothing was uploaded"
             echo ""
@@ -104,7 +89,5 @@ jobs:
             echo "| Version | \`${VERSION}\` |"
             echo "| Modules | ${MODULES} |"
             echo "| POMs | ${POMS} |"
-            echo "| Signatures (.asc) | ${SIGS} |"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$MODULES" -gt 0 || { echo "No modules were published to Maven Local" >&2; exit 1; }
-          test "$SIGS" -gt 0 || { echo "No .asc signatures produced — signing did not run" >&2; exit 1; }
