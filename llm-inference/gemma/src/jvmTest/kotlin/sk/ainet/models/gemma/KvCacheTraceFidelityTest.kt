@@ -93,4 +93,48 @@ class KvCacheTraceFidelityTest {
         // Sanity: q/k/v/o + ffn projections of all 3 blocks are real dot_generals in the graph.
         assertTrue(Regex("dot_general").findAll(mlir).count() >= 9, "expected real projection dot_generals in the export")
     }
+
+    /**
+     * A [sk.ainet.lang.nn.transformer.TurboQuantKVCache] encodes nothing while recording: the
+     * traced decoder carries the computed K/V, as with the uncompressed caches above.
+     */
+    @Test
+    fun tracedDecoderWithCompressedCachesKeepsComputedKV() {
+        val meta = GemmaModelMetadata(
+            architecture = "gemma3", embeddingLength = 64, contextLength = 128, blockCount = 2,
+            headCount = 2, kvHeadCount = 1, intermediateSize = 128, headDim = 32, globalHeadDim = 32,
+            vocabSize = 48, slidingWindow = 64, kvSharedLayers = 0, layerTypes = List(2) { "full_attention" },
+            ropeParametersFull = GemmaRopeConfig(base = 10000.0f),
+            ropeParametersSliding = GemmaRopeConfig(base = 10000.0f), maxPositionEmbeddings = 128,
+        )
+        val model = gemmaNetwork<FP32, Float>(meta, FP32::class, maxInferenceLen = 4, sandwichNorms = true)
+        var swapped = 0
+        fun compress(m: sk.ainet.lang.nn.Module<FP32, Float>) {
+            if (m is sk.ainet.lang.nn.transformer.MultiHeadAttention<FP32, Float>) {
+                m.kvCache = sk.ainet.lang.nn.transformer.TurboQuantKVCache(
+                    4, 1, 32, sk.ainet.lang.nn.transformer.TurboQuantKvPreset.BALANCED,
+                )
+                swapped++
+            } else {
+                m.modules.forEach { compress(it) }
+            }
+        }
+        compress(model)
+        assertEquals(2, swapped)
+        val input = VoidOpsTensor(object : TensorData<FP32, Float> {
+            override val shape = Shape(4); override fun get(vararg i: Int) = 0.0f; override fun set(vararg i: Int, value: Float) {}
+        }, FP32::class)
+        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tape = ctx.record {
+            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            Execution.tapeStack.pushTape(ct)
+            try { model.forward(input, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
+        }.first
+        val graph = (tape as DefaultExecutionTape).toComputeGraph(synthesizeExternalInputs = true, embedConstants = true)
+        val mlir = sk.ainet.compile.hlo.toStableHlo(graph, "gemma").content
+
+        val kvZeroConstants = Regex("stablehlo\\.constant dense<0\\.0> : tensor<1x4x32xf32>").findAll(mlir).count()
+        assertEquals(0, kvZeroConstants, "Traced decoder with compressed caches baked $kvZeroConstants zero KV-cache constants")
+        assertTrue(Regex("dot_general").findAll(mlir).count() >= 6, "expected real projection dot_generals in the export")
+    }
 }

@@ -438,6 +438,37 @@ public class sk/ainet/lang/nn/transformer/TransformerBlock : sk/ainet/lang/nn/Mo
 	protected fun onForward (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
 }
 
+public final class sk/ainet/lang/nn/transformer/TurboQuantKVCache : sk/ainet/lang/nn/transformer/KVCache {
+	public fun <init> (IIILsk/ainet/lang/nn/transformer/TurboQuantKvPreset;Ljava/lang/String;I)V
+	public synthetic fun <init> (IIILsk/ainet/lang/nn/transformer/TurboQuantKvPreset;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (IIILsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Ljava/lang/String;I)V
+	public synthetic fun <init> (IIILsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;Ljava/lang/String;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getDenseBytes ()J
+	public final fun getKeyConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
+	public fun getPosition ()I
+	public final fun getStoredBytes ()J
+	public final fun getValueConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
+	public fun reset ()V
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lkotlin/Pair;
+}
+
+public final class sk/ainet/lang/nn/transformer/TurboQuantKvPreset : java/lang/Enum {
+	public static final field BALANCED Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+	public static final field Companion Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset$Companion;
+	public static final field EXPERIMENTAL_MAX Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+	public static final field SAFE_LOWBIT Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getId ()Ljava/lang/String;
+	public final fun getKeyConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
+	public final fun getValueConfig ()Lsk/ainet/lang/tensor/ops/turboquant/TurboQuantConfig;
+	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+	public static fun values ()[Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+}
+
+public final class sk/ainet/lang/nn/transformer/TurboQuantKvPreset$Companion {
+	public final fun byId (Ljava/lang/String;)Lsk/ainet/lang/nn/transformer/TurboQuantKvPreset;
+}
+
 public final class sk/ainet/lang/nn/transformer/VoidDense : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
 	public fun <init> (Ljava/lang/String;IILkotlin/reflect/KClass;Z)V
 	public synthetic fun <init> (Ljava/lang/String;IILkotlin/reflect/KClass;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
