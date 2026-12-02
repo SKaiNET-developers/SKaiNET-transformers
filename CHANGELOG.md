@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PaddedSharedPositionalKVCache`) reject one. Without `window`, or with a window that covers `maxSeqLen`, nothing
   changes.
 
+- **`TurboQuantKVCache`: a KV cache that stores K and V compressed** (`transformer-core`), on the engine's
+  `TurboQuantCodec`. Each K/V row is encoded once on write (one block per head and position) and the history is
+  decoded when attention reads it, on the fused and the general path alike; one layer's history is held as floats
+  at a time, all others stay compressed. `TurboQuantKvPreset` names three key/value bit budgets: `safe-lowbit`
+  (8-bit keys, 4-bit values), `balanced` (4/4) and `experimental-max` (3/3); a side may also stay uncompressed.
+  `storedBytes` and `denseBytes` report the payload. While recording nothing is encoded, so exports are unchanged.
+  It keeps the full history (no ring) and no model builder selects it yet: assign it to
+  `MultiHeadAttention.kvCache`. Measured on FunctionGemma 270M (48 greedy steps, logits against uncompressed
+  caches, only the three global layers compressed): `safe-lowbit` 4.5x smaller, same top token on 47 of 48 steps;
+  `balanced` 6.2x, 41 of 48; `experimental-max` 7.8x, 27 of 48. Decoding costs `O(position x headDim)` per layer
+  and step.
+
 ### Changed
 
 - **Sliding-window layers of Gemma and Gemma 3n keep their K/V in a ring** (`llm-inference:gemma`,
