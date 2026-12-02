@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `balanced` 6.2x, 41 of 48; `experimental-max` 7.8x, 27 of 48. Decoding costs `O(position x headDim)` per layer
   and step.
 
+- **Model families carry their own weight name maps** (`llm-core`). `TransformerNameMaps` (package
+  `sk.ainet.apps.llm.families`) holds the GGUF and Hugging Face tensor-name tables for Llama, Qwen and Gemma, and
+  `TransformersFamily` takes them as `nameMaps: Map<ModelFormat, NameMap>`. The existing constructor without name
+  maps is kept. A new family can now ship its own table without a change in the engine.
+
 ### Changed
 
 - **Sliding-window layers of Gemma and Gemma 3n keep their K/V in a ring** (`llm-inference:gemma`,
@@ -47,6 +52,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `HybridTransformerBlock.compile` leaves a block with sliding-window attention on the direct path, because the
   imperative attention of hybrid mode applies no window mask. Gemma blocks were never compiled (their FFN is not a
   `SwiGLUFFN`), so no model changes behaviour.
+- **`TransformersFamilies.registry` is built from this repository's families alone** (`llm-core`): it is
+  `ModelFamilyRegistry.empty + all` and no longer starts from the engine's `ModelFamilyRegistry.builtIn`. The
+  registry holds the same eleven families as before, and Llama, Qwen and Gemma resolve to the same name maps;
+  `TransformersFamily.nameMap` reads the family's own `nameMaps` and no longer asks the engine. This removes the
+  last use of the engine's built-in family descriptors, so the engine can drop them.
+- The `skainet` CLI passes the name map of `TransformersFamilies.registry` to the memory plan it prints, so the
+  plan identifies weights through this repository's families and does not rely on a default in the engine.
 
 ## [0.66.0] — 2026-11-30
 

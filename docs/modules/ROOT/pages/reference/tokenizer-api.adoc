@@ -55,10 +55,11 @@ Tekken) is the engine's dispatch table — see the engine documentation page
 
 `sk.ainet.apps.llm.families.TransformersFamilies` holds one descriptor object per family
 (`LlamaFamily`, `QwenFamily`, `GemmaFamily`, `ApertusFamily`, `BitNetFamily`, `BertFamily`,
-`VoxtralFamily`, `WhisperFamily`, `MoonshineFamily`, `T5Family`): the architecture strings it
-claims, `displayName`, `supportsToolCalling`, `chatTemplateFamily` and its stop markers.
-`TransformersFamilies.registry` is `ModelFamilyRegistry.builtIn + all`; compose your own
-descriptor with `+`. `GGUFModelInfo.identity` is the string identity
+`VoxtralFamily`, `WhisperFamily`, `MoonshineFamily`, `T5Family`, `Lfm2Family`): the architecture
+strings it claims, `displayName`, `supportsToolCalling`, `chatTemplateFamily`, its stop markers and
+its weight name maps (`nameMaps`, from `TransformerNameMaps` for Llama, Qwen and Gemma).
+`TransformersFamilies.registry` is built from these descriptors alone
+(`ModelFamilyRegistry.empty + all`); compose your own descriptor with `+`. `GGUFModelInfo.identity` is the string identity
 (`family` / `variant`) the registry assigns.
 
 == Deprecated (removed in 0.61)

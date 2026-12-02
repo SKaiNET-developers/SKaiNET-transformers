@@ -17,8 +17,9 @@ import sk.ainet.model.NameMap
  * policy of [FamilyFrontEnds] (SKEEP-006 §SKaiNET-transformers after migration).
  *
  * Policy, never algorithm: the family contributes the stop markers its chat format uses
- * ([stopTokenStrings], resolved through the checkpoint's own vocabulary) and the tool-calling
- * facts the agent layer reads. Weight name maps are the engine's where it ships them.
+ * ([stopTokenStrings], resolved through the checkpoint's own vocabulary), the tool-calling
+ * facts the agent layer reads, and its weight name maps ([nameMaps], see [TransformerNameMaps]).
+ * Nothing here is looked up in the engine: a family is defined completely in this file.
  */
 public open class TransformersFamily(
     final override val family: String,
@@ -27,11 +28,22 @@ public open class TransformersFamily(
     public val supportsToolCalling: Boolean,
     public val chatTemplateFamily: String?,
     /** Literal end-of-turn markers; those present in the vocab become `SpecialTokens.extraStop`. */
-    public val stopTokenStrings: List<String> = emptyList(),
+    public val stopTokenStrings: List<String>,
+    /** The weight name map per checkpoint format; a format without an entry has none. */
+    public val nameMaps: Map<ModelFormat, NameMap>,
 ) : ModelFamilyDescriptor, FamilyFrontEnds {
 
-    override fun nameMap(format: ModelFormat): NameMap? =
-        ModelFamilyRegistry.builtIn.descriptorForFamily(family)?.nameMap(format)
+    /** A family without weight name maps. */
+    public constructor(
+        family: String,
+        architectures: Set<String>,
+        displayName: String,
+        supportsToolCalling: Boolean,
+        chatTemplateFamily: String?,
+        stopTokenStrings: List<String> = emptyList(),
+    ) : this(family, architectures, displayName, supportsToolCalling, chatTemplateFamily, stopTokenStrings, emptyMap())
+
+    override fun nameMap(format: ModelFormat): NameMap? = nameMaps[format]
 
     override fun decorate(view: CheckpointView, identity: ModelIdentity, base: FrontEndSet, ctx: ExecutionContext?): FrontEndSet {
         val text = base.text ?: return base
@@ -59,6 +71,7 @@ public object LlamaFamily : TransformersFamily(
     supportsToolCalling = true,
     chatTemplateFamily = "llama3",
     stopTokenStrings = listOf("<|eot_id|>", "<|eom_id|>", "<|im_end|>"),
+    nameMaps = mapOf(ModelFormat.GGUF to TransformerNameMaps.Gguf.llama, ModelFormat.SAFETENSORS to TransformerNameMaps.Hf.llama),
 )
 
 public object QwenFamily : TransformersFamily(
@@ -68,6 +81,7 @@ public object QwenFamily : TransformersFamily(
     supportsToolCalling = true,
     chatTemplateFamily = "qwen",
     stopTokenStrings = listOf("<|im_end|>", "<|endoftext|>"),
+    nameMaps = mapOf(ModelFormat.GGUF to TransformerNameMaps.Gguf.qwen2, ModelFormat.SAFETENSORS to TransformerNameMaps.Hf.qwen2),
 )
 
 public object GemmaFamily : TransformersFamily(
@@ -77,6 +91,7 @@ public object GemmaFamily : TransformersFamily(
     supportsToolCalling = true,
     chatTemplateFamily = "gemma",
     stopTokenStrings = listOf("<end_of_turn>", "<turn|>", "<|chat_end|>"),
+    nameMaps = mapOf(ModelFormat.GGUF to TransformerNameMaps.Gguf.gemma3, ModelFormat.SAFETENSORS to TransformerNameMaps.Hf.gemma3),
 )
 
 public object ApertusFamily : TransformersFamily(
@@ -131,9 +146,10 @@ public object Lfm2Family : TransformersFamily(
 )
 
 /**
- * The family registry of this repository: the engine's built-in families replaced by the
- * descriptors above and extended with the families only this repository runs. Pass it to
- * `FrontEndResolver` / `TokenizerFactory.resolve`; compose further with `+`.
+ * The family registry of this repository: every family it runs, and nothing else. It is built
+ * from [all] alone, so it does not depend on which families the engine ships. Pass it to
+ * `FrontEndResolver` / `TokenizerFactory.resolve` and to the engine's readers; compose further
+ * with `+`.
  */
 public object TransformersFamilies {
     public val all: List<TransformersFamily> = listOf(
@@ -141,7 +157,7 @@ public object TransformersFamilies {
         WhisperFamily, MoonshineFamily, T5Family, Lfm2Family,
     )
 
-    public val registry: ModelFamilyRegistry = ModelFamilyRegistry.builtIn + all
+    public val registry: ModelFamilyRegistry = ModelFamilyRegistry.empty + all
 
     /** The family descriptor claiming [architecture], or `null`. */
     public fun forArchitecture(architecture: String): TransformersFamily? =

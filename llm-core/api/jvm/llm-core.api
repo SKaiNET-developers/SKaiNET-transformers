@@ -423,6 +423,24 @@ public final class sk/ainet/apps/llm/families/T5Family : sk/ainet/apps/llm/famil
 	public static final field INSTANCE Lsk/ainet/apps/llm/families/T5Family;
 }
 
+public final class sk/ainet/apps/llm/families/TransformerNameMaps {
+	public static final field INSTANCE Lsk/ainet/apps/llm/families/TransformerNameMaps;
+}
+
+public final class sk/ainet/apps/llm/families/TransformerNameMaps$Gguf {
+	public static final field INSTANCE Lsk/ainet/apps/llm/families/TransformerNameMaps$Gguf;
+	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
+	public final fun getLlama ()Lsk/ainet/model/NameMap;
+	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+}
+
+public final class sk/ainet/apps/llm/families/TransformerNameMaps$Hf {
+	public static final field INSTANCE Lsk/ainet/apps/llm/families/TransformerNameMaps$Hf;
+	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
+	public final fun getLlama ()Lsk/ainet/model/NameMap;
+	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+}
+
 public final class sk/ainet/apps/llm/families/TransformersFamilies {
 	public static final field INSTANCE Lsk/ainet/apps/llm/families/TransformersFamilies;
 	public final fun forArchitecture (Ljava/lang/String;)Lsk/ainet/apps/llm/families/TransformersFamily;
@@ -434,11 +452,13 @@ public final class sk/ainet/apps/llm/families/TransformersFamilies {
 public class sk/ainet/apps/llm/families/TransformersFamily : sk/ainet/frontend/FamilyFrontEnds, sk/ainet/model/ModelFamilyDescriptor {
 	public fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;Ljava/lang/String;ZLjava/lang/String;Ljava/util/List;Ljava/util/Map;)V
 	public fun decorate (Lsk/ainet/model/CheckpointView;Lsk/ainet/model/ModelIdentity;Lsk/ainet/frontend/FrontEndSet;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/frontend/FrontEndSet;
 	public final fun getArchitectures ()Ljava/util/Set;
 	public final fun getChatTemplateFamily ()Ljava/lang/String;
 	public final fun getDisplayName ()Ljava/lang/String;
 	public final fun getFamily ()Ljava/lang/String;
+	public final fun getNameMaps ()Ljava/util/Map;
 	public final fun getStopTokenStrings ()Ljava/util/List;
 	public final fun getSupportsToolCalling ()Z
 	public fun nameMap (Lsk/ainet/model/ModelFormat;)Lsk/ainet/model/NameMap;
