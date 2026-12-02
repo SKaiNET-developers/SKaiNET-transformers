@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   registry holds the same eleven families as before, and Llama, Qwen and Gemma resolve to the same name maps;
   `TransformersFamily.nameMap` reads the family's own `nameMaps` and no longer asks the engine. This removes the
   last use of the engine's built-in family descriptors, so the engine can drop them.
+- The `skainet` CLI passes the name map of `TransformersFamilies.registry` to the memory plan it prints, so the
+  plan identifies weights through this repository's families and does not rely on a default in the engine.
 
 ## [0.66.0] — 2026-11-30
 

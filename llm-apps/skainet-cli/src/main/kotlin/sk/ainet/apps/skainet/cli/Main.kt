@@ -20,6 +20,7 @@ import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.I2sGgufLayout
 import sk.ainet.io.gguf.StreamingGGUFReader
+import sk.ainet.io.gguf.nameMap
 import sk.ainet.io.gguf.planInput
 import sk.ainet.lang.memory.plan.Budget
 import sk.ainet.lang.memory.plan.MemoryPlans
@@ -191,8 +192,11 @@ fun main(args: Array<String>) {
                 residency = WeightResidency.MAPPED,
             )
             val planInput = JvmRandomAccessSource.open(modelPath.toString()).use { source ->
-                StreamingGGUFReader.open(source).planInput(
+                val reader = StreamingGGUFReader.open(source)
+                reader.planInput(
                     ctx = cliArgs.contextLength,
+                    // The family's own name map gives the planned weights their TensorIds.
+                    nameMap = reader.nameMap(TransformersFamilies.registry),
                     formFor = { mappedDefault },
                 )
             }
