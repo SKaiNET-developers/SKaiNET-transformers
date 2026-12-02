@@ -6,6 +6,7 @@ import sk.ainet.model.ModelFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Descriptor coverage gate (SKEEP-006 acceptance): architectures disjoint, every shipped family identified. */
@@ -47,9 +48,54 @@ class TransformersFamiliesTest {
     }
 
     @Test
-    fun `engine name maps survive the family override`() {
-        val id = TransformersFamilies.registry.identify(InMemoryCheckpointView(ModelFormat.GGUF, mapOf("general.architecture" to "qwen3")))
-        assertNotNull(TransformersFamilies.registry.nameMapFor(id))
+    fun `the registry holds exactly the families of this repository`() {
+        assertEquals(TransformersFamilies.all.map { it.family }, TransformersFamilies.registry.families)
+        assertTrue(TransformersFamilies.registry.all.all { it is TransformersFamily })
+    }
+
+    @Test
+    fun `llama qwen and gemma carry a name map for gguf and safetensors`() {
+        val cases = mapOf("llama" to "llama", "mistral" to "llama", "qwen3" to "qwen2", "gemma4" to "gemma3")
+        for ((arch, mapFamily) in cases) for ((format, key) in listOf(ModelFormat.GGUF to "general.architecture", ModelFormat.SAFETENSORS to "model_type")) {
+            val id = TransformersFamilies.registry.identify(InMemoryCheckpointView(format, mapOf(key to arch)))
+            val map = assertNotNull(TransformersFamilies.registry.nameMapFor(id), "$arch $format")
+            assertEquals(mapFamily, map.family, "$arch $format")
+        }
+        assertNull(LlamaFamily.nameMap(ModelFormat.ONNX))
+    }
+
+    @Test
+    fun `families without weight tables have no name map`() {
+        val withMaps = setOf("llama", "qwen", "gemma")
+        for (f in TransformersFamilies.all) if (f.family !in withMaps) {
+            for (format in ModelFormat.entries) assertNull(f.nameMap(format), "${f.family} $format")
+        }
+    }
+
+    @Test
+    fun `gguf names map to canonical ids and back`() {
+        val map = assertNotNull(GemmaFamily.nameMap(ModelFormat.GGUF))
+        val names = listOf(
+            "token_embd.weight", "output_norm.weight", "blk.0.attn_q.weight", "blk.11.attn_output.weight",
+            "blk.3.post_attention_norm.weight", "blk.3.post_ffw_norm.weight", "blk.7.ffn_gate.weight",
+        )
+        for (name in names) {
+            val id = assertNotNull(map.toTensorId(name), name)
+            assertEquals(name, map.toCheckpointName(id), name)
+        }
+        assertEquals("model.layers[11].attn.o_proj.weight", map.toTensorId("blk.11.attn_output.weight").toString())
+        assertEquals(listOf("blk.0.unknown_role.weight"), map.unmapped(names + "blk.0.unknown_role.weight"))
+    }
+
+    @Test
+    fun `safetensors norms differ between llama and gemma`() {
+        val llama = assertNotNull(LlamaFamily.nameMap(ModelFormat.SAFETENSORS))
+        val gemma = assertNotNull(GemmaFamily.nameMap(ModelFormat.SAFETENSORS))
+        val name = "model.layers.2.post_attention_layernorm.weight"
+        assertEquals("model.layers[2].ffn_norm.weight", llama.toTensorId(name).toString())
+        assertEquals("model.layers[2].post_attention_norm.weight", gemma.toTensorId(name).toString())
+        assertNull(llama.toTensorId("model.layers.2.pre_feedforward_layernorm.weight"))
+        assertEquals("model.lm_head.weight", gemma.toTensorId("lm_head.weight").toString())
     }
 
     @Test
