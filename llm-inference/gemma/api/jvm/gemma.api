@@ -48,12 +48,14 @@ public final class sk/ainet/models/gemma/GemmaModel : sk/ainet/lang/nn/Module {
 	public static final field Companion Lsk/ainet/models/gemma/GemmaModel$Companion;
 	public fun <init> (Lsk/ainet/lang/nn/layers/EmbeddingAdapter;Lsk/ainet/models/gemma/PerLayerEmbedding;Ljava/util/List;Lsk/ainet/lang/nn/normalization/RMSNormalization;Lsk/ainet/lang/nn/transformer/VoidDense;Lkotlin/reflect/KClass;FFLjava/lang/String;)V
 	public synthetic fun <init> (Lsk/ainet/lang/nn/layers/EmbeddingAdapter;Lsk/ainet/models/gemma/PerLayerEmbedding;Ljava/util/List;Lsk/ainet/lang/nn/normalization/RMSNormalization;Lsk/ainet/lang/nn/transformer/VoidDense;Lkotlin/reflect/KClass;FFLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun buildRopeCosSin (ILsk/ainet/context/ExecutionContext;)Lsk/ainet/models/gemma/GemmaModel$RopeCosSin;
+	public final fun buildRopeCosSin (ILsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/dsl/decoder/RopeCosSin;
 	public final fun forwardAt (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/tensor/Tensor;
-	public final fun forwardPrefill (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/models/gemma/GemmaModel$GemmaPrefillOutput;
-	public final fun forwardPrefillAt (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/models/gemma/GemmaModel$GemmaPrefillOutput;
-	public final fun forwardPrefillWithPast (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/models/gemma/GemmaModel$ChunkContext;Lsk/ainet/lang/tensor/Tensor;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/models/gemma/GemmaModel$GemmaWithPastOutput;
-	public final fun forwardWithPast (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/models/gemma/GemmaModel$RopeCosSin;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/models/gemma/GemmaModel$GemmaWithPastOutput;
+	public final fun forwardEmbeddedWithPast (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/dsl/decoder/RopeCosSin;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
+	public static synthetic fun forwardEmbeddedWithPast$default (Lsk/ainet/models/gemma/GemmaModel;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/dsl/decoder/RopeCosSin;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;Lsk/ainet/lang/tensor/Tensor;ILjava/lang/Object;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
+	public final fun forwardPrefill (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
+	public final fun forwardPrefillAt (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
+	public final fun forwardPrefillWithPast (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/dsl/decoder/ChunkContext;Lsk/ainet/lang/tensor/Tensor;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
+	public final fun forwardWithPast (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/dsl/decoder/RopeCosSin;Ljava/util/List;Ljava/util/List;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/dsl/decoder/KvStepOutput;
 	public final fun getBlocks ()Ljava/util/List;
 	public final fun getDtype ()Lkotlin/reflect/KClass;
 	public final fun getEmbedScale ()F
@@ -66,40 +68,8 @@ public final class sk/ainet/models/gemma/GemmaModel : sk/ainet/lang/nn/Module {
 	public final fun getTokenEmbedding ()Lsk/ainet/lang/nn/layers/EmbeddingAdapter;
 }
 
-public final class sk/ainet/models/gemma/GemmaModel$ChunkContext {
-	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
-	public final fun getCosGlobal ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getCosSliding ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getMaskGlobal ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getMaskSliding ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSinGlobal ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSinSliding ()Lsk/ainet/lang/tensor/Tensor;
-}
-
 public final class sk/ainet/models/gemma/GemmaModel$Companion {
 	public final fun findHookIn (Ljava/util/List;)Lsk/ainet/models/gemma/PerLayerInputBlockHook;
-}
-
-public final class sk/ainet/models/gemma/GemmaModel$GemmaPrefillOutput {
-	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Ljava/util/List;Ljava/util/List;)V
-	public final fun getLogits ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSelfK ()Ljava/util/List;
-	public final fun getSelfV ()Ljava/util/List;
-}
-
-public final class sk/ainet/models/gemma/GemmaModel$GemmaWithPastOutput {
-	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Ljava/util/List;Ljava/util/List;)V
-	public final fun getLogits ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSelfK ()Ljava/util/List;
-	public final fun getSelfV ()Ljava/util/List;
-}
-
-public final class sk/ainet/models/gemma/GemmaModel$RopeCosSin {
-	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
-	public final fun getCosGlobal ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getCosSliding ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSinGlobal ()Lsk/ainet/lang/tensor/Tensor;
-	public final fun getSinSliding ()Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/models/gemma/GemmaModelMetadata {
@@ -261,9 +231,12 @@ public final class sk/ainet/models/gemma/GemmaPerLayerTokenEmbedTensorData : sk/
 	public synthetic fun get ([I)Ljava/lang/Object;
 	public final fun getBytesPerRow ()I
 	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
 	public final fun getPackedBytes ()[B
 	public final fun getQuantType ()Lsk/ainet/io/gguf/GGMLQuantizationType;
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
 	public fun getView ()Lsk/ainet/lang/memory/TensorView;
 	public fun set ([IF)V
 	public synthetic fun set ([ILjava/lang/Object;)V
@@ -465,7 +438,10 @@ public final class sk/ainet/models/gemma/SafeTensorsPerLayerTokenEmbedTensorData
 	public fun get ([I)Ljava/lang/Float;
 	public synthetic fun get ([I)Ljava/lang/Object;
 	public fun getEncoding ()Lsk/ainet/lang/tensor/storage/TensorEncoding;
+	public fun getHeapFloats ()[F
+	public fun getHeapFloatsOffset ()I
 	public fun getShape ()Lsk/ainet/lang/tensor/Shape;
+	public fun getTransposeOf ()Lsk/ainet/lang/tensor/data/TensorData;
 	public fun getView ()Lsk/ainet/lang/memory/TensorView;
 	public fun set ([IF)V
 	public synthetic fun set ([ILjava/lang/Object;)V
