@@ -240,11 +240,14 @@ public fun <T : DType, V> gemmaNetwork(
                 // If this is the LAST non-shared layer of its type, the cache
                 // also serves as the read-only delegate for downstream
                 // shared-group followers of the same type.
+                // A sliding layer never reads past its window, so its cache is a ring of that
+                // many rows (null on a global layer: the full `seqLen`).
                 val own = PositionalKVCache<T, V>(
                     maxSeqLen = seqLen,
                     nKVHeads = nKVHeads,
                     headDim = layerHeadDim,
-                    name = "blk.$layer.attn.kv_cache"
+                    name = "blk.$layer.attn.kv_cache",
+                    window = slidingWindow
                 )
                 kvCache(own)
                 if (typeOwnerLayerIdx[layerType] == layer) {

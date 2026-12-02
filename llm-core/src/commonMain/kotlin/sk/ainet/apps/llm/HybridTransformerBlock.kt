@@ -107,6 +107,13 @@ public class HybridTransformerBlock<T : DType, V>(
             return diagnostics
         }
 
+        // The imperative attention of hybrid mode applies no window mask, so a sliding-window
+        // layer stays on the direct path, where MultiHeadAttention applies its own.
+        if (attention.slidingWindow != null) {
+            diagnostics.add("$name: not compiled — sliding-window attention runs on the direct path")
+            return diagnostics
+        }
+
         val dim = attention.dim
         val sampleInput = createSampleInput(dim, dtype, ctx)
 
