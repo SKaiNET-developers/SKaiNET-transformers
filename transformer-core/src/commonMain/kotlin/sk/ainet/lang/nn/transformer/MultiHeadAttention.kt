@@ -452,6 +452,15 @@ public class MultiHeadAttention<T : DType, V>(
         // cross-attention and for an explicit cross mask, which stay on the symbolic path below.
         // (A padded batch returned above; it never reaches the fused kernels.)
         val cache = kvCache
+        // A ring cache has dropped everything older than its window, so only a layer whose own
+        // window fits inside it reads the same keys it would read from a full history.
+        cache?.heldWindow?.let { held ->
+            val w = slidingWindow
+            require(w != null && w <= held) {
+                "MultiHeadAttention($name): the KV cache keeps only the newest $held positions, " +
+                    "which needs slidingWindow <= $held on this layer (slidingWindow=$w)"
+            }
+        }
         val eagerFusable = useFusedPaths && !isCrossAttention && !ctx.isRecording && crossMask == null
         if (eagerFusable && !wantKV && cache != null) {
             // In place: the cache writes this step's K/V and hands back a view over its own buffers.

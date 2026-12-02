@@ -61,6 +61,13 @@ public abstract class KVCache<T : DType, V>(
     public abstract val position: Int
 
     /**
+     * Set by a cache that needs its layer to have a sliding window: how many of the newest
+     * positions it still holds once it has dropped older ones. A layer may only use such a cache
+     * when its attention window is no wider than this. `null` puts no condition on the layer.
+     */
+    internal open val heldWindow: Int? get() = null
+
+    /**
      * Like [update], but hands back a zero-copy heap view over the cached prefix instead of
      * tensors (SKEEP-005), or `null` when this variant cannot — the caller then falls back to
      * [update]. Eager path only: returns `null` while `ctx.isRecording`, so exports keep the
@@ -246,17 +253,61 @@ public class SlidingWindowKVCache<T : DType, V>(
  * produces the same observable output as [AppendKVCache] step for step — the
  * trade-off is up-front allocation of `maxSeqLen × nKVHeads × headDim`
  * floats vs the concat cost of the growing variant.
+ *
+ * **Ring mode.** A sliding-window layer only ever reads the newest [window] positions. With
+ * `window` set (and smaller than `maxSeqLen`) the buffer holds exactly that many rows per head
+ * and wraps: position `p` lives in row `p % window`, so the cache takes
+ * `window × nKVHeads × headDim` floats instead of `maxSeqLen × …` and never overflows. Reads
+ * return the positions still held, oldest first — the suffix of the history a windowed layer
+ * needs — and the in-place view exposes the two physical runs of a wrapped ring without copying
+ * them together (see [KVBufferView]). [position] stays the absolute step count. The layer's
+ * attention window must not be wider than `window`; [MultiHeadAttention] checks this.
+ *
+ * A write of several positions that would push out keys its own earlier rows still attend to (a
+ * prefill chunk on a full ring) is served from a one-off contiguous copy of "held history + the
+ * chunk", kept until the next write so read-only followers of the same step see it too.
+ *
+ * @param window positions to keep for a sliding-window layer, or `null` to keep all `maxSeqLen`
  */
 public class PositionalKVCache<T : DType, V>(
     maxSeqLen: Int,
     nKVHeads: Int,
     headDim: Int,
-    name: String = "PositionalKVCache"
+    name: String = "PositionalKVCache",
+    public val window: Int?,
 ) : KVCache<T, V>(maxSeqLen, nKVHeads, headDim, name) {
 
-    internal val keyBuf: FloatArray = FloatArray(maxSeqLen * nKVHeads * headDim)
-    internal val valueBuf: FloatArray = FloatArray(maxSeqLen * nKVHeads * headDim)
+    /** A cache that keeps all `maxSeqLen` positions. */
+    // A separate constructor, not a default for `window`, so the signatures compiled callers use stay.
+    public constructor(
+        maxSeqLen: Int,
+        nKVHeads: Int,
+        headDim: Int,
+        name: String = "PositionalKVCache",
+    ) : this(maxSeqLen, nKVHeads, headDim, name, window = null)
+
+    init {
+        require(window == null || window > 0) { "$name: window must be > 0 when set, got $window" }
+    }
+
+    /** True when the buffer is a ring of [window] rows; a window that covers `maxSeqLen` changes nothing. */
+    internal val ring: Boolean = window != null && window < maxSeqLen
+
+    /** Rows per head in the buffers. */
+    internal val capacity: Int = if (ring) window!! else maxSeqLen
+
+    internal val keyBuf: FloatArray = FloatArray(capacity * nKVHeads * headDim)
+    internal val valueBuf: FloatArray = FloatArray(capacity * nKVHeads * headDim)
     private var pos: Int = 0
+
+    // Ring mode only: "held history + chunk" of the last multi-position write that evicted keys
+    // the chunk's own rows attend to. Valid for reads ending at [chunkEnd]; dropped by the next write.
+    private var chunkKeys: FloatArray? = null
+    private var chunkValues: FloatArray? = null
+    private var chunkLen: Int = 0
+    private var chunkEnd: Int = -1
+
+    override val heldWindow: Int? get() = if (ring) capacity else null
 
     // Functional K/V history kept only while tracing (see update()).
     // Internal so shared-cache wrappers ([OwnerReadOnlyKVCache] et al.) can
@@ -304,9 +355,29 @@ public class PositionalKVCache<T : DType, V>(
         return view(pos)
     }
 
-    /** Zero-copy view over positions `0 until upToPos`; [rowHeadDim] narrows the row for padded sharers. */
-    internal fun view(upToPos: Int, rowHeadDim: Int = headDim): KVBufferView =
-        KVBufferView(keyBuf, valueBuf, upToPos, headStride = maxSeqLen * headDim, rowStride = headDim, headDim = rowHeadDim)
+    /**
+     * Zero-copy view over the positions held up to `upToPos` (exclusive): `0 until upToPos`, or in
+     * ring mode the newest `window` of them; [rowHeadDim] narrows the row for padded sharers.
+     */
+    internal fun view(upToPos: Int, rowHeadDim: Int = headDim): KVBufferView {
+        if (!ring) {
+            return KVBufferView(keyBuf, valueBuf, upToPos, headStride = maxSeqLen * headDim, rowStride = headDim, headDim = rowHeadDim)
+        }
+        val ck = chunkKeys
+        val cv = chunkValues
+        if (ck != null && cv != null && upToPos == chunkEnd) {
+            return KVBufferView(ck, cv, chunkLen, headStride = chunkLen * headDim, rowStride = headDim, headDim = rowHeadDim)
+        }
+        require(upToPos == pos) {
+            "$name: a ring cache (window=$capacity) can only be read at its current position $pos, not $upToPos"
+        }
+        val held = minOf(upToPos, capacity)
+        return KVBufferView(
+            keyBuf, valueBuf, held,
+            headStride = capacity * headDim, rowStride = headDim, headDim = rowHeadDim,
+            ringStart = (upToPos - held) % capacity, ringCapacity = capacity,
+        )
+    }
 
     /**
      * Write [newKey] / [newValue] into the buffer starting at absolute position
@@ -316,7 +387,7 @@ public class PositionalKVCache<T : DType, V>(
      */
     internal fun writeAt(startPos: Int, newKey: Tensor<T, V>, newValue: Tensor<T, V>) {
         val newLen = newKey.shape[newKey.rank - 2]
-        require(startPos + newLen <= maxSeqLen) {
+        require(ring || startPos + newLen <= maxSeqLen) {
             "PositionalKVCache overflow: startPos=$startPos newLen=$newLen maxSeqLen=$maxSeqLen"
         }
         val kHeadDim = newKey.shape[newKey.rank - 1]
@@ -334,6 +405,10 @@ public class PositionalKVCache<T : DType, V>(
         }
         val kData = newKey.data.copyToFloatArray()
         val vData = newValue.data.copyToFloatArray()
+        if (ring) {
+            writeRing(startPos, newLen, kData, vData)
+            return
+        }
         // newKey layout: [nKVHeads, newLen, headDim]
         //  buffer layout: [nKVHeads, maxSeqLen, headDim]
         for (h in 0 until nKVHeads) {
@@ -346,7 +421,60 @@ public class PositionalKVCache<T : DType, V>(
         }
     }
 
-    /** Build a `[nKVHeads, position, headDim]` tensor view of the current prefix. */
+    /**
+     * Ring-mode write of `[nKVHeads, newLen, headDim]` rows at the cache's own position: row for
+     * position `p` goes to `p % capacity`. When the write evicts keys that the chunk's own
+     * earlier rows still attend to, "held history + chunk" is first copied out contiguously
+     * (see the class doc); a single position on a full ring only replaces the row that has just
+     * left every window.
+     */
+    private fun writeRing(startPos: Int, newLen: Int, kData: FloatArray, vData: FloatArray) {
+        require(startPos == pos) {
+            "$name: a ring cache (window=$capacity) is written at its own position $pos, not $startPos — " +
+                "write-through sharing is not supported in ring mode"
+        }
+        chunkKeys = null
+        chunkValues = null
+        chunkEnd = -1
+        if (newLen > 1 && startPos + newLen > capacity) {
+            val held = minOf(startPos, capacity)
+            val total = held + newLen
+            val ck = FloatArray(nKVHeads * total * headDim)
+            val cv = FloatArray(nKVHeads * total * headDim)
+            val oldest = startPos - held
+            for (h in 0 until nKVHeads) {
+                for (s in 0 until held) {
+                    val srcOff = (h * capacity + (oldest + s) % capacity) * headDim
+                    val dstOff = (h * total + s) * headDim
+                    keyBuf.copyInto(ck, dstOff, srcOff, srcOff + headDim)
+                    valueBuf.copyInto(cv, dstOff, srcOff, srcOff + headDim)
+                }
+                val srcOff = h * newLen * headDim
+                val dstOff = (h * total + held) * headDim
+                kData.copyInto(ck, dstOff, srcOff, srcOff + newLen * headDim)
+                vData.copyInto(cv, dstOff, srcOff, srcOff + newLen * headDim)
+            }
+            chunkKeys = ck
+            chunkValues = cv
+            chunkLen = total
+            chunkEnd = startPos + newLen
+        }
+        // Only the newest `capacity` rows of the chunk can stay.
+        val first = maxOf(0, newLen - capacity)
+        for (h in 0 until nKVHeads) {
+            for (s in first until newLen) {
+                val srcOff = (h * newLen + s) * headDim
+                val dstOff = (h * capacity + (startPos + s) % capacity) * headDim
+                kData.copyInto(keyBuf, dstOff, srcOff, srcOff + headDim)
+                vData.copyInto(valueBuf, dstOff, srcOff, srcOff + headDim)
+            }
+        }
+    }
+
+    /**
+     * Build a `[nKVHeads, held, headDim]` tensor view of the positions currently held: the whole
+     * prefix, or in ring mode its newest `window` positions.
+     */
     internal fun currentView(
         ctx: ExecutionContext,
         dtype: kotlin.reflect.KClass<T>
@@ -365,21 +493,25 @@ public class PositionalKVCache<T : DType, V>(
         upToPos: Int,
         sliceHeadDim: Int
     ): Pair<Tensor<T, V>, Tensor<T, V>> {
-        require(upToPos in 0..maxSeqLen) {
+        require(ring || upToPos in 0..maxSeqLen) {
             "$name.sliceView: upToPos=$upToPos out of [0, $maxSeqLen]"
         }
         require(sliceHeadDim in 1..headDim) {
             "$name.sliceView: sliceHeadDim=$sliceHeadDim out of [1, $headDim]"
         }
-        val outSize = nKVHeads * upToPos * sliceHeadDim
+        // The same rows the in-place view exposes, copied out in position order. Without a ring
+        // this is the prefix `0 until upToPos`, one contiguous run.
+        val src = view(upToPos, sliceHeadDim)
+        val rows = src.length
+        val outSize = nKVHeads * rows * sliceHeadDim
         val kOut = FloatArray(outSize)
         val vOut = FloatArray(outSize)
         for (h in 0 until nKVHeads) {
-            for (s in 0 until upToPos) {
-                val srcOff = (h * maxSeqLen + s) * headDim
-                val dstOff = (h * upToPos + s) * sliceHeadDim
-                keyBuf.copyInto(kOut, dstOff, srcOff, srcOff + sliceHeadDim)
-                valueBuf.copyInto(vOut, dstOff, srcOff, srcOff + sliceHeadDim)
+            for (s in 0 until rows) {
+                val srcOff = src.rowOffset(h, s)
+                val dstOff = (h * rows + s) * sliceHeadDim
+                src.keys.copyInto(kOut, dstOff, srcOff, srcOff + sliceHeadDim)
+                src.values.copyInto(vOut, dstOff, srcOff, srcOff + sliceHeadDim)
             }
         }
         // Wrap the slice as heap-backed DenseFloatArrayTensorData rather than
@@ -391,7 +523,7 @@ public class PositionalKVCache<T : DType, V>(
         // `-XX:MaxDirectMemorySize` is exhausted (observed: 42 GB direct on a
         // ~190-token agent demo). Heap arrays GC normally and SDPA accepts
         // `FloatArrayTensorData` inputs natively.
-        val shape = sk.ainet.lang.tensor.Shape(nKVHeads, upToPos, sliceHeadDim)
+        val shape = sk.ainet.lang.tensor.Shape(nKVHeads, rows, sliceHeadDim)
         val kData = DenseFloatArrayTensorData<T>(shape, kOut)
         val vData = DenseFloatArrayTensorData<T>(shape, vOut)
         @Suppress("UNCHECKED_CAST")
@@ -405,6 +537,9 @@ public class PositionalKVCache<T : DType, V>(
         pos = 0
         tracedKeys = null
         tracedValues = null
+        chunkKeys = null
+        chunkValues = null
+        chunkEnd = -1
     }
 
     override val position: Int get() = pos
@@ -431,6 +566,10 @@ public class SharedPositionalKVCache<T : DType, V>(
 ) : KVCache<T, V>(delegate.maxSeqLen, delegate.nKVHeads, delegate.headDim, name) {
 
     private var pos: Int = 0
+
+    init {
+        require(!delegate.ring) { "$name: write-through sharing needs a full-history delegate, '${delegate.name}' is a ring (window=${delegate.window})" }
+    }
 
     // Functional K/V history kept only while tracing (see update()).
     private var tracedKeys: Tensor<T, V>? = null
@@ -514,6 +653,8 @@ public class SharedKVCache<T : DType, V>(
         // clearing it would race with other followers still attending to it.
     }
 
+    override val heldWindow: Int? get() = delegate.heldWindow
+
     override val position: Int get() = delegate.position
 }
 
@@ -556,6 +697,7 @@ public class PaddedSharedPositionalKVCache<T : DType, V>(
         require(layerHeadDim in 1..delegate.headDim) {
             "$name: layerHeadDim ($layerHeadDim) must be in [1, ${delegate.headDim}]"
         }
+        require(!delegate.ring) { "$name: write-through sharing needs a full-history delegate, '${delegate.name}' is a ring (window=${delegate.window})" }
     }
 
     override fun update(
@@ -718,6 +860,8 @@ public class OwnerReadOnlyKVCache<T : DType, V>(
         // No-op: the owner layer resets the delegate; clearing it from a
         // follower would race with other followers still attending.
     }
+
+    override val heldWindow: Int? get() = delegate.heldWindow
 
     override val position: Int get() = delegate.position
 }

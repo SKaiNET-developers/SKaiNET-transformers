@@ -14,7 +14,8 @@ internal object ScalarHeadAttentionKernel {
     /**
      * Decode: one query row `q[qOff until qOff + headDim]` against KV group [g] of [kv]. Writes
      * `out[outOff until outOff + headDim]`; uses `scores[0 until kv.length]`. Softmax as
-     * `Σ e·v` then `· 1/sum` — the fused decode order.
+     * `Σ e·v` then `· 1/sum` — the fused decode order. [kv] must be one contiguous run per
+     * head, not a ring view.
      */
     fun decodeHead(
         q: FloatArray, qOff: Int,
@@ -23,6 +24,8 @@ internal object ScalarHeadAttentionKernel {
         scores: FloatArray,
         out: FloatArray, outOff: Int,
     ) {
+        // Decode is for layers without a window, and only windowed layers read a ring.
+        require(kv.ringCapacity == 0) { "decodeHead: a ring view needs the windowed kernel (prefillRows)" }
         val headDim = kv.headDim
         val seqKV = kv.length
         val rs = kv.rowStride
@@ -76,6 +79,12 @@ internal object ScalarHeadAttentionKernel {
         val base = g * kv.headStride
         val k = kv.keys
         val v = kv.values
+        // A ring view holds its positions in two physical runs: logical keys below `wrapAt` start
+        // at `base0`, the rest at `base1`. With one run `base0 == base` and the second run is
+        // empty, so the loops below are the single-run loops with the same arithmetic and order.
+        val wrapAt = kv.wrapAt
+        val base0 = base + kv.ringStart * rs
+        val base1 = base0 - kv.ringCapacity * rs
         for (qi in qi0 until qi1) {
             val absQ = absOffset + qi
             var lo = 0
@@ -96,21 +105,32 @@ internal object ScalarHeadAttentionKernel {
                 // score, which makes them all equal, so softmax is uniform: reproduce that
                 // exactly — mean of V over all keys, engine summation order.
                 val w = 1f / seqKV.toFloat()
+                val all = minOf(seqKV, wrapAt)
                 for (d in 0 until headDim) {
                     var sum = 0f
-                    for (ki in 0 until seqKV) sum += w * v[base + ki * rs + d]
+                    for (ki in 0 until all) sum += w * v[base0 + ki * rs + d]
+                    for (ki in all until seqKV) sum += w * v[base1 + ki * rs + d]
                     out[oOff + d] = sum
                 }
                 continue
             }
+            // `[lo, mid)` is in the first run, `[mid, hi)` in the second.
+            val mid = minOf(hi, maxOf(lo, wrapAt))
             var maxV = Float.NEGATIVE_INFINITY
-            for (ki in lo until hi) {
-                val kOff = base + ki * rs
-                var dot = 0f
-                for (d in 0 until headDim) dot += q[qOff + d] * k[kOff + d]
-                val s = dot * scale
-                scores[ki] = s
-                if (s > maxV) maxV = s
+            var run = 0
+            while (run < 2) {
+                val runBase = if (run == 0) base0 else base1
+                val from = if (run == 0) lo else mid
+                val to = if (run == 0) mid else hi
+                for (ki in from until to) {
+                    val kOff = runBase + ki * rs
+                    var dot = 0f
+                    for (d in 0 until headDim) dot += q[qOff + d] * k[kOff + d]
+                    val s = dot * scale
+                    scores[ki] = s
+                    if (s > maxV) maxV = s
+                }
+                run++
             }
             var sumExp = 0f
             for (ki in lo until hi) {
@@ -121,7 +141,8 @@ internal object ScalarHeadAttentionKernel {
             if (sumExp > 0f) for (ki in lo until hi) scores[ki] /= sumExp
             for (d in 0 until headDim) {
                 var sum = 0f
-                for (ki in lo until hi) sum += scores[ki] * v[base + ki * rs + d]
+                for (ki in lo until mid) sum += scores[ki] * v[base0 + ki * rs + d]
+                for (ki in mid until hi) sum += scores[ki] * v[base1 + ki * rs + d]
                 out[oOff + d] = sum
             }
         }
