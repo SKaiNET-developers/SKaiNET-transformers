@@ -35,6 +35,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   group and give sliding layers their window (`kvCacheLayouts()`).
 - `GemmaWeightLoader.peekMetadata()` and `Gemma3nWeightLoader.peekMetadata()` return the model's metadata from the
   GGUF header without reading tensor data.
+- **A `KvCacheLayout` has a storage `format`** (`transformer-core`), an engine `Format`, and prices its elements
+  through it. The default is `KvCacheLayout.DENSE_FLOAT`: the dense caches hold 4-byte floats whatever the model's
+  dtype is, so the numbers do not change. `PositionalKVCache.layout` returns the layout of a cache, and
+  `DecoderMemoryCost.uniform(...)` takes a `format`. The plan line names what the caches store (`Float32 @ ctx N`
+  where it said `fp32`).
 
 - **`TurboQuantKVCache`: a KV cache that stores K and V compressed** (`transformer-core`), on the engine's
   `TurboQuantCodec`. Each K/V row is encoded once on write (one block per head and position) and the history is
