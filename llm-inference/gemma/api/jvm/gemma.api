@@ -137,6 +137,9 @@ public final class sk/ainet/models/gemma/GemmaModelMetadata {
 	public final fun getVocabSize ()I
 	public fun hashCode ()I
 	public final fun isKvShared (I)Z
+	public final fun kvCacheLayouts ()Ljava/util/List;
+	public final fun memoryCost (I)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
+	public static synthetic fun memoryCost$default (Lsk/ainet/models/gemma/GemmaModelMetadata;IILjava/lang/Object;)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
 	public fun toString ()Ljava/lang/String;
 }
 
@@ -370,6 +373,7 @@ public final class sk/ainet/models/gemma/GemmaWeightLoader {
 	public final fun loadStreaming (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun loadToMap (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun loadToMapStreaming (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun peekMetadata ()Lsk/ainet/models/gemma/GemmaModelMetadata;
 }
 
 public final class sk/ainet/models/gemma/GemmaWeightLoaderKt {

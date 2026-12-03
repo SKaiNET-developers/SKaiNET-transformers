@@ -111,6 +111,19 @@ public class GemmaWeightLoader private constructor(
         dtypePolicy = dtypePolicy,
     )
 
+    /**
+     * The model's metadata from the GGUF header alone: no tensor data is read. Needs the
+     * random-access constructor.
+     */
+    public fun peekMetadata(): GemmaModelMetadata {
+        val provider = requireNotNull(randomAccessProvider) {
+            "peekMetadata requires the randomAccessProvider constructor."
+        }
+        return StreamingGGUFReader.open(provider.invoke()).use { reader ->
+            metadataFromStreamingGguf(reader.fields, reader.tensors)
+        }
+    }
+
     public suspend fun <T : DType, V> load(
         ctx: ExecutionContext,
         dtype: KClass<T>,

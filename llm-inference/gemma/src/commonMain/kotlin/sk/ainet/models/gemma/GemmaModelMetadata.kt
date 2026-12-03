@@ -1,5 +1,8 @@
 package sk.ainet.models.gemma
 
+import sk.ainet.lang.nn.transformer.DecoderMemoryCost
+import sk.ainet.lang.nn.transformer.KvCacheLayout
+
 /**
  * Metadata for Gemma 4 models extracted from HuggingFace config.json or GGUF files.
  *
@@ -125,6 +128,33 @@ public data class GemmaModelMetadata(
     /** Returns the FFN intermediate size for the given layer. */
     public fun getIntermediateSize(layerIdx: Int): Int =
         perLayerIntermediateSize.getOrNull(layerIdx) ?: intermediateSize
+
+    /**
+     * The KV caches [gemmaNetwork] builds: one per layer before the shared group, a ring of
+     * [slidingWindow] rows on a sliding layer. The layers of the shared group read the cache of
+     * an earlier layer and allocate nothing.
+     */
+    public fun kvCacheLayouts(): List<KvCacheLayout> = (0 until blockCount - kvSharedLayers).map { layer ->
+        KvCacheLayout(
+            nKVHeads = kvHeadCount,
+            headDim = getHeadDim(layer),
+            window = if (getLayerType(layer) == LayerType.SLIDING) slidingWindow else null,
+        )
+    }
+
+    /**
+     * What the network costs besides its weights, for the engine's memory planner. Plan it at
+     * the `maxInferenceLen` the network is built with (by default `min(contextLength, 4096)`).
+     */
+    public fun memoryCost(prefillChunk: Int = DecoderMemoryCost.DEFAULT_PREFILL_CHUNK): DecoderMemoryCost =
+        DecoderMemoryCost(
+            caches = kvCacheLayouts(),
+            heads = headCount,
+            embeddingLength = embeddingLength,
+            feedForwardLength = (0 until blockCount).maxOfOrNull { getIntermediateSize(it) } ?: intermediateSize,
+            vocabSize = vocabSize,
+            prefillChunk = prefillChunk,
+        )
 
     public companion object {
         public const val DEFAULT_SLIDING_WINDOW: Int = 512

@@ -1,5 +1,7 @@
 package sk.ainet.models.gemma3n
 
+import sk.ainet.lang.nn.transformer.DecoderMemoryCost
+import sk.ainet.lang.nn.transformer.KvCacheLayout
 import sk.ainet.models.gemma.LayerType
 
 /**
@@ -109,6 +111,33 @@ public data class Gemma3nModelMetadata(
             feedForwardLengths.lastOrNull() ?: (embeddingLength * 4)
         }
     }
+
+    /**
+     * The KV caches [gemma3nNetwork] builds: one per layer before the shared group, a ring of
+     * [slidingWindow] rows on a sliding layer. The layers of the shared group read the cache of
+     * an earlier layer and allocate nothing.
+     */
+    public fun kvCacheLayouts(): List<KvCacheLayout> = (0 until blockCount - kvSharedLayers).map { layer ->
+        KvCacheLayout(
+            nKVHeads = kvHeadCount,
+            headDim = headDim,
+            window = if (getLayerType(layer) == LayerType.SLIDING) slidingWindow else null,
+        )
+    }
+
+    /**
+     * What the network costs besides its weights, for the engine's memory planner. Plan it at
+     * the `maxInferenceLen` the network is built with (by default `min(contextLength, 4096)`).
+     */
+    public fun memoryCost(prefillChunk: Int = DecoderMemoryCost.DEFAULT_PREFILL_CHUNK): DecoderMemoryCost =
+        DecoderMemoryCost(
+            caches = kvCacheLayouts(),
+            heads = headCount,
+            embeddingLength = embeddingLength,
+            feedForwardLength = (0 until blockCount).maxOfOrNull { getFeedForwardLength(it) } ?: (embeddingLength * 4),
+            vocabSize = vocabSize,
+            prefillChunk = prefillChunk,
+        )
 
     public companion object {
         /** Default layer pattern: 4 sliding + 1 global, repeating */
