@@ -1,6 +1,9 @@
 package sk.ainet.lang.nn.transformer
 
+import sk.ainet.lang.memory.Format
 import sk.ainet.lang.memory.plan.CostScope
+import sk.ainet.lang.tensor.storage.TensorEncoding
+import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,6 +21,44 @@ class DecoderMemoryCostTest {
         val cache = PositionalKVCache<FP32, Float>(maxSeqLen = 96, nKVHeads = 2, headDim = 8)
 
         assertEquals(allocatedBytes(cache), KvCacheLayout(nKVHeads = 2, headDim = 8).bytes(96))
+        assertEquals(allocatedBytes(cache), cache.layout.bytes(96))
+    }
+
+    @Test
+    fun aCacheReportsItsOwnLayoutAndStoresFloatsWhateverTheModelsDtypeIs() {
+        val full = PositionalKVCache<BF16, Float>(maxSeqLen = 96, nKVHeads = 2, headDim = 8)
+        val ring = PositionalKVCache<FP32, Float>(maxSeqLen = 96, nKVHeads = 2, headDim = 8, name = "ring", window = 16)
+
+        assertEquals(KvCacheLayout(nKVHeads = 2, headDim = 8), full.layout)
+        assertEquals(KvCacheLayout.DENSE_FLOAT, full.layout.format, "a BF16 model's cache still holds 4-byte floats")
+        assertEquals((full.keyBuf.size.toLong() + full.valueBuf.size) * Float.SIZE_BYTES, full.layout.bytes(96))
+        assertEquals(KvCacheLayout(nKVHeads = 2, headDim = 8, window = 16), ring.layout)
+    }
+
+    @Test
+    fun aLayoutPricesItsElementsThroughItsFormat() {
+        val dense = KvCacheLayout(nKVHeads = 2, headDim = 8)
+        val narrow = dense.copy(format = Format.dense(BF16))
+        // Q8_0 packs 32 elements into 34 bytes; 2 × 96 × 2 × 8 = 3072 elements are 96 blocks.
+        val packed = dense.copy(format = Format(FP32, TensorEncoding.Q8_0))
+
+        assertEquals(3072L, dense.elements(96))
+        assertEquals(3072L * 4, dense.bytes(96))
+        assertEquals(3072L * 2, narrow.bytes(96))
+        assertEquals(96L * 34, packed.bytes(96))
+    }
+
+    @Test
+    fun thePlanLineNamesWhatTheCachesStore() {
+        fun detail(vararg caches: KvCacheLayout) = DecoderMemoryCost(
+            caches.toList(), heads = 4, embeddingLength = 32, feedForwardLength = 64, vocabSize = 100,
+        ).costs(512).first().detail
+        val dense = KvCacheLayout(nKVHeads = 2, headDim = 8)
+
+        assertEquals("BFloat16 @ ctx 512", detail(dense.copy(format = Format.dense(BF16))))
+        assertEquals("Float32/Q8_0 @ ctx 512", detail(dense.copy(format = Format(FP32, TensorEncoding.Q8_0))))
+        assertEquals("mixed @ ctx 512", detail(dense, dense.copy(format = Format.dense(BF16))))
+        assertEquals("no cache owned", detail())
     }
 
     @Test
@@ -69,7 +110,7 @@ class DecoderMemoryCostTest {
         val (kv, forward) = cost.costs(512)
 
         assertEquals("kv cache", kv.section)
-        assertEquals("fp32 @ ctx 512", kv.detail)
+        assertEquals("Float32 @ ctx 512", kv.detail)
         assertEquals(CostScope.MODEL, kv.scope)
         assertEquals(cost.kvBytes(512), kv.bytes)
         assertEquals("forward", forward.section)
@@ -87,7 +128,7 @@ class DecoderMemoryCostTest {
 
         assertTrue(cost(windowed, full).kvBytes(4096) < cost(full, full).kvBytes(4096))
         assertEquals(cost(windowed).kvBytes(2048), cost(windowed).kvBytes(4096))
-        assertEquals("fp32 @ ctx 4096, 1 windowed", cost(windowed, full).costs(4096).first().detail)
+        assertEquals("Float32 @ ctx 4096, 1 windowed", cost(windowed, full).costs(4096).first().detail)
     }
 
     @Test

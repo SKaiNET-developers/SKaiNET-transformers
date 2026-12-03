@@ -11,7 +11,6 @@ import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.KVCache
-import sk.ainet.lang.nn.transformer.KvCacheLayout
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.nn.transformer.OwnerReadOnlyKVCache
 import sk.ainet.lang.nn.transformer.PositionalKVCache
@@ -130,8 +129,7 @@ class GemmaRingKvCacheTest {
     fun `the planned cache layouts are the caches the network builds`() {
         val owned = attentionLayers(buildModel()).mapNotNull { it.kvCache as? PositionalKVCache<FP32, Float> }
 
-        val built = owned.map { KvCacheLayout(it.nKVHeads, it.headDim, it.window) }
-        assertEquals(built, metadata.kvCacheLayouts())
+        assertEquals(owned.map { it.layout }, metadata.kvCacheLayouts())
         // Two rings of 4 rows and one full cache of 32, each 2 heads of 4, keys and values, as floats.
         assertEquals((4 + 32 + 4) * 2L * headDim * 2 * 4, metadata.memoryCost().kvBytes(seqLen))
     }

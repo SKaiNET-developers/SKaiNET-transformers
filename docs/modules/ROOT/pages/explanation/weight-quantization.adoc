@@ -145,7 +145,7 @@ where it lands and why:
 ----
 Smollm2 135M · llama · 30 layers · ctx 2048
   weights   mapped, as stored              98 MB   mapped (page cache, evictable — not heap)
-  kv cache  fp32 @ ctx 2048                90 MB   resident
+  kv cache  Float32 @ ctx 2048             90 MB   resident
   forward   prefill chunk 256              24 MB
   heap      headroom                       64 MB
   total heap                              178 MB   of 512 MB  ✔ fits
@@ -154,9 +154,12 @@ Smollm2 135M · llama · 30 layers · ctx 2048
 The engine prices the weights. The `kv cache` and `forward` lines come from this
 library: the CLI passes a `DecoderMemoryCost` as the plan's `runtime` cost model.
 It holds one `KvCacheLayout` per layer that owns a cache, and a layout's size is
-the size of the float buffers `PositionalKVCache` allocates:
-`2 × 4 bytes × rows × nKVHeads × headDim`, where `rows` is the context length the
-network is built with, or the window of a sliding layer. A layer that reads
+the size of the buffers the cache allocates: `2 × rows × nKVHeads × headDim`
+elements, where `rows` is the context length the network is built with, or the
+window of a sliding layer. The bytes per element come from the layout's `format`,
+which is the cache's storage and not the model's dtype: `PositionalKVCache` holds
+4-byte floats for every `T`, so its `layout` reports `Float32`, also for a BF16
+model. A cache that stores narrower floats or packed codes states its own format. A layer that reads
 another layer's cache has no layout. For Gemma 4 E2B at 4096 positions that is
 12 rings of 1 MiB and 3 full caches of 16 MiB, 60 MiB in all. The forward line
 is an estimate of one prefill chunk of activations.

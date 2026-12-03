@@ -296,6 +296,12 @@ public class PositionalKVCache<T : DType, V>(
     /** Rows per head in the buffers. */
     internal val capacity: Int = if (ring) window!! else maxSeqLen
 
+    /**
+     * What this cache allocates, as the memory planner prices it: float buffers whatever `T` is,
+     * so the format is [KvCacheLayout.DENSE_FLOAT].
+     */
+    public val layout: KvCacheLayout get() = KvCacheLayout(nKVHeads, headDim, window)
+
     internal val keyBuf: FloatArray = FloatArray(capacity * nKVHeads * headDim)
     internal val valueBuf: FloatArray = FloatArray(capacity * nKVHeads * headDim)
     private var pos: Int = 0
