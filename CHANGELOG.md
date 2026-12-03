@@ -55,6 +55,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Built against engine 0.67.0** (`sk.ainet.core:*`), the release in which the engine dropped its KV cache family
+  and its built-in model families and gained the planner's `RuntimeCostModel` input.
+
 - **Sliding-window layers of Gemma and Gemma 3n keep their K/V in a ring** (`llm-inference:gemma`,
   `llm-inference:gemma3n`). A sliding layer that owns its cache gets `PositionalKVCache(window = slidingWindow)`,
   so it allocates `slidingWindow` rows instead of `maxInferenceLen`; global layers and the kv-shared followers are
