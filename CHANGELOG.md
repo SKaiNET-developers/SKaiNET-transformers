@@ -80,6 +80,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (Llama, Qwen, Gemma) or ignores the flag. The plan no longer offers a TurboQuant KV cache, which the CLI cannot
   select. For Gemma 4 E2B the `kv cache` line is 60 MB.
 
+### Fixed
+
+- **`skainet --context=N` is applied to Llama, Qwen and Mistral checkpoints.** The CLI printed "Context length
+  capped to N" but built the network for the model's own context (capped at 4096), so the KV caches and RoPE
+  tables were not smaller. The flag now caps the context the network is built with, as it already did for BitNet.
+  On the Gemma and Apertus paths the flag is still ignored, and the CLI says so.
+
 ## [0.66.0] — 2026-11-30
 
 Against engine **0.66.0**. Headline: **GGUF-BERT checkpoints load into `BertEncoderRuntime`, and the Whisper encoder

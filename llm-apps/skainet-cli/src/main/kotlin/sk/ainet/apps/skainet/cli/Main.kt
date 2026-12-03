@@ -161,9 +161,9 @@ private const val DEFAULT_MAX_INFERENCE_LEN = 4096
 
 /**
  * The cost model of the network [main] builds for this checkpoint, and the context length its
- * KV caches are built with. The length follows each load branch below: only the BitNet branch
- * applies `--context`, Apertus builds for the full model context, the others cap at
- * [DEFAULT_MAX_INFERENCE_LEN].
+ * KV caches are built with. The length follows each load branch below: Gemma ignores
+ * `--context`, Apertus builds for the full model context, the others apply `--context` and cap
+ * at [DEFAULT_MAX_INFERENCE_LEN].
  */
 private fun plannedRuntimeCost(
     reader: StreamingGGUFReader,
@@ -186,9 +186,8 @@ private fun plannedRuntimeCost(
         null to minOf(modelContext, DEFAULT_MAX_INFERENCE_LEN)
     }
     "apertus" -> reader.decoderMemoryCost() to modelContext
-    "bitnet" -> reader.decoderMemoryCost() to
+    else -> reader.decoderMemoryCost() to
         minOf(requestedContext?.coerceAtMost(modelContext) ?: modelContext, DEFAULT_MAX_INFERENCE_LEN)
-    else -> reader.decoderMemoryCost() to minOf(modelContext, DEFAULT_MAX_INFERENCE_LEN)
 }
 
 fun main(args: Array<String>) {
@@ -391,10 +390,15 @@ fun main(args: Array<String>) {
             )
 
             println("Loading GGUF model from $modelPath (${modelInfo.family.displayName}, DSL streaming, keep-packed, mapped)...")
-            val convertedWeights = loader.loadToMapStreaming<FP32, Float>(ctx)
+            val loadedWeights = loader.loadToMapStreaming<FP32, Float>(ctx)
 
+            // --context caps the KV/RoPE allocation through the network's
+            // maxInferenceLen = min(contextLength, 4096) default.
+            val convertedWeights = cliArgs.contextLength
+                ?.let { loadedWeights.copy(metadata = loadedWeights.metadata.copy(contextLength = minOf(it, loadedWeights.metadata.contextLength))) }
+                ?: loadedWeights
             if (cliArgs.contextLength != null) {
-                println("Context length capped to ${cliArgs.contextLength} (model default: ${convertedWeights.metadata.contextLength})")
+                println("Context length capped to ${convertedWeights.metadata.contextLength} (model default: ${loadedWeights.metadata.contextLength})")
             }
 
             val model = when (modelInfo.identity.family) {
