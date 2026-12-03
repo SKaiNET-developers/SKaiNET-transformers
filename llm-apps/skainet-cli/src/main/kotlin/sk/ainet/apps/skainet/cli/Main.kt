@@ -8,9 +8,12 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.Tokenizer
 import sk.ainet.apps.llm.UnifiedModelLoader
+import sk.ainet.apps.llm.decoderMemoryCost
 import sk.ainet.apps.llm.generate
 import sk.ainet.models.apertus.ApertusNetworkLoader
 import sk.ainet.models.gemma.GemmaNetworkLoader
+import sk.ainet.models.gemma.GemmaWeightLoader
+import sk.ainet.models.gemma3n.Gemma3nWeightLoader
 import sk.ainet.apps.llm.backend.BackendRegistry
 import sk.ainet.apps.llm.backend.bestAvailable
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
@@ -24,6 +27,7 @@ import sk.ainet.io.gguf.nameMap
 import sk.ainet.io.gguf.planInput
 import sk.ainet.lang.memory.plan.Budget
 import sk.ainet.lang.memory.plan.MemoryPlans
+import sk.ainet.lang.memory.plan.RuntimeCostModel
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightResidency
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
@@ -152,6 +156,41 @@ private fun parseArgs(args: Array<String>): CliArgs {
     return CliArgs(modelPath, steps, temperature, prompt, chatMode, agentMode, demoMode, templateName, contextLength, explainLoad, i2sLayout)
 }
 
+/** KV caches and RoPE tables are built for at most this many positions unless a loader is told otherwise. */
+private const val DEFAULT_MAX_INFERENCE_LEN = 4096
+
+/**
+ * The cost model of the network [main] builds for this checkpoint, and the context length its
+ * KV caches are built with. The length follows each load branch below: only the BitNet branch
+ * applies `--context`, Apertus builds for the full model context, the others cap at
+ * [DEFAULT_MAX_INFERENCE_LEN].
+ */
+private fun plannedRuntimeCost(
+    reader: StreamingGGUFReader,
+    family: String,
+    architecture: String,
+    modelContext: Int,
+    requestedContext: Int?,
+    source: () -> sk.ainet.io.RandomAccessSource,
+): Pair<RuntimeCostModel?, Int> = when (family) {
+    "gemma" -> runCatching {
+        if (architecture == "gemma3n") {
+            val metadata = Gemma3nWeightLoader(randomAccessProvider = source).peekMetadata()
+            metadata.memoryCost() to minOf(metadata.contextLength, DEFAULT_MAX_INFERENCE_LEN)
+        } else {
+            val metadata = GemmaWeightLoader(randomAccessProvider = source).peekMetadata()
+            metadata.memoryCost() to minOf(metadata.contextLength, DEFAULT_MAX_INFERENCE_LEN)
+        }
+    }.getOrElse {
+        // A header the Gemma lane cannot read is reported by the load branch; plan weights only.
+        null to minOf(modelContext, DEFAULT_MAX_INFERENCE_LEN)
+    }
+    "apertus" -> reader.decoderMemoryCost() to modelContext
+    "bitnet" -> reader.decoderMemoryCost() to
+        minOf(requestedContext?.coerceAtMost(modelContext) ?: modelContext, DEFAULT_MAX_INFERENCE_LEN)
+    else -> reader.decoderMemoryCost() to minOf(modelContext, DEFAULT_MAX_INFERENCE_LEN)
+}
+
 fun main(args: Array<String>) {
     runBlocking {
         val cliArgs = parseArgs(args)
@@ -193,11 +232,19 @@ fun main(args: Array<String>) {
             )
             val planInput = JvmRandomAccessSource.open(modelPath.toString()).use { source ->
                 val reader = StreamingGGUFReader.open(source)
+                // What the model allocates besides its weights is this library's knowledge, not
+                // the engine's: the plan gets the cost model of the network built below, at the
+                // length that network's KV caches are built with.
+                val (runtimeCost, plannedLength) = plannedRuntimeCost(
+                    reader, modelInfo.identity.family, modelInfo.architecture, modelInfo.contextLength,
+                    cliArgs.contextLength,
+                ) { JvmRandomAccessSource.open(modelPath.toString()) }
                 reader.planInput(
-                    ctx = cliArgs.contextLength,
+                    ctx = plannedLength,
                     // The family's own name map gives the planned weights their TensorIds.
                     nameMap = reader.nameMap(TransformersFamilies.registry),
                     formFor = { mappedDefault },
+                    runtime = runtimeCost,
                 )
             }
             val plan = MemoryPlans.plan(

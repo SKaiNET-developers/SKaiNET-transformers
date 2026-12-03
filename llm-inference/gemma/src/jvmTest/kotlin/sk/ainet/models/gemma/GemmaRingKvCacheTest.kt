@@ -11,6 +11,7 @@ import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.context.DirectCpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.KVCache
+import sk.ainet.lang.nn.transformer.KvCacheLayout
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.nn.transformer.OwnerReadOnlyKVCache
 import sk.ainet.lang.nn.transformer.PositionalKVCache
@@ -123,6 +124,37 @@ class GemmaRingKvCacheTest {
         assertNull((caches[1] as PositionalKVCache<FP32, Float>).window)
         assertEquals(window, (caches[2] as PositionalKVCache<FP32, Float>).window)
         assertSame(caches[2], (caches[3] as OwnerReadOnlyKVCache<FP32, Float>).delegate)
+    }
+
+    @Test
+    fun `the planned cache layouts are the caches the network builds`() {
+        val owned = attentionLayers(buildModel()).mapNotNull { it.kvCache as? PositionalKVCache<FP32, Float> }
+
+        val built = owned.map { KvCacheLayout(it.nKVHeads, it.headDim, it.window) }
+        assertEquals(built, metadata.kvCacheLayouts())
+        // Two rings of 4 rows and one full cache of 32, each 2 heads of 4, keys and values, as floats.
+        assertEquals((4 + 32 + 4) * 2L * headDim * 2 * 4, metadata.memoryCost().kvBytes(seqLen))
+    }
+
+    @Test
+    fun `gemma-4-E2B plans 60 MiB of caches at 4096 positions`() {
+        // Header of gemma-4-E2B-it: 35 layers of which the last 20 share, four sliding layers
+        // (head dim 256, window 512) to one global (head dim 512), one KV head.
+        val e2b = metadata.copy(
+            blockCount = 35,
+            kvHeadCount = 1,
+            headDim = 256,
+            globalHeadDim = 512,
+            slidingWindow = 512,
+            kvSharedLayers = 20,
+            layerTypes = List(35) { if (it % 5 == 4) "full_attention" else "sliding_attention" },
+        )
+
+        val layouts = e2b.kvCacheLayouts()
+        assertEquals(15, layouts.size)
+        assertEquals(12, layouts.count { it.window == 512 })
+        // 12 rings of 1 MiB and 3 full caches of 16 MiB; full-length caches would take 144 MiB.
+        assertEquals(60L * 1024 * 1024, e2b.memoryCost().kvBytes(4096))
     }
 
     @Test

@@ -79,8 +79,8 @@ A mapped weight is `mmap`-backed page cache: resident in RSS while hot, evictabl
 under pressure, and **outside the JVM/ART heap cap**. Measured consequences:
 
 * qwen2.5-1.5B (1.0 GB Q4_K_M) runs under `-Xmx512m` on the JVM — the plan
-  charges ~176 MB of heap (KV cache + forward slab + headroom); the weights page
-  against device RAM.
+  charges only the KV cache, the forward slab and headroom to the heap; the
+  weights page against device RAM.
 * On Android (engine 0.50 measurements, Pixel 8a): the same model loads in
   ~445 ms with ~566 KB of heap allocated for weights, and decodes with zero
   steady-state page faults.
@@ -145,10 +145,30 @@ where it lands and why:
 ----
 Smollm2 135M · llama · 30 layers · ctx 2048
   weights   mapped, as stored              98 MB   mapped (page cache, evictable — not heap)
-  kv cache  bf16 @ ctx 2048                45 MB   resident   (13 MB with TurboQuant 4-bit)
+  kv cache  fp32 @ ctx 2048                90 MB   resident
   forward   prefill chunk 256              24 MB
   heap      headroom                       64 MB
-  total heap                              133 MB   of 512 MB  ✔ fits
+  total heap                              178 MB   of 512 MB  ✔ fits
+----
+
+The engine prices the weights. The `kv cache` and `forward` lines come from this
+library: the CLI passes a `DecoderMemoryCost` as the plan's `runtime` cost model.
+It holds one `KvCacheLayout` per layer that owns a cache, and a layout's size is
+the size of the float buffers `PositionalKVCache` allocates:
+`2 × 4 bytes × rows × nKVHeads × headDim`, where `rows` is the context length the
+network is built with, or the window of a sliding layer. A layer that reads
+another layer's cache has no layout. For Gemma 4 E2B at 4096 positions that is
+12 rings of 1 MiB and 3 full caches of 16 MiB, 60 MiB in all. The forward line
+is an estimate of one prefill chunk of activations.
+
+To plan your own load, take the cost model from the header or from the family's
+metadata and plan at the `maxInferenceLen` you build the network with:
+
+[source,kotlin]
+----
+val input = reader.planInput(ctx = 4096, runtime = reader.decoderMemoryCost())
+// Gemma: GemmaWeightLoader(randomAccessProvider = source).peekMetadata().memoryCost()
+println(MemoryPlans.plan(input, Budget.of(heapBytes)).render())
 ----
 
 == Per-step activations: the forward scope

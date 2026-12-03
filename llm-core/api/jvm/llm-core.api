@@ -87,6 +87,11 @@ public final class sk/ainet/apps/llm/GenerateUntilStopKt {
 	public static synthetic fun sampleFromLogits$default (Lsk/ainet/lang/tensor/Tensor;FLkotlin/random/Random;ILjava/lang/Object;)I
 }
 
+public final class sk/ainet/apps/llm/GgufDecoderMemoryCostKt {
+	public static final fun decoderMemoryCost (Lsk/ainet/io/gguf/StreamingGGUFReader;I)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
+	public static synthetic fun decoderMemoryCost$default (Lsk/ainet/io/gguf/StreamingGGUFReader;IILjava/lang/Object;)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
+}
+
 public final class sk/ainet/apps/llm/HeapKvCache : sk/ainet/apps/llm/KvCache {
 	public fun <init> (III)V
 	public fun getKey (IIII)F

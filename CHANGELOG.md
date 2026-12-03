@@ -24,6 +24,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `PaddedSharedPositionalKVCache`) reject one. Without `window`, or with a window that covers `maxSeqLen`, nothing
   changes.
 
+- **`DecoderMemoryCost`: what a decoder allocates besides its weights, for the engine's memory planner**
+  (`transformer-core`). It implements the engine's `RuntimeCostModel`: pass it as `runtime` to `planInput` and the
+  plan's `kv cache` and `forward` lines come from this library. A `KvCacheLayout` describes one cache that owns
+  storage (`nKVHeads`, `headDim`, and `window` for a ring); its size is the size of the float buffers
+  `PositionalKVCache` allocates. `DecoderMemoryCost.uniform(...)` covers a decoder whose layers all own a
+  full-length cache. Three sources build one:
+  `StreamingGGUFReader.decoderMemoryCost()` (`llm-core`) from a GGUF header, and
+  `GemmaModelMetadata.memoryCost()` / `Gemma3nModelMetadata.memoryCost()`, which leave out the layers of the shared
+  group and give sliding layers their window (`kvCacheLayouts()`).
+- `GemmaWeightLoader.peekMetadata()` and `Gemma3nWeightLoader.peekMetadata()` return the model's metadata from the
+  GGUF header without reading tensor data.
+
 - **`TurboQuantKVCache`: a KV cache that stores K and V compressed** (`transformer-core`), on the engine's
   `TurboQuantCodec`. Each K/V row is encoded once on write (one block per head and position) and the history is
   decoded when attention reads it, on the fused and the general path alike; one layer's history is held as floats
@@ -59,6 +71,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   last use of the engine's built-in family descriptors, so the engine can drop them.
 - The `skainet` CLI passes the name map of `TransformersFamilies.registry` to the memory plan it prints, so the
   plan identifies weights through this repository's families and does not rely on a default in the engine.
+- **The memory plan the `skainet` CLI prints matches what the CLI allocates.** The CLI passes the cost model of
+  the network it builds, and plans at the length that network's KV caches are built with. Before, the engine
+  estimated both from the header alone, and the numbers differed from the allocation in three ways:
+  the KV cache was priced at 2 bytes per element (`bf16`) although the caches hold floats, so it now reads twice as
+  large; Gemma's sliding layers were priced at the full context and its shared layers as if they owned a cache;
+  and the plan used `--context` or the trained context even where the load caps the caches at 4096 positions
+  (Llama, Qwen, Gemma) or ignores the flag. The plan no longer offers a TurboQuant KV cache, which the CLI cannot
+  select. For Gemma 4 E2B the `kv cache` line is 60 MB.
 
 ## [0.66.0] — 2026-11-30
 
