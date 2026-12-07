@@ -90,6 +90,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A Hugging Face Llama checkpoint loaded from safetensors decodes correctly** (#483). Hugging Face stores the
+  attention Q/K rows for `rotate_half` RoPE, which pairs dimension `i` with `i + headDim/2`; llama.cpp reorders those
+  rows when it writes a GGUF, so a GGUF needs the adjacent pairing `(2i, 2i+1)`. The safetensors path used the GGUF
+  pairing on Hugging Face rows, which scrambled positions: SmolLM2-135M-Instruct stopped after "The capital of
+  France", continued `1 2 3 … 9` with ` 1 1 1 1`, and degenerated on long prompts. `GgufDecoderMetadata` has a new
+  `ropeMode` (default `null`, the family's GGUF convention); `LlamaConfigParser.parse` sets it to `SPLIT_HALF`, and
+  `llamaNetwork()` and the legacy `CpuAttentionBackend` follow it. The three cases now match Hugging Face
+  transformers token for token (`SmolLm2SafeTensorsDecodeParityTest`, model-gated). GGUF loading is unchanged.
+  `GgufDecoderMetadata` gains a constructor parameter, so code compiled against the old constructor or `copy` must be
+  recompiled.
+- **`LlamaConfigParser` reads `rope_theta`, `rms_norm_eps`, `bos_token_id` and `eos_token_id`** from `config.json`.
+  It ignored them, so a checkpoint with a RoPE base other than 10 000 (SmolLM2 uses 100 000) or a BOS id other than
+  1 (Llama 3.x uses 128000) needed a manual `copy(...)`. A list-valued `eos_token_id` still falls back to 2.
 - **`skainet --context=N` is applied to Llama, Qwen and Mistral checkpoints.** The CLI printed "Context length
   capped to N" but built the network for the model's own context (capped at 4096), so the KV caches and RoPE
   tables were not smaller. The flag now caps the context the network is built with, as it already did for BitNet.

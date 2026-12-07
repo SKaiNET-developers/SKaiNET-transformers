@@ -918,13 +918,14 @@ public final class sk/ainet/lang/nn/dsl/decoder/ExportedDecodeStep {
 }
 
 public final class sk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata : sk/ainet/lang/nn/dsl/decoder/DecoderModelMetadata {
-	public fun <init> (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFII)V
-	public synthetic fun <init> (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIIILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIILsk/ainet/lang/nn/transformer/RoPEMode;)V
+	public synthetic fun <init> (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIILsk/ainet/lang/nn/transformer/RoPEMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()F
 	public final fun component11 ()F
 	public final fun component12 ()I
 	public final fun component13 ()I
+	public final fun component14 ()Lsk/ainet/lang/nn/transformer/RoPEMode;
 	public final fun component2 ()I
 	public final fun component3 ()I
 	public final fun component4 ()I
@@ -933,8 +934,8 @@ public final class sk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata : sk/ainet/l
 	public final fun component7 ()I
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()I
-	public final fun copy (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFII)Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;
-	public static synthetic fun copy$default (Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIIILjava/lang/Object;)Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;
+	public final fun copy (Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIILsk/ainet/lang/nn/transformer/RoPEMode;)Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;
+	public static synthetic fun copy$default (Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;Ljava/lang/String;IIIIIILjava/lang/Integer;IFFIILsk/ainet/lang/nn/transformer/RoPEMode;ILjava/lang/Object;)Lsk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getArchitecture ()Ljava/lang/String;
 	public fun getBlockCount ()I
@@ -948,6 +949,7 @@ public final class sk/ainet/lang/nn/dsl/decoder/GgufDecoderMetadata : sk/ainet/l
 	public fun getRmsNormEps ()F
 	public fun getRopeDimensionCount ()Ljava/lang/Integer;
 	public fun getRopeFreqBase ()F
+	public final fun getRopeMode ()Lsk/ainet/lang/nn/transformer/RoPEMode;
 	public fun getVocabSize ()I
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
