@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`skainet-transformers-inference-bert` is published for iOS** (`iosArm64`, `iosSimulatorArm64`). The module had
+  no iOS targets, although all of its code is in `commonMain` and every dependency already ships iOS klibs. Not yet
+  run on a simulator or a device.
+
 - **`PositionalKVCache` has a ring mode for sliding-window layers** (`transformer-core`). With
   `PositionalKVCache(maxSeqLen, nKVHeads, headDim, window = N)` the cache holds `N` rows per head instead of
   `maxSeqLen`: position `p` lives in row `p % N`, so the buffers take `N × nKVHeads × headDim` floats and the cache
