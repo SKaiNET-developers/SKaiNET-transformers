@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.67.0] — 2026-12-08
+
+Against engine **0.67.0**. Headline: **a Hugging Face Llama checkpoint loaded from safetensors decodes correctly
+(#483), `PositionalKVCache` gets a ring mode for sliding-window layers, `TurboQuantKVCache` stores K and V
+compressed, and the BERT module is published for iOS.** Voxtral gets its backbone RoPE base and two parity fixes in the acoustic runtime.
+
+Compatibility note: `GgufDecoderMetadata` gains a constructor parameter (`ropeMode`), so code compiled against the
+old constructor or `copy` must be recompiled. `LlamaConfigParser` now returns the BOS and EOS ids of `config.json`
+where it returned 1 and 2 before.
+
 ### Added
 
 - **`skainet-transformers-inference-bert` is published for iOS** (`iosArm64`, `iosSimulatorArm64`). The module had
