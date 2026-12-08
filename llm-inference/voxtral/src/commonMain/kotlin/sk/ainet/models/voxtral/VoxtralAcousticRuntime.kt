@@ -8,6 +8,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -67,12 +68,13 @@ public class VoxtralAcousticRuntime<T : DType>(
      * Generate acoustic codes from backbone hidden states.
      *
      * @param backboneHidden [seqLen, dim] — backbone's last hidden states
-     * @param numSteps Euler ODE steps (default: 8)
+     * @param numSteps Euler ODE steps. The default of 7 is what Mistral's reference (vllm-omni) uses
+     *   when `params.json` has no `n_decoding_steps`, which is the case for Voxtral-4B-TTS-2603.
      * @return IntArray of length seqLen * nCodebooks, codes in [0, codebookLevels-1]
      */
     public fun generate(
         backboneHidden: Tensor<T, Float>,
-        numSteps: Int = 8,
+        numSteps: Int = 7,
         method: String = "euler",
         random: Random = Random.Default
     ): IntArray {
@@ -128,7 +130,9 @@ public class VoxtralAcousticRuntime<T : DType>(
         val codes = IntArray(seqLen * nCodebooks)
         for (i in x.indices) {
             val clamped = x[i].coerceIn(-1.0f, 1.0f)
-            codes[i] = ((clamped + 1.0f) / 2.0f * (codebookLevels - 1)).toInt().coerceIn(0, codebookLevels - 1)
+            // Round to the nearest level like the reference (torch.round, ties to even); truncating
+            // would bias every code downward by up to one level.
+            codes[i] = round((clamped + 1.0f) / 2.0f * (codebookLevels - 1)).toInt().coerceIn(0, codebookLevels - 1)
         }
         return codes
     }

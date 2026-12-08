@@ -96,6 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `mistralai/Voxtral-4B-TTS-2603`. The RoPE pairing is unchanged: Mistral-native checkpoints use adjacent pairs,
   which is what the backbone already applied.
 
+- **Voxtral acoustic codes are rounded, not truncated** (`llm-inference:voxtral`). `VoxtralAcousticRuntime.generate`
+  cut the scaled flow-matching sample down to an integer, where Mistral's reference rounds to the nearest of the 21
+  levels, so codes came out up to one level too low. The default number of Euler steps is now 7, the reference's
+  value when `params.json` gives none (it was 8).
+
 - **`skainet --context=N` is applied to Llama, Qwen and Mistral checkpoints.** The CLI printed "Context length
   capped to N" but built the network for the model's own context (capped at 4096), so the KV caches and RoPE
   tables were not smaller. The flag now caps the context the network is built with, as it already did for BitNet.
