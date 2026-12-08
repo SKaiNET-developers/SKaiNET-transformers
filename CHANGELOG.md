@@ -90,6 +90,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Voxtral backbone now uses its RoPE base of 1,000,000** (`llm-inference:voxtral`). `VoxtralConfigParser` did not
+  read `rope_theta` (or `norm_eps`) from `params.json`, and `VoxtralDefaults.BACKBONE` did not set a base, so the
+  safetensors backbone was built with the generic default of 10,000. Both now carry the value from
+  `mistralai/Voxtral-4B-TTS-2603`. The RoPE pairing is unchanged: Mistral-native checkpoints use adjacent pairs,
+  which is what the backbone already applied.
+
 - **`skainet --context=N` is applied to Llama, Qwen and Mistral checkpoints.** The CLI printed "Context length
   capped to N" but built the network for the model's own context (capped at 4096), so the KV caches and RoPE
   tables were not smaller. The flag now caps the context the network is built with, as it already did for BitNet.

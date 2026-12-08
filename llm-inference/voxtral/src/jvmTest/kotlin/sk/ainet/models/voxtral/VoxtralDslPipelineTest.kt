@@ -226,6 +226,7 @@ class VoxtralDslPipelineTest {
         assertEquals(9216, defaults.backbone.feedForwardLength)
         assertEquals(131072, defaults.backbone.vocabSize)
         assertEquals(128, defaults.backbone.ropeDimensionCount)
+        assertEquals(1_000_000f, defaults.backbone.ropeFreqBase)
 
         assertEquals(3, defaults.acousticModel.blockCount)
         assertEquals(3072, defaults.acousticModel.embeddingLength)
@@ -593,5 +594,22 @@ class VoxtralDslPipelineTest {
         assertEquals(131072, metadata.backbone.vocabSize)
         assertEquals(65536, metadata.backbone.contextLength)
         assertEquals(128, metadata.backbone.ropeDimensionCount)
+        assertEquals(1_000_000f, metadata.backbone.ropeFreqBase)
+        assertEquals(1e-5f, metadata.backbone.rmsNormEps)
+    }
+
+    @Test
+    fun `config parser falls back to the Voxtral RoPE base when rope_theta is absent`() {
+        val json = """
+        {
+            "dim": 3072,
+            "n_layers": 26,
+            "n_heads": 32,
+            "hidden_dim": 9216,
+            "vocab_size": 131072
+        }
+        """.trimIndent()
+
+        assertEquals(1_000_000f, VoxtralConfigParser.parse(json).backbone.ropeFreqBase)
     }
 }
