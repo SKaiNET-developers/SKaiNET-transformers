@@ -33,7 +33,11 @@ public class CpuAttentionBackend<T : DType>(
     kvCache: KvCache? = null,
     private val ropeFreqBase: Float = 10000f,
     maxContextLength: Int? = null,
-    private val ropeType: RopeType = RopeType.forArchitecture(weights.metadata.architecture)
+    private val ropeType: RopeType = when (weights.metadata.ropeMode) {
+        sk.ainet.lang.nn.transformer.RoPEMode.SPLIT_HALF -> RopeType.HALF_SPLIT
+        sk.ainet.lang.nn.transformer.RoPEMode.INTERLEAVED -> RopeType.INTERLEAVED
+        null -> RopeType.forArchitecture(weights.metadata.architecture)
+    }
 ) : AttentionBackend<T> {
 
     private val dim = weights.metadata.embeddingLength

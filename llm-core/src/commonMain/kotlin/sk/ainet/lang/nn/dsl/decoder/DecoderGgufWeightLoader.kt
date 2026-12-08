@@ -46,6 +46,14 @@ public data class GgufDecoderMetadata(
     override val rmsNormEps: Float = 1e-5f,
     override val bosTokenId: Int = 1,
     override val eosTokenId: Int = 2,
+    /**
+     * RoPE pairing the weights were stored with, when the weight source fixes it; `null` means
+     * the family's GGUF convention. A Hugging Face Llama checkpoint (`config.json` +
+     * safetensors) is laid out for `rotate_half`, i.e. [sk.ainet.lang.nn.transformer.RoPEMode.SPLIT_HALF],
+     * while llama.cpp reorders the Q/K rows on conversion so that the same model as a GGUF
+     * needs [sk.ainet.lang.nn.transformer.RoPEMode.INTERLEAVED] (#483).
+     */
+    val ropeMode: sk.ainet.lang.nn.transformer.RoPEMode? = null,
 ) : sk.ainet.lang.nn.dsl.decoder.DecoderModelMetadata
 
 public data class DecoderGgufWeights<T : DType, V>(
