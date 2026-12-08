@@ -94,6 +94,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Voxtral backbone now uses its RoPE base of 1,000,000** (`llm-inference:voxtral`). `VoxtralConfigParser` did not
+  read `rope_theta` (or `norm_eps`) from `params.json`, and `VoxtralDefaults.BACKBONE` did not set a base, so the
+  safetensors backbone was built with the generic default of 10,000. Both now carry the value from
+  `mistralai/Voxtral-4B-TTS-2603`. The RoPE pairing is unchanged: Mistral-native checkpoints use adjacent pairs,
+  which is what the backbone already applied.
+
+- **Voxtral acoustic codes are rounded, not truncated** (`llm-inference:voxtral`). `VoxtralAcousticRuntime.generate`
+  cut the scaled flow-matching sample down to an integer, where Mistral's reference rounds to the nearest of the 21
+  levels, so codes came out up to one level too low. The default number of Euler steps is now 7, the reference's
+  value when `params.json` gives none (it was 8).
+
 - **A Hugging Face Llama checkpoint loaded from safetensors decodes correctly** (#483). Hugging Face stores the
   attention Q/K rows for `rotate_half` RoPE, which pairs dimension `i` with `i + headDim/2`; llama.cpp reorders those
   rows when it writes a GGUF, so a GGUF needs the adjacent pairing `(2i, 2i+1)`. The safetensors path used the GGUF

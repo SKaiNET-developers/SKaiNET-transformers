@@ -30,7 +30,7 @@ public object VoxtralConfigParser {
      * Parse a Mistral params.json string into [VoxtralModelMetadata].
      *
      * Required backbone fields: dim, n_layers, n_heads, n_kv_heads, hidden_dim, vocab_size.
-     * Optional: head_dim, max_seq_len, rope_theta.
+     * Optional: head_dim, max_seq_len, rope_theta, norm_eps.
      */
     public fun parse(json: String): VoxtralModelMetadata {
         val map = parseJsonObject(json.trim())
@@ -74,7 +74,9 @@ public object VoxtralConfigParser {
             kvHeadCount = nKvHeads,
             feedForwardLength = hiddenDim,
             ropeDimensionCount = headDim,
-            vocabSize = vocabSize
+            vocabSize = vocabSize,
+            ropeFreqBase = map.floatOrNull("rope_theta") ?: VoxtralDefaults.BACKBONE.ropeFreqBase,
+            rmsNormEps = map.floatOrNull("norm_eps") ?: VoxtralDefaults.BACKBONE.rmsNormEps
         )
     }
 
@@ -220,4 +222,7 @@ public object VoxtralConfigParser {
 
     private fun Map<String, String>.intOrNull(key: String): Int? =
         this[key]?.toIntOrNull()
+
+    private fun Map<String, String>.floatOrNull(key: String): Float? =
+        this[key]?.toFloatOrNull()
 }

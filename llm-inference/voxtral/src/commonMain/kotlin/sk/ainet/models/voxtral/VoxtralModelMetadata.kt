@@ -106,7 +106,9 @@ public object VoxtralDefaults {
         kvHeadCount = 8,
         feedForwardLength = 9216,
         ropeDimensionCount = 128,
-        vocabSize = 131072
+        vocabSize = 131072,
+        // params.json of mistralai/Voxtral-4B-TTS-2603: "rope_theta": 1000000.0
+        ropeFreqBase = 1_000_000f
     )
 
     public val ACOUSTIC_MODEL: GgufDecoderMetadata = GgufDecoderMetadata(
