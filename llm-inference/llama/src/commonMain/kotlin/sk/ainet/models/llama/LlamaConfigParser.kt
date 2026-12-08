@@ -1,6 +1,7 @@
 package sk.ainet.models.llama
 
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
+import sk.ainet.lang.nn.transformer.RoPEMode
 
 /**
  * Parses HuggingFace `config.json` into [GgufDecoderMetadata].
@@ -14,7 +15,11 @@ public object LlamaConfigParser {
      *
      * Required fields: hidden_size, num_hidden_layers, num_attention_heads,
      * num_key_value_heads, intermediate_size, vocab_size.
-     * Optional: max_position_embeddings, head_dim, model_type.
+     * Optional: max_position_embeddings, head_dim, model_type, rope_theta, rms_norm_eps,
+     * bos_token_id, eos_token_id (a single id; a list keeps the default).
+     *
+     * The result carries [RoPEMode.SPLIT_HALF]: weights that come with a `config.json` are in
+     * the Hugging Face layout, which pairs RoPE dimensions as `(i, i + headDim/2)`.
      */
     public fun parse(json: String): GgufDecoderMetadata {
         val map = parseJsonObject(json.trim())
@@ -38,7 +43,14 @@ public object LlamaConfigParser {
             kvHeadCount = numKvHeads,
             feedForwardLength = intermediateSize,
             ropeDimensionCount = headDim,
-            vocabSize = vocabSize
+            vocabSize = vocabSize,
+            ropeFreqBase = map.floatOrNull("rope_theta") ?: 10_000f,
+            rmsNormEps = map.floatOrNull("rms_norm_eps") ?: 1e-5f,
+            bosTokenId = map.intOrNull("bos_token_id") ?: 1,
+            eosTokenId = map.intOrNull("eos_token_id") ?: 2,
+            // HF Llama applies RoPE with rotate_half; the GGUF of the same model has its Q/K
+            // rows reordered by llama.cpp's converter and needs the interleaved pairing (#483).
+            ropeMode = RoPEMode.SPLIT_HALF,
         )
     }
 
@@ -142,6 +154,9 @@ public object LlamaConfigParser {
 
     private fun Map<String, String>.intOrNull(key: String): Int? =
         this[key]?.toIntOrNull()
+
+    private fun Map<String, String>.floatOrNull(key: String): Float? =
+        this[key]?.toFloatOrNull()
 
     private fun Map<String, String>.stringOrNull(key: String): String? =
         this[key]?.takeIf { it.isNotBlank() }
