@@ -22,6 +22,7 @@ import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.io.irpa.readBytes
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
 import sk.ainet.tape.Execution
@@ -111,7 +112,7 @@ public object SmolLm2ExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val logits = model.forward(input, ectx)      // [1, seq, vocab] f32
-                val idx = ectx.ops.argMax(logits, dim = -1)  // [1, seq] i32
+                val idx = ectx.ops.convert(ectx.ops.argMax(logits, dim = -1), Int32)  // [1, seq] i32
                 ectx.ops.squeeze(idx, 0)                     // [seq] i32 — the smollm2-gen runtime contract
             } finally {
                 Execution.tapeStack.popTape()
