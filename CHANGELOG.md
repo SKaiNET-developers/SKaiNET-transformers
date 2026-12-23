@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.69.0] — 2026-12-23
+
+Against engine **0.69.0**. Headline: **the library moves to engine 0.69.0 and Kotlin 2.5.0.** There is no 0.68.0 of
+this library; the version follows the engine. The exported modules keep their `i32` token output although the
+engine's `argMax` now returns `Int64`. Nothing else in this library's own code changed; what changes for a caller
+comes from the engine and is listed in its changelog (the image and media modules left the engine, `argMax`
+returns `Int64`, layers start with Glorot uniform weights).
+
+Compatibility note: a Kotlin/Native consumer needs a Kotlin compiler of version 2.5.0 or later.
+
 ### Changed
 
 - **Built against engine 0.69.0 with Kotlin 2.5.0** (was engine 0.67.0, Kotlin 2.4.21). A Kotlin/Native consumer
