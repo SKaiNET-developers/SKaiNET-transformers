@@ -21,6 +21,7 @@ import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.io.irpa.readBytes
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 import sk.ainet.tape.Execution
 import java.io.BufferedOutputStream
 import java.io.File
@@ -160,7 +161,7 @@ public object Gemma3nExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val logits = model.forward(input, ectx)      // [1, seq, vocab] f32
-                val idx = ectx.ops.argMax(logits, dim = -1)  // [1, seq] i32
+                val idx = ectx.ops.convert(ectx.ops.argMax(logits, dim = -1), Int32)  // [1, seq] i32
                 ectx.ops.squeeze(idx, 0)                     // [seq] i32 — the redecode runtime contract
             } finally {
                 Execution.tapeStack.popTape()

@@ -17,6 +17,7 @@ import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 import sk.ainet.lang.nn.dsl.decoder.ChunkContext
 import sk.ainet.lang.nn.dsl.decoder.RopeCosSin
 import sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL
@@ -251,7 +252,7 @@ public object FunctionGemmaExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val logits = model.forward(input, ectx)      // [1, seq, vocab] f32
-                val idx = ectx.ops.argMax(logits, dim = -1)  // [1, seq] i32  (the real DSL argMax op)
+                val idx = ectx.ops.convert(ectx.ops.argMax(logits, dim = -1), Int32)  // [1, seq] i32  (the real DSL argMax op)
                 ectx.ops.squeeze(idx, 0)                     // [seq] i32 — the gemma-gen runtime contract
             } finally {
                 Execution.tapeStack.popTape()
@@ -378,7 +379,7 @@ public object FunctionGemmaExportHarness {
                     tokenId, RopeCosSin(cosG, sinG, cosS, sinS), selfKIn, selfVIn, ectx,
                 )
                 // token output: argMax over [1, vocab] -> [1] i32 (small-int board contract).
-                ectx.ops.argMax(out.logits, dim = -1)
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)
                 // out.selfK / out.selfV are terminal (identity reshape) -> graph K/V outputs.
             } finally {
                 Execution.tapeStack.popTape()
@@ -462,7 +463,7 @@ public object FunctionGemmaExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val out = model.forwardPrefill(tokens, ectx)
-                ectx.ops.argMax(out.logits, dim = -1)   // [seq] i32 token ids (board reads position P-1)
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)   // [seq] i32 token ids (board reads position P-1)
                 // out.selfK / out.selfV are terminal -> per-layer initial K/V outputs.
             } finally {
                 Execution.tapeStack.popTape()
@@ -525,7 +526,7 @@ public object FunctionGemmaExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val logits = model.forwardAt(input, select, ectx)   // [1, vocab] f32
-                ectx.ops.argMax(logits, dim = -1)                    // [1] i32
+                ectx.ops.convert(ectx.ops.argMax(logits, dim = -1), Int32)                    // [1] i32
             } finally {
                 Execution.tapeStack.popTape()
             }
@@ -584,7 +585,7 @@ public object FunctionGemmaExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val out = model.forwardPrefillAt(tokens, select, ectx)
-                ectx.ops.argMax(out.logits, dim = -1)   // [1] i32 — the selected position's token
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)   // [1] i32 — the selected position's token
                 // out.selfK / out.selfV are terminal -> per-layer initial K/V outputs.
             } finally {
                 Execution.tapeStack.popTape()
@@ -656,7 +657,7 @@ public object FunctionGemmaExportHarness {
                 val out = model.forwardPrefillWithPast(
                     tokens, ChunkContext(RopeCosSin(cosG, sinG, cosS, sinS), maskG, maskS), select, selfKIn, selfVIn, ectx,
                 )
-                ectx.ops.argMax(out.logits, dim = -1)   // [1] i32 — the selected position's token
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)   // [1] i32 — the selected position's token
             } finally {
                 Execution.tapeStack.popTape()
             }
