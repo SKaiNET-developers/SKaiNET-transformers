@@ -22,6 +22,7 @@ import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 import sk.ainet.tape.Execution
 import java.io.BufferedOutputStream
 import java.io.File
@@ -203,7 +204,7 @@ public object QwenExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val out = kv.forwardPrefillAt(tokens, select, ectx)
-                ectx.ops.argMax(out.logits, dim = -1)   // [1] i32 -- the selected position's token
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)   // [1] i32 -- the selected position's token
                 // out.selfK / out.selfV are terminal (identity reshape in DecoderKvModel) -> graph outputs.
             } finally {
                 Execution.tapeStack.popTape()
@@ -254,7 +255,7 @@ public object QwenExportHarness {
                 val out = kv.forwardPrefillWithPast(
                     tokens, ChunkContext(RopeCosSin(cos, sin), mask), select, selfKIn, selfVIn, ectx,
                 )
-                ectx.ops.argMax(out.logits, dim = -1)
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)
             } finally {
                 Execution.tapeStack.popTape()
             }
@@ -294,7 +295,7 @@ public object QwenExportHarness {
             try {
                 val ectx = this as ExecutionContext
                 val out = kv.forwardWithPast(tokenId, RopeCosSin(cos, sin), selfKIn, selfVIn, ectx)
-                ectx.ops.argMax(out.logits, dim = -1)
+                ectx.ops.convert(ectx.ops.argMax(out.logits, dim = -1), Int32)
             } finally {
                 Execution.tapeStack.popTape()
             }

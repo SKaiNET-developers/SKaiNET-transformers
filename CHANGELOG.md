@@ -11,6 +11,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Built against engine 0.69.0 with Kotlin 2.5.0** (was engine 0.67.0, Kotlin 2.4.21). A Kotlin/Native consumer
+  needs a compiler of version 2.5.0 or later.
+- **The exported modules keep their `i32` token output (#586).** From engine 0.69.0 on `TensorOps.argMax` returns
+  `Int64` indices, and the StableHLO export would write the token result as `i64`. The hosts read 32-bit integers
+  (`iree_redecode_jni.c`, `iree_kv_jni.c`, `GemmaKvDecoder`), so the export harnesses of FunctionGemma, Qwen,
+  Gemma 3n and SmolLM2 convert the result to `Int32`, at all 11 sites. The exported signature is unchanged; the
+  module contains one `stablehlo.convert` from `i64` to `i32` before the result.
+
 ## [0.67.0] — 2026-12-08
 
 Against engine **0.67.0**. Headline: **a Hugging Face Llama checkpoint loaded from safetensors decodes correctly

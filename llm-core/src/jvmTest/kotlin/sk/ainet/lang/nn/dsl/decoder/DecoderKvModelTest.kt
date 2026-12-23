@@ -7,6 +7,7 @@ import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.io.weights.AmbiguousShapeMatch
 import sk.ainet.io.weights.MappingConfig
 import sk.ainet.io.weights.WeightMapper
 import sk.ainet.io.weights.WeightTensor
@@ -107,7 +108,13 @@ class DecoderKvModelTest {
         )
         val tensors = buildWeightTensors()
         val weightTensors = tensors.map { (name, tensor) -> WeightTensor(name = name, shape = tensor.shape.dimensions.toList(), tensor = tensor) }
-        val result = WeightMapper.applyWeights(model, weightTensors, MappingConfig())
+        // The tensors carry GGUF names (`blk.0.attn_q.weight`), which are not the parameter paths of the module
+        // tree, and this module has no name resolver for them (the model modules do). The mapper therefore matches
+        // by shape, and several parameters share a shape. Since core 0.69.0 that is refused unless the caller says
+        // the tensors are in parameter order, which they are here.
+        val result = WeightMapper.applyWeights(
+            model, weightTensors, MappingConfig(ambiguousShapeMatch = AmbiguousShapeMatch.IN_ORDER),
+        )
         // Zero-initialized bias params with no matching tensor are expected to stay unmapped
         // when the architecture has no bias (this test's network: attnBias = false, no lm-head
         // bias) -- the same tolerance QwenNetworkLoader.applyWeightsToNetwork applies.
