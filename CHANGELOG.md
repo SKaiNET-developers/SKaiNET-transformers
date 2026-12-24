@@ -11,9 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Against engine **0.70.0**. The engine names its execution contexts by role and removes the operations from the
-tensor: the execution context in scope decides what runs. This library follows; a caller has to rename the
-contexts it creates. The engine's changelog and its page "Migrate to the new execution context names" give the
+## [0.70.0] — 2026-12-24
+
+Against engine **0.70.0**. Headline: **the library moves to engine 0.70.0, and a caller has to rename the
+execution contexts it creates.** The engine names its execution contexts by role and removes the operations from the
+tensor: the execution context in scope decides what runs. The engine's changelog and its page "Migrate to the new execution context names" give the
 full table and a script.
 
 ### Changed
