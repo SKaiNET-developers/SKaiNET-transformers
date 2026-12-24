@@ -2,7 +2,7 @@ package sk.ainet.models.llama
 
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsWriter
@@ -75,7 +75,7 @@ class DecoderSafeTensorsLoaderLlamaFixtureTest {
     }
 
     private fun loader(policy: DTypePolicy) = DecoderSafeTensorsLoader(
-        ctx = DirectCpuExecutionContext(),
+        ctx = CpuExecutionContext(),
         dtype = FP32::class,
         metadata = metadata,
         tiedEmbeddings = true,

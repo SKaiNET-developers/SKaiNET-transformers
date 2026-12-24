@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeights
 import sk.ainet.lang.nn.dsl.decoder.DecoderTensorNames
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
@@ -32,7 +32,7 @@ class LlamaRopePairingTest {
     private val kvHeads = 1
     private val headDim = dim / nHeads
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val ggufMetadata = GgufDecoderMetadata(
         architecture = "llama",

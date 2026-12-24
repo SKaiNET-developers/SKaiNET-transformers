@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
 import kotlinx.io.files.Path as IoPath
 import kotlinx.io.files.SystemFileSystem
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.safetensors.SafeTensorsWriter
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
@@ -34,7 +34,7 @@ import sk.ainet.lang.types.FP32
  */
 class GemmaSafeTensorsLoaderFixtureTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // Tiny geometry: hidden 8, 2 heads x head_dim 4, 1 kv head, ffn 16, vocab 16, PLE dim 4.
     private val hidden = 8

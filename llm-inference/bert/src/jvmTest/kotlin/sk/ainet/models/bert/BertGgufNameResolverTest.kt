@@ -1,6 +1,6 @@
 package sk.ainet.models.bert
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
@@ -17,7 +17,7 @@ import kotlin.test.assertFailsWith
  */
 class BertGgufNameResolverTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val cfg = BertSyntheticFixtures.tinyConfig()
     private val tokens = intArrayOf(1, 5, 3, 7, 2)
 

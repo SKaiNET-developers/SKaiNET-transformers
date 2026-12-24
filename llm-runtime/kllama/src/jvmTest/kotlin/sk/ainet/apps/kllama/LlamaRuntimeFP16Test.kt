@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
 import kotlinx.coroutines.test.runTest
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import kotlinx.io.buffered
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
@@ -21,7 +21,7 @@ class LlamaRuntimeFP16Test {
 
     @Test
     fun `forward produces logits for tiny FP16 model`() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val dim = 4
         val headSize = 4
         val hidden = 8
@@ -77,7 +77,7 @@ class LlamaRuntimeFP16Test {
 
     @Test
     fun `generate yields requested number of tokens with FP16`() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val dim = 4
         val hidden = 8
         val seqLen = 6
@@ -145,7 +145,7 @@ class LlamaRuntimeFP16Test {
             return@runTest
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val ingestion = LlamaIngestion<FP16>(
             ctx = ctx,
             dtype = FP16::class

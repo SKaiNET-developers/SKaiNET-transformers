@@ -12,7 +12,7 @@ import kotlin.reflect.KClass
  * and greedily decodes the first text hypothesis.
  */
 public class InversionModel<T : DType>(
-    ctx: ExecutionContext,
+    private val ctx: ExecutionContext,
     private val weights: InversionWeights<T>,
     dtype: KClass<T>,
 ) {
@@ -31,7 +31,7 @@ public class InversionModel<T : DType>(
         numBeams: Int,
         maxLength: Int = 128,
     ): List<IntArray> {
-        val pseudoTokens = weights.transform.project(targetEmbedding) // [R, dModel]
+        val pseudoTokens = weights.transform.project(targetEmbedding, ctx) // [R, dModel]
         val memory = t5.encode(pseudoTokens)
         return t5.generateBeam(memory, numBeams, maxLength)
     }

@@ -9,7 +9,7 @@ import kotlin.time.measureTime
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
@@ -68,7 +68,7 @@ internal class CpuNativeDslAdapter(
         warmupRuns: Int,
         measuredRuns: Int,
     ): List<BenchmarkCaseResult> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val modelPath = Path(modelPathStr)
         log("  $runtimeName | loading model...")
         val weights = DecoderGgufWeightLoader(

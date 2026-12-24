@@ -1,7 +1,7 @@
 package sk.ainet.models.gemma
 
 import sk.ainet.apps.llm.HybridTransformerBlock
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.NeuralNetworkDslImpl
 import sk.ainet.lang.nn.dsl.StageImpl
@@ -145,7 +145,7 @@ public fun <T : DType, V> gemmaNetwork(
     val partialRotaryFactor = metadata.ropeParametersFull.partialRotaryFactor
     val scalingFactor = metadata.ropeParametersFull.factor
 
-    val nnCtx = DefaultNeuralNetworkExecutionContext()
+    val nnCtx = DefinitionContext()
     val dslImpl = NeuralNetworkDslImpl<T, V>(nnCtx, dtype)
     dslImpl.embedding(vocabSize, dim, id = "token_embd")
 

@@ -176,7 +176,7 @@ public class AttentionImpl<T : DType, V>(
 
 public fun <T : DType, V> StageImpl<T, V>.embedding(vocabSize: Int, dim: Int, id: String = "") {
     @Suppress("UNCHECKED_CAST")
-    val voidWeight = sk.ainet.lang.tensor.VoidOpsTensor(
+    val voidWeight = sk.ainet.lang.tensor.DataTensor(
         object : sk.ainet.lang.tensor.data.TensorData<T, V> {
             override val shape = sk.ainet.lang.tensor.Shape(vocabSize, dim)
             override fun get(vararg indices: Int): V = 0.0f as V
@@ -291,10 +291,10 @@ public fun <T : DType, V> StageImpl<T, V>.residual() {
 // ============================================================================
 
 public fun <T : DType, V> NeuralNetworkDslImpl<T, V>.embedding(vocabSize: Int, dim: Int, id: String = "") {
-    // Use VoidOpsTensor placeholder to avoid allocating a full [vocabSize, dim] random tensor.
+    // Use DataTensor placeholder to avoid allocating a full [vocabSize, dim] random tensor.
     // The actual weights will be set by WeightMapper during model loading.
     @Suppress("UNCHECKED_CAST")
-    val voidWeight = sk.ainet.lang.tensor.VoidOpsTensor(
+    val voidWeight = sk.ainet.lang.tensor.DataTensor(
         object : sk.ainet.lang.tensor.data.TensorData<T, V> {
             override val shape = sk.ainet.lang.tensor.Shape(vocabSize, dim)
             override fun get(vararg indices: Int): V = 0.0f as V

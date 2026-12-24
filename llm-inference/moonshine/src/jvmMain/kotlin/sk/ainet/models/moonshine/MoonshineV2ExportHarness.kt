@@ -14,12 +14,11 @@ import sk.ainet.compile.hlo.StableHloConverterFactory
 import sk.ainet.compile.hlo.toStableHlo
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Dim
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import java.io.DataOutputStream
@@ -94,7 +93,7 @@ public class MoonshineV2ExportHarness(
         if (Graph.ADAPTER in graphs) written += write(outDir, Graph.ADAPTER, adapter())
         if (Graph.PREFILL in graphs || Graph.WITH_PAST in graphs) {
             val dec = moonshineV2Decoder<FP32, Float>(cfg, FP32::class)
-            val bakeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+            val bakeCtx = RecordingExecutionContext.symbolic()
             val n = checkpoint.bake(dec, { MoonshineV2HfWeightMap.decoder(it, checkpoint.outputHead) }, FP32::class, bakeCtx as ExecutionContext)
             log("decoder: baked $n parameters (output head: ${checkpoint.outputHead})")
             if (Graph.PREFILL in graphs) written += write(outDir, Graph.PREFILL, prefill(dec))
@@ -104,7 +103,7 @@ public class MoonshineV2ExportHarness(
     }
 
     public fun frontend(): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val fe = moonshineV2Frontend<FP32, Float>(FP32::class, dim = cfg.dim)
         log("frontend: baked ${checkpoint.bake(fe, MoonshineV2HfWeightMap::frontend, FP32::class, ctx as ExecutionContext)} parameters")
         val audio = void(Shape(1, options.frontendSamples))
@@ -114,7 +113,7 @@ public class MoonshineV2ExportHarness(
     }
 
     public fun encoder(): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val enc = moonshineV2Encoder<FP32, Float>(cfg, FP32::class)
         log("encoder: baked ${checkpoint.bake(enc, MoonshineV2HfWeightMap::encoder, FP32::class, ctx as ExecutionContext)} parameters")
         val features = void(Shape(1, options.encoderFrames, cfg.dim))
@@ -122,7 +121,7 @@ public class MoonshineV2ExportHarness(
     }
 
     public fun adapter(): String {
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val adapter = MoonshineV2Adapter<FP32, Float>(cfg, maxFrames = checkpoint.maxPositions, dtype = FP32::class)
         log("adapter: baked ${checkpoint.bake(adapter, MoonshineV2HfWeightMap::encoder, FP32::class, ctx as ExecutionContext)} parameters (${checkpoint.maxPositions} positions)")
         val memory = void(Shape(1, options.encoderFrames, cfg.dim))
@@ -132,7 +131,7 @@ public class MoonshineV2ExportHarness(
 
     private fun prefill(dec: MoonshineDecoderModel<FP32, Float>): String {
         val n = options.maxMemoryFrames
-        val graph = trace(DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())) {
+        val graph = trace(RecordingExecutionContext.symbolic()) {
             dec.forwardPrefill(void(Shape(1, 1, cfg.decoderDim)), void(Shape(1, n, cfg.decoderDim)), it, void(Shape(1, 1, 1, n)))
         }
         return toStableHlo(graph, Graph.PREFILL.function).content
@@ -141,7 +140,7 @@ public class MoonshineV2ExportHarness(
     private fun withPast(dec: MoonshineDecoderModel<FP32, Float>): String {
         val n = options.maxMemoryFrames
         val layers = cfg.decoderLayers; val heads = cfg.nHeads; val headDim = cfg.headDim
-        val graph = trace(DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())) { ctx ->
+        val graph = trace(RecordingExecutionContext.symbolic()) { ctx ->
             fun selfCache() = List(layers) {
                 if (options.staticPast == null) void(Shape(1, heads, Dim.DYNAMIC, headDim)) else void(Shape(1, heads, options.staticPast, headDim))
             }
@@ -231,16 +230,16 @@ public class MoonshineV2ExportHarness(
         return File(outDir, graph.file).apply { writeText(mlir) }.also { log("${graph.file}: @${graph.function}, ${it.length() / 1024} KiB") }
     }
 
-    private fun trace(ctx: DefaultGraphExecutionContext, body: (ExecutionContext) -> Unit): sk.ainet.lang.graph.ComputeGraph {
+    private fun trace(ctx: RecordingExecutionContext, body: (ExecutionContext) -> Unit): sk.ainet.lang.graph.ComputeGraph {
         val tape = ctx.record {
-            val current = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val current = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(current)
             try { body(this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first
         return (tape as DefaultExecutionTape).toComputeGraph(synthesizeExternalInputs = true, embedConstants = true)
     }
 
-    private fun void(shape: Shape): VoidOpsTensor<FP32, Float> = VoidOpsTensor(
+    private fun void(shape: Shape): DataTensor<FP32, Float> = DataTensor(
         object : TensorData<FP32, Float> {
             override val shape: Shape = shape
             override fun get(vararg indices: Int): Float = 0.0f

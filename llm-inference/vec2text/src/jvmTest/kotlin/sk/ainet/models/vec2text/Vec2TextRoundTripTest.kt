@@ -3,7 +3,7 @@ package sk.ainet.models.vec2text
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import sk.ainet.frontend.tokenizer.SentencePieceTokenizer
@@ -45,7 +45,7 @@ class Vec2TextRoundTripTest {
     }
 
     private suspend fun buildInverter(d: File): Vec2TextInverter<FP32> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val cfg = T5Config()
         fun loader(name: String) =
             SafeTensorsParametersLoader(sourceProvider = { JvmRandomAccessSource.open(File(d, name).toString()) })

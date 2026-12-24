@@ -6,7 +6,7 @@ import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.NativeKnTernaryF32Gemv
 import sk.ainet.exec.kernel.NativeKnTernaryLmhead
 import sk.ainet.exec.kernel.installNativeKernels
@@ -33,7 +33,7 @@ fun main(args: Array<String>) = runBlocking {
 
     val info = UnifiedModelLoader.peek { source() }
     println("Architecture: ${info.architecture}, ${info.embeddingLength}d, ${info.blockCount} layers, vocab=${info.vocabSize}")
-    val ctx = DirectCpuExecutionContext()
+    val ctx = CpuExecutionContext()
     val w = BitNetWeightLoader.loadRuntimeWeights(ctx, sourceProvider = { source() }, i2sLayout = I2sGgufLayout.GROUP_128)
     val model = BitNetRuntimeWeights(w.metadata, w.tensors).toModule()
     val head = bitnetPlanesHead(model) ?: error("lm_head did not load as BITNET_PLANES")

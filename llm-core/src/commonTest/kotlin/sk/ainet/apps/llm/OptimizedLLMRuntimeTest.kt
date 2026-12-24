@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  *
  * Full end-to-end runtime equivalence tests (DIRECT vs OPTIMIZED with real model
  * weights) live in the platform-specific test suites that have access to
- * [DirectCpuExecutionContext] and model files.
+ * [CpuExecutionContext] and model files.
  */
 class OutputEquivalenceCheckerTest {
 

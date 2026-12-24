@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
@@ -59,7 +59,7 @@ class BatchedPrefillEquivalenceTest {
         runBlocking {
             // Fixed prompt — encode once, replay through both paths.
             // Tokenizer is loaded but the integer prompt is what we feed.
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
                 GGUFTokenizer.fromRandomAccessSource(source)
             }
@@ -138,7 +138,7 @@ class BatchedPrefillEquivalenceTest {
             return
         }
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             println("[diag] N=${promptTokens.size} prompt tokens: ${promptTokens.toList()}")
 
             val autoLogits = run {

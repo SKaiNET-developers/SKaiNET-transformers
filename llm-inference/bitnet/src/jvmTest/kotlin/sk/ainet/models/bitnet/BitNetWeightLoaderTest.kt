@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.NativeTernaryF32GemvKernel
 import sk.ainet.exec.kernel.NativeTernaryLmheadKernel
 import sk.ainet.io.JvmRandomAccessSource
@@ -40,7 +40,7 @@ import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeights
  */
 class BitNetWeightLoaderTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val dim = 16
     private val nHeads = 2

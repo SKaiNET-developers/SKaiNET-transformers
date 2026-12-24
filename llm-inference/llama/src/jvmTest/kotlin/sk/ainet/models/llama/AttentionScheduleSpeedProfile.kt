@@ -6,7 +6,7 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.io.JvmRandomAccessSource
@@ -57,7 +57,7 @@ class AttentionScheduleSpeedProfile {
         )
         val runs = LinkedHashMap<String, Run>()
         for (cfg in configs) {
-            val ctx = DirectCpuExecutionContext(schedule = cfg.schedule)
+            val ctx = CpuExecutionContext(schedule = cfg.schedule)
             val weights = runBlocking {
                 LlamaWeightLoader.loadToMapStreaming<FP32, Float>(ctx, { JvmRandomAccessSource.open(modelPath) })
             }

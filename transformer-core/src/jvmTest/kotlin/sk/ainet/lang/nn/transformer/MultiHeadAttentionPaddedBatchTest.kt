@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.transformer
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  * right context and RoPE, GQA) plus a causal decoder prefill.
  */
 class MultiHeadAttentionPaddedBatchTest {
-    private val ctx: ExecutionContext = DirectCpuExecutionContext()
+    private val ctx: ExecutionContext = CpuExecutionContext()
     private val dim = 64
 
     private fun weights(out: Int, inDim: Int, seed: Int): Tensor<FP32, Float> =

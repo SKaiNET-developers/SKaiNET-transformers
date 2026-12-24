@@ -10,7 +10,7 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
@@ -46,7 +46,7 @@ class PrefillStrategyEquivalenceTest {
             return
         }
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
                 GGUFTokenizer.fromRandomAccessSource(source)
             }
@@ -107,7 +107,7 @@ class PrefillStrategyEquivalenceTest {
             return
         }
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
                 GGUFTokenizer.fromRandomAccessSource(source)
             }

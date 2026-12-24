@@ -21,7 +21,7 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.Tokenizer
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
@@ -72,7 +72,7 @@ private suspend fun loadRuntimeAndTokenizer(path: String): Pair<InferenceRuntime
         bytes[i] = view.getUint8(i).toByte()
     }
 
-    val ctx = DirectCpuExecutionContext()
+    val ctx = CpuExecutionContext()
 
     // Weights via the DSL path; the sequential Source loader dequantizes
     // everything to dense tensors — packed Q4/Q8 don't have a wasm-side

@@ -5,7 +5,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import sk.ainet.lang.types.FP32
@@ -38,7 +38,7 @@ class GtrEmbedderParityTest {
             return@runTest
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loader = SafeTensorsParametersLoader(
             sourceProvider = { JvmRandomAccessSource.open(File(dir, "gtr_encoder.safetensors").toString()) }
         )

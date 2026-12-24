@@ -5,7 +5,7 @@ import sk.ainet.apps.llm.ModelFamily
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.UnifiedModelLoader
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
@@ -102,7 +102,7 @@ class ApertusRealGgufLoadingTest {
             return@runBlocking
         }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val loader = ApertusWeightLoader.fromRandomAccess(
             randomAccessProvider = { JvmRandomAccessSource.open(file) }
         )
@@ -159,7 +159,7 @@ class ApertusRealGgufLoadingTest {
             return@runBlocking
         }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val loader = ApertusNetworkLoader.fromGguf(
             randomAccessProvider = { JvmRandomAccessSource.open(file) }
         )
@@ -188,7 +188,7 @@ class ApertusRealGgufLoadingTest {
             return@runBlocking
         }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val info = UnifiedModelLoader.peek { JvmRandomAccessSource.open(file) }
 
         // The engine loader delivers packed block tensors with logical [out, in]
@@ -259,7 +259,7 @@ class ApertusRealGgufLoadingTest {
             return@runBlocking
         }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val info = UnifiedModelLoader.peek { JvmRandomAccessSource.open(file) }
 
         val raw = ApertusWeightLoader.fromRandomAccess(

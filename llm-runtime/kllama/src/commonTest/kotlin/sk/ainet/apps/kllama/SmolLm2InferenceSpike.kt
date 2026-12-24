@@ -7,7 +7,7 @@ import kotlinx.io.files.SystemFileSystem
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.io.openRandomAccessSource
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
@@ -73,11 +73,11 @@ class SmolLm2InferenceSpike {
         val steps = readEnv("SMOLLM2_STEPS")?.trim()?.toIntOrNull() ?: 44
 
         // Without this, every Kotlin/Native target in this spike runs
-        // packed-quant matmul scalar: DirectCpuExecutionContext registers
+        // packed-quant matmul scalar: CpuExecutionContext registers
         // only the scalar (+ Accelerate on Apple) provider by default, and
         // K/N has no ServiceLoader to pick up the native-cinterop one (#300).
         installPlatformNativeKernels()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         val tokenizer = GGUFTokenizer.fromSource(
             SystemFileSystem.source(Path(modelPath)).buffered()

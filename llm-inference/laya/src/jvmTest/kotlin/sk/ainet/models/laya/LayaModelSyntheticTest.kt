@@ -1,6 +1,6 @@
 package sk.ainet.models.laya
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 /** Shape, mapping and decoding checks on a tiny checkpoint-shaped tensor set; no download. */
 class LayaModelSyntheticTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val d = 8
     private val inter = 6
     private val vocab = 24

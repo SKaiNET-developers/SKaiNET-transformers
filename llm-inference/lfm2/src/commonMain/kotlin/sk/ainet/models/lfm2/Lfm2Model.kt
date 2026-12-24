@@ -1,6 +1,6 @@
 package sk.ainet.models.lfm2
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -51,7 +51,7 @@ data class ModelChunk(
 data class GreedyResult(val generatedIds: IntArray, val stopReason: String, val stateInputTokens: Int)
 
 /** Eager full LFM2 network. Host embedding gathering and position/mask creation stay outside block graphs. */
-class HybridLfm2Model(val dimensions: ModelDimensions, val ctx: DirectCpuExecutionContext, weights: Map<String, Tensor<FP32, Float>>,
+class HybridLfm2Model(val dimensions: ModelDimensions, val ctx: CpuExecutionContext, weights: Map<String, Tensor<FP32, Float>>,
     val rmsReduction: RmsReductionPolicy = RmsReductionPolicy.BALANCED_FP32,
 ) {
     companion object {

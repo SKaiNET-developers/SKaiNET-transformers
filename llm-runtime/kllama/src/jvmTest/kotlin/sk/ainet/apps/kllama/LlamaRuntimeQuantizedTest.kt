@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.models.llama.LlamaLayerWeights
 import sk.ainet.models.llama.LlamaRuntime
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
@@ -14,7 +14,7 @@ import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
 import sk.ainet.lang.tensor.ops.QuantizedMatmul
 import sk.ainet.lang.types.FP32
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 
 /**
  * Integration tests for quantized inference pipeline.
@@ -26,8 +26,8 @@ import sk.ainet.context.DefaultDataExecutionContext
  */
 class LlamaRuntimeQuantizedTest {
 
-    private val ctx = DirectCpuExecutionContext()
-    private val dataCtx = DefaultDataExecutionContext()
+    private val ctx = CpuExecutionContext()
+    private val dataCtx = DataOnlyExecutionContext()
 
     // ========== Q8_0 Helper Functions ==========
 

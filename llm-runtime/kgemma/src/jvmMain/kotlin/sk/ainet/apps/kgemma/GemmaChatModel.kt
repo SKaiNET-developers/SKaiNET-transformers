@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.kllama.chat.Gemma4ChatTemplate
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -95,7 +95,7 @@ public object GemmaChatModel {
      */
     public fun fromGguf(
         path: String,
-        ctx: ExecutionContext = DirectCpuExecutionContext(
+        ctx: ExecutionContext = CpuExecutionContext(
             tensorDataFactory = MemorySegmentTensorDataFactory()
         ),
         options: ChatOptions = ChatOptions.DEFAULTS,
@@ -144,7 +144,7 @@ public object GemmaChatModel {
      *   `model.safetensors`. The factory resolves the model directory and
      *   the actual index file from this argument.
      * @param ctx Execution context for tensor allocation. A
-     *   [DirectCpuExecutionContext] backed by [MemorySegmentTensorDataFactory]
+     *   [CpuExecutionContext] backed by [MemorySegmentTensorDataFactory]
      *   is the default — same construction the kgemma CLI uses.
      * @param options Default [ChatOptions] applied when a [sk.ainet.llm.api.ChatRequest]
      *   does not override them.
@@ -154,7 +154,7 @@ public object GemmaChatModel {
      */
     public fun fromSafeTensors(
         indexPath: String,
-        ctx: ExecutionContext = DirectCpuExecutionContext(
+        ctx: ExecutionContext = CpuExecutionContext(
             tensorDataFactory = MemorySegmentTensorDataFactory()
         ),
         options: ChatOptions = ChatOptions.DEFAULTS,

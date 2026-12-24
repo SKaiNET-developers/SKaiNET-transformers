@@ -9,8 +9,6 @@ import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.TensorOps
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
 
@@ -163,7 +161,6 @@ class GenerateExtensionsTest {
             val tensorData = DenseFloatArrayTensorData<FP32>(shape, data)
             return object : Tensor<FP32, Float> {
                 override val data: TensorData<FP32, Float> = tensorData
-                override val ops: TensorOps = VoidTensorOps()
                 override val dtype: KClass<FP32> = FP32::class
                 override val gradState: GradState<FP32, Float> = GradState()
             }

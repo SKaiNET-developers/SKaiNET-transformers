@@ -212,7 +212,7 @@ tasks.withType<Test>().configureEach {
     // is tracked upstream; once that lands this override can be deleted outright.
     //
     // DIRECT MEMORY — kept only so the two knobs stay symmetric; these tests do not use it.
-    // DirectCpuExecutionContext.create() defaults to the on-heap DenseTensorDataFactory,
+    // CpuExecutionContext.create() defaults to the on-heap DenseTensorDataFactory,
     // JvmRandomAccessSource reads via FileChannel into heap ByteArrays (no mmap, no
     // allocateDirect), and the safetensors writer uses ByteBuffer.allocate. Since JDK 8 the
     // default MaxDirectMemorySize already equals -Xmx, so this flag documents intent rather

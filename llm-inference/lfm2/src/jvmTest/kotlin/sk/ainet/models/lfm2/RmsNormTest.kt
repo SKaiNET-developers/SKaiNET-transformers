@@ -2,7 +2,7 @@ package sk.ainet.models.lfm2
 
 import sk.ainet.models.lfm2.export.*
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
@@ -12,7 +12,7 @@ import kotlin.test.*
 class RmsNormTest {
     @Test
     fun balancedFp32ReductionRetainsSmallContributionsInWideRmsAgainstDoubleOracle() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val values = FloatArray(1024) { if (it == 0) 10000f else 1f }
         val input = ctx.fromFloatArray<FP32, Float>(Shape(1, 1024), FP32::class, values)
         val weight = ctx.fromFloatArray<FP32, Float>(Shape(1024), FP32::class, FloatArray(1024) { 1f })

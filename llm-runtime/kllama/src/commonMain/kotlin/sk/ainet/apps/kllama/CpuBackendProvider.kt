@@ -3,7 +3,7 @@ package sk.ainet.apps.kllama
 import sk.ainet.apps.llm.backend.BackendCapabilities
 import sk.ainet.apps.llm.backend.BackendOptions
 import sk.ainet.apps.llm.backend.BackendProvider
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 
 /**
@@ -18,6 +18,6 @@ public class CpuBackendProvider : BackendProvider {
     override fun isAvailable(): Boolean = true
     override fun createContext(options: BackendOptions): ExecutionContext {
         installPlatformNativeKernels()
-        return DirectCpuExecutionContext()
+        return CpuExecutionContext()
     }
 }

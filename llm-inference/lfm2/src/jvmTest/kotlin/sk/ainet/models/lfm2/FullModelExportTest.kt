@@ -2,7 +2,7 @@ package sk.ainet.models.lfm2
 
 import sk.ainet.models.lfm2.export.*
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -17,7 +17,7 @@ import kotlin.test.*
 import kotlinx.serialization.json.*
 
 class FullModelExportTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val dimensions = ModelDimensions(8, 12, 4, 2, 2, 4, 3, 1e-5f, 1e6, listOf("conv", "full_attention"))
     private fun weights(): Map<String, Tensor<FP32, Float>> = HybridLfm2Model.expectedWeights(dimensions).mapValues { (name, shape) ->
         val count = shape.dimensions.reduce(Int::times)

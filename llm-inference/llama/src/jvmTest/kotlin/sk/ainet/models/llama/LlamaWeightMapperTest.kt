@@ -5,7 +5,7 @@ import sk.ainet.lang.nn.dsl.decoder.DecoderTensorNames
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
 
 import org.junit.Test
-import sk.ainet.context.DefaultDataExecutionContext
+import sk.ainet.context.DataOnlyExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
@@ -29,7 +29,7 @@ class LlamaWeightMapperTest {
             vocabSize = 8
         )
 
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         fun tensor(shape: Shape, size: Int, start: Float): sk.ainet.lang.tensor.Tensor<FP32, Float> {
             val values = FloatArray(size) { i -> start + i }
             return ctx.fromFloatArray(shape, FP32::class, values)
@@ -84,7 +84,7 @@ class LlamaWeightMapperTest {
             vocabSize = 8
         )
 
-        val ctx = DefaultDataExecutionContext()
+        val ctx = DataOnlyExecutionContext()
         fun tensor(shape: Shape, size: Int, start: Float): sk.ainet.lang.tensor.Tensor<FP16, Float> {
             val values = FloatArray(size) { i -> start + i }
             return ctx.fromFloatArray(shape, FP16::class, values)

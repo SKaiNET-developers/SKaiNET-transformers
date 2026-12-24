@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -27,8 +27,8 @@ class DecoderPackedForwardProbeTest {
         val name = "blk.0.attn_q.weight"
 
         // ctx variants: default heap factory, and the CLI's MemSegment factory.
-        val heapCtx = DirectCpuExecutionContext()
-        val memSegCtx = DirectCpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
+        val heapCtx = CpuExecutionContext()
+        val memSegCtx = CpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
 
         val packedW = runBlocking {
             DecoderGgufWeightLoader(

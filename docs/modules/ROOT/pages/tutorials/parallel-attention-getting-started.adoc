@@ -29,7 +29,7 @@ dependencies {
 ----
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.io.JvmRandomAccessSource
@@ -38,7 +38,7 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.models.llama.LlamaNetworkLoader
 import sk.ainet.models.llama.LlamaWeightLoader
 
-val ctx = DirectCpuExecutionContext(schedule = CoroutineSchedule.hardware())   // <1>
+val ctx = CpuExecutionContext(schedule = CoroutineSchedule.hardware())   // <1>
 
 val weights = LlamaWeightLoader.loadToMapStreaming<FP32, Float>(ctx) {
     JvmRandomAccessSource.open("Llama-3.2-1B-Instruct-Q8_0.gguf")
@@ -46,7 +46,7 @@ val weights = LlamaWeightLoader.loadToMapStreaming<FP32, Float>(ctx) {
 val model = LlamaNetworkLoader.fromWeights(weights, kvCacheKind = DecoderKVCacheKind.POSITIONAL) // <2>
 val runtime = OptimizedLLMRuntime(model, ctx, OptimizedLLMMode.DIRECT, FP32::class, bos = weights.metadata.bosTokenId)
 ----
-<1> One coroutine task per available core. `DirectCpuExecutionContext()` already defaults to this
+<1> One coroutine task per available core. `CpuExecutionContext()` already defaults to this
     on the JVM; `Schedule.Sequential` pins everything to the caller thread. Any `Schedule` works
     here — the transformer modules read `ctx.schedule`.
 <2> Pre-sized per-layer buffers that the attention kernel reads in place. The default `APPEND`
@@ -89,7 +89,7 @@ import sk.ainet.lang.memory.trace.RecordingTraceSink
 import sk.ainet.lang.memory.trace.TraceEvent
 
 val sink = RecordingTraceSink()
-val ctx = DirectCpuExecutionContext(schedule = CoroutineSchedule.hardware(sink = sink))
+val ctx = CpuExecutionContext(schedule = CoroutineSchedule.hardware(sink = sink))
 // … run …
 sink.events.filterIsInstance<TraceEvent.ScheduleRegion>().take(3).forEach(::println)
 ----

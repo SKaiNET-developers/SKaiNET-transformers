@@ -1,5 +1,6 @@
 package sk.ainet.models.vec2text
 
+import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.gelu
@@ -25,11 +26,11 @@ public class EmbeddingTransform<T : DType>(
     private val numRepeatTokens: Int,
     private val dModel: Int,
 ) {
-    /** Project a single `[dEmbedder]` embedding to `[numRepeatTokens, dModel]` pseudo-tokens. */
-    public fun project(embedding: Tensor<T, Float>): Tensor<T, Float> {
+    /** Project a single `[dEmbedder]` embedding to `[numRepeatTokens, dModel]` pseudo-tokens, on the operations of [ctx]. */
+    public fun project(embedding: Tensor<T, Float>, ctx: ExecutionContext): Tensor<T, Float> = context(ctx) {
         val x = embedding.reshape(Shape(1, embedding.shape[0])) // [1, dEmbedder]
         val h = (x.matmul(w0.t()) + b0).gelu()                  // [1, d]
         val out = h.matmul(w3.t()) + b3                         // [1, d·R]
-        return out.reshape(Shape(numRepeatTokens, dModel))      // [R, d]
+        out.reshape(Shape(numRepeatTokens, dModel))             // [R, d]
     }
 }

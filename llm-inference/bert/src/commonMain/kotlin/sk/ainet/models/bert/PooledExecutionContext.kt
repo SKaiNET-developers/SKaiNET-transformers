@@ -12,7 +12,7 @@ import sk.ainet.lang.tensor.scratch.SizeClassedScratchPool
  * Use this when you intend to compute many embeddings from the same model:
  *
  * ```kotlin
- * val baseCtx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+ * val baseCtx = CpuExecutionContext(tensorDataFactory = memSegFactory)
  * val pooledCtx = PooledExecutionContext(baseCtx)
  *
  * val runtime = createBertEncoderRuntime(config, tensors, pooledCtx, FP32::class)
@@ -23,7 +23,7 @@ import sk.ainet.lang.tensor.scratch.SizeClassedScratchPool
  * ```
  *
  * For one-shot use the default `NoopScratchPool` on a plain
- * `DirectCpuExecutionContext` is fine — pooling has no benefit when the
+ * `CpuExecutionContext` is fine — pooling has no benefit when the
  * pool is never reused.
  *
  * **Threading:** `SizeClassedScratchPool` is single-threaded by intent.

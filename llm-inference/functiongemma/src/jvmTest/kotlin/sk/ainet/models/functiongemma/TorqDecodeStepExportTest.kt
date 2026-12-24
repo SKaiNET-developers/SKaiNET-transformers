@@ -2,7 +2,7 @@ package sk.ainet.models.functiongemma
 
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Assumptions.assumeTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.nn.dsl.decoder.DecodeStepExport
@@ -35,7 +35,7 @@ class TorqDecodeStepExportTest {
         assumeTrue(out != null, "set TORQ_DECODE_OUT to export the Torq decode step")
         FunctionGemmaFixture.assumeRealCheckpointRunnable()
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(randomAccessProvider = { JvmRandomAccessSource.open(FunctionGemmaFixture.gguf) })
             .loadToMapStreaming<FP32, Float>(ctx, FP32::class)
         @Suppress("UNCHECKED_CAST")

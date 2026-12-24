@@ -79,7 +79,7 @@ and Kotlin/Native, no `expect`/`actual` in your own code:
 
 [source,kotlin]
 ----
-val ctx = DirectCpuExecutionContext.create()
+val ctx = CpuExecutionContext.create()
 KernelPacks.install()            // view-keyed kernel tiers (reference + best provider)
 JniMappedKernelPack.install()    // serve MAPPED packed weights zero-copy via the JNI kernels
 

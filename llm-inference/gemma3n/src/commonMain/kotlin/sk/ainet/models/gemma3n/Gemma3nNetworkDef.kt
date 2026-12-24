@@ -1,7 +1,7 @@
 package sk.ainet.models.gemma3n
 
 import sk.ainet.apps.llm.HybridTransformerBlock
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.NeuralNetworkDslImpl
 import sk.ainet.lang.nn.dsl.StageImpl
@@ -53,7 +53,7 @@ public fun <T : DType, V> gemma3nNetwork(
     val vocabSize = metadata.vocabSize
     val eps = metadata.rmsNormEps
 
-    val nnCtx = DefaultNeuralNetworkExecutionContext()
+    val nnCtx = DefinitionContext()
     val dslImpl = NeuralNetworkDslImpl<T, V>(nnCtx, dtype)
     dslImpl.embedding(vocabSize, dim, id = "token_embd")
 

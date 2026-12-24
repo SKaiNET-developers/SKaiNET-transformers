@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.hooks.ForwardHooks
 import sk.ainet.lang.nn.topology.ModuleNode
@@ -54,7 +54,7 @@ class FunctionGemmaBlockTraceProbe {
             println("[skip] set FUNCTIONGEMMA_GGUF and FUNCTIONGEMMA_PROBE=1"); return
         }
         val capture = Capture()
-        val ctx = DirectCpuExecutionContext(_hooks = capture)
+        val ctx = CpuExecutionContext(_hooks = capture)
         val weights = runBlocking {
             GemmaWeightLoader(
                 randomAccessProvider = { JvmRandomAccessSource.open(gguf) },

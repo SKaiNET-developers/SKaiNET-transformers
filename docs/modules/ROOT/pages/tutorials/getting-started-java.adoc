@@ -82,7 +82,7 @@ try (KLlamaSession session = KLlamaJava.loadGGUF(
 The loader:
 
 * parses the GGUF metadata streaming (no full-model read),
-* builds a `DirectCpuExecutionContext` on top of an off-heap `MemorySegment` factory,
+* builds a `CpuExecutionContext` on top of an off-heap `MemorySegment` factory,
 * converts quantized weights for the SIMD dispatch path (`NATIVE_OPTIMIZED`),
 * loads the embedded GGUF tokenizer.
 

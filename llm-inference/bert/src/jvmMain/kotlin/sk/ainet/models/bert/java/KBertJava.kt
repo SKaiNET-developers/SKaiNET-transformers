@@ -3,7 +3,7 @@
 package sk.ainet.models.bert.java
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import sk.ainet.lang.types.FP32
@@ -72,7 +72,7 @@ public object KBertJava {
         // typically encode many strings in a row, so the SizeClassedScratchPool
         // returns real wins. With a single one-shot call the pool is no
         // worse than NoopScratchPool.
-        val ctx = PooledExecutionContext(DirectCpuExecutionContext())
+        val ctx = PooledExecutionContext(CpuExecutionContext())
 
         val loaders = buildList {
             add(

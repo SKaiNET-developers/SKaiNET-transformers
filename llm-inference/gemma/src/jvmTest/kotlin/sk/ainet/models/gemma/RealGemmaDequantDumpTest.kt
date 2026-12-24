@@ -2,7 +2,7 @@ package sk.ainet.models.gemma
 
 import org.junit.jupiter.api.Tag
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -17,7 +17,7 @@ class RealGemmaDequantDumpTest {
     @Test
     fun dumpDequant() = runBlocking {
         val path = FunctionGemmaFixture.gguf
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(path) },
             weightForm = GEMMA_DEQUANTIZE_ALL,

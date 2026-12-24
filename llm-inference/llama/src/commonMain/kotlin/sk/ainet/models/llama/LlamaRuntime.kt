@@ -66,10 +66,10 @@ public class LlamaRuntime<T : DType>(
      * (Q4_K, Q6_K, FP32 via NATIVE_OPTIMIZED), uses direct matmul.
      * Otherwise falls back to .t() for non-converted weights (tests, DEQUANTIZE_TO_FP32).
      */
-    private fun linearProject(x: Tensor<T, Float>, w: Tensor<T, Float>): Tensor<T, Float> {
+    private fun linearProject(x: Tensor<T, Float>, w: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val xCols = if (x.shape.rank >= 2) x.shape[x.shape.rank - 1] else x.shape[0]
         val wRows = w.shape[0]
-        return if (wRows == xCols) {
+        if (wRows == xCols) {
             // Weight is [in, out] — already transposed, direct matmul
             x.matmul(w)
         } else {
@@ -130,7 +130,7 @@ public class LlamaRuntime<T : DType>(
     override fun embedToken(tokenId: Int): Tensor<T, Float> =
         embedding.forward(intArrayOf(tokenId), ctx)
 
-    override fun runLayer(layerIdx: Int, x: Tensor<T, Float>): Tensor<T, Float> {
+    override fun runLayer(layerIdx: Int, x: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val layer = weights.layers[layerIdx]
 
         val attnNorm = attnNorms[layerIdx].forward(x, ctx)
@@ -154,7 +154,7 @@ public class LlamaRuntime<T : DType>(
         val gate = linearProject(ffnNorm, layer.ffnGate).silu()
         val up = linearProject(ffnNorm, layer.ffnUp)
         val ffnOut = linearProject(gate * up, layer.ffnDown)
-        return afterAttn + ffnOut
+        afterAttn + ffnOut
     }
 
     override fun outputNorm(x: Tensor<T, Float>): Tensor<T, Float> =
@@ -271,7 +271,7 @@ public class LlamaRuntime<T : DType>(
         return forward(tokenIds[0])
     }
 
-    private fun batchForwardFull(tokenIds: IntArray, startPos: Int): Tensor<T, Float> {
+    private fun batchForwardFull(tokenIds: IntArray, startPos: Int): Tensor<T, Float> = context(ctx) {
         // Embed all tokens: produces [batchSize, dim]
         var x = embedding.forward(tokenIds, ctx)
 
@@ -287,7 +287,7 @@ public class LlamaRuntime<T : DType>(
             }
 
             val attnOut = attentionBackend.batchAttention(q, k, v, layerIdx, startPos)
-                ?: return batchForwardFallback(tokenIds, startPos)
+                ?: return@context batchForwardFallback(tokenIds, startPos)
 
             val afterAttn = x + linearProject(attnOut, layer.wo)
 
@@ -301,7 +301,7 @@ public class LlamaRuntime<T : DType>(
         val norm = outputNormLayer.forward(x, ctx)
         val logits = linearProject(norm, weights.outputWeight)
         position = startPos + tokenIds.size
-        return logits
+        logits
     }
 
     private fun batchForwardFallback(tokenIds: IntArray, startPos: Int): Tensor<T, Float> {

@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL
@@ -39,7 +39,7 @@ class FunctionGemmaRopeSweepProbe {
         if (gguf.isNullOrBlank() || System.getenv("FUNCTIONGEMMA_PROBE") != "1") {
             println("[skip] set FUNCTIONGEMMA_GGUF and FUNCTIONGEMMA_PROBE=1"); return
         }
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = runBlocking {
             GemmaWeightLoader(
                 randomAccessProvider = { JvmRandomAccessSource.open(gguf) },

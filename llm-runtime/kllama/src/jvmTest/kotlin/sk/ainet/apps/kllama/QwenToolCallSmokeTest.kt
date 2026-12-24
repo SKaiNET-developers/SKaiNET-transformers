@@ -24,7 +24,7 @@ import sk.ainet.apps.kllama.chat.ToolDefinition
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -142,7 +142,7 @@ class QwenToolCallSmokeTest {
 
         runBlocking {
             val memSegFactory = MemorySegmentTensorDataFactory()
-            val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+            val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
             val quantArena = Arena.ofShared()
             try {
                 val loader = DecoderGgufWeightLoader(

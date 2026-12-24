@@ -6,7 +6,7 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.plus
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
@@ -14,7 +14,7 @@ import kotlin.reflect.KClass
 
 /**
  * Lightweight dense (linear) projection whose weight and bias are void
- * placeholders — a shape-only [TensorData] wrapped in a [VoidOpsTensor].
+ * placeholders — a shape-only [TensorData] wrapped in a [DataTensor].
  *
  * Intended for large-vocab `lm_head` projections (e.g. Gemma 4 E2B at
  * 262 144 × 1536) where the default [sk.ainet.lang.nn.dsl.NeuralNetworkDsl.dense]
@@ -44,7 +44,7 @@ public class VoidDense<T : DType, V>(
     public val addBias: Boolean = false,
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
-    private fun voidTensor(shape: Shape): VoidOpsTensor<T, V> = VoidOpsTensor(
+    private fun voidTensor(shape: Shape): DataTensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = shape
             override fun get(vararg indices: Int): V = 0.0f as V
@@ -69,6 +69,6 @@ public class VoidDense<T : DType, V>(
         if (!addBias) return projected
         // Faithful bias term: `projected + bias`, broadcast over the leading dims.
         val bias = params[1].value
-        return projected + bias
+        return ops.add(projected, bias)
     }
 }

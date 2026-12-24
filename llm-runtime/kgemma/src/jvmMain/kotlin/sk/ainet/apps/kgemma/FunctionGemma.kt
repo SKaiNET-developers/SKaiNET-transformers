@@ -7,7 +7,7 @@ import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generateUntilStop
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.gemma.GemmaWeightLoader
@@ -28,7 +28,7 @@ import kotlin.random.Random
  *
  * ```
  * val fg = FunctionGemma.fromGguf("…functiongemma…Q5_K_M.gguf")
- * fg.call("turn the light on")     // EAGER (DirectCpu, no iree) -> ToolCall(set_lights, {state=on})
+ * fg.call("turn the light on")     // EAGER (CpuExecutionContext, no iree) -> ToolCall(set_lights, {state=on})
  * fg.exportCompiled("build/mlir")  // COMPILED (edge) -> gemma-gen.mlir + bf16 gemma.safetensors
  * ```
  *
@@ -139,7 +139,7 @@ public class FunctionGemma private constructor(
         ): FunctionGemma = runBlocking {
             KgemmaKernels.ensureInstalled()
             val tok = JvmRandomAccessSource.open(gguf).use { TokenizerFactory.fromGgufSource(it) }
-            val ctx = DirectCpuExecutionContext.create()
+            val ctx = CpuExecutionContext.create()
             // Keep BF16 weights at their stored width instead of widening them to FP32. This
             // checkpoint ships BF16, and a decode step is bound by the bytes it reads: halving them
             // halves the traffic, and the bf16 matmul kernel is the fastest of the set (14.33

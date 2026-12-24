@@ -209,7 +209,7 @@ The binary is at `llm-performance/build/bin/macosArm64/releaseExecutable/llm-per
 |===
 | Backend | ExecutionContext | Attention
 
-| CPU   | `DirectCpuExecutionContext` | `CpuAttentionBackend`
+| CPU   | `CpuExecutionContext` | `CpuAttentionBackend`
 | Metal | `MetalExecutionContext`     | `GpuAttentionBackend` (Metal bridge)
 | MLX   | `MlxExecutionContext`       | `GpuAttentionBackend` (MLX bridge)
 |===

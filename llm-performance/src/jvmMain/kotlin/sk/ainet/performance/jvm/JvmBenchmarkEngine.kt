@@ -10,7 +10,7 @@ import kotlin.time.measureTime
 import kotlinx.coroutines.delay
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.llama.LlamaNetworkLoader
@@ -216,7 +216,7 @@ private class DirectDslLlamaAdapter(
         warmupRuns: Int,
         measuredRuns: Int,
     ): List<BenchmarkCaseResult> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val model = LlamaNetworkLoader.fromGguf(
             randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },
         ).load<FP32, Float>(ctx)
@@ -279,7 +279,7 @@ private class OptimizedLlamaAdapter(
         warmupRuns: Int,
         measuredRuns: Int,
     ): List<BenchmarkCaseResult> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val runtime = try {
             val model = LlamaNetworkLoader.fromGguf(
                 randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },

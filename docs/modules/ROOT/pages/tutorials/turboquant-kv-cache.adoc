@@ -27,7 +27,7 @@ dependencies {
 ----
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
@@ -39,7 +39,7 @@ import sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL
 import sk.ainet.models.gemma.GemmaNetworkLoader
 import sk.ainet.models.gemma.GemmaWeightLoader
 
-val ctx = DirectCpuExecutionContext.create()
+val ctx = CpuExecutionContext.create()
 val weights = GemmaWeightLoader(
     randomAccessProvider = { JvmRandomAccessSource.open("functiongemma-270m-it-BF16.gguf") },
     weightForm = GEMMA_DEQUANTIZE_ALL,

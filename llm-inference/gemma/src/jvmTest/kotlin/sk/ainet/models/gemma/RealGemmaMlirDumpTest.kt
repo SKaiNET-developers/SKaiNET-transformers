@@ -2,11 +2,10 @@ package sk.ainet.models.gemma
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import java.io.File
@@ -41,7 +40,7 @@ class RealGemmaMlirDumpTest {
         )
         val seqLen = (System.getProperty("seqLen") ?: "4").toInt()
         val model = gemmaNetwork<FP32, Float>(meta, FP32::class, maxInferenceLen = seqLen)
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = Shape(1, seqLen)
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -49,9 +48,9 @@ class RealGemmaMlirDumpTest {
             },
             FP32::class,
         )
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 model.forward(input, this as ExecutionContext)

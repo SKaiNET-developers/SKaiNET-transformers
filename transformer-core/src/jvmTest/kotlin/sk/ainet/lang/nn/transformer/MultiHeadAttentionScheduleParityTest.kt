@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.transformer
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.nn.transformer.schedule.AttentionSchedulePolicy
@@ -79,9 +79,9 @@ class MultiHeadAttentionScheduleParityTest {
 
     @Test
     fun scheduledFusedAttentionMatchesSequentialBitForBit() {
-        val sequential = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val sequential = CpuExecutionContext(schedule = Schedule.Sequential)
         val shuffling = ShufflingPoolSchedule(parallelism = 4)
-        val parallel = DirectCpuExecutionContext(schedule = shuffling)
+        val parallel = CpuExecutionContext(schedule = shuffling)
         for ((nHeads, nKVHeads) in shapes) for (cacheKind in listOf("none", "append", "positional")) for (policy in policies) {
             val expected = run(sequential, nHeads, nKVHeads, cacheKind, AttentionSchedulePolicy.Sequential)
             val actual = run(parallel, nHeads, nKVHeads, cacheKind, policy)
@@ -92,7 +92,7 @@ class MultiHeadAttentionScheduleParityTest {
 
     @Test
     fun fusedPathsMatchTheGeneralSdpaPath() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         val prefillFloats = 17 * dim
         for ((nHeads, nKVHeads) in shapes) for (cacheKind in listOf("none", "append", "positional")) {
             val general = run(ctx, nHeads, nKVHeads, cacheKind, AttentionSchedulePolicy.Sequential, fused = false)
@@ -109,7 +109,7 @@ class MultiHeadAttentionScheduleParityTest {
 
     @Test
     fun inPlaceAndCopiedViewsAgree() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         for ((nHeads, nKVHeads) in shapes) {
             val positional = run(ctx, nHeads, nKVHeads, "positional", AttentionSchedulePolicy.Sequential)
             val append = run(ctx, nHeads, nKVHeads, "append", AttentionSchedulePolicy.Sequential)
@@ -119,7 +119,7 @@ class MultiHeadAttentionScheduleParityTest {
 
     @Test
     fun slidingWindowLayersMatchTheGeneralPath() {
-        val ctx = DirectCpuExecutionContext(schedule = ShufflingPoolSchedule(parallelism = 3))
+        val ctx = CpuExecutionContext(schedule = ShufflingPoolSchedule(parallelism = 3))
         for ((window, right) in listOf(4 to 0, 6 to 2)) {
             fun runWindow(fused: Boolean): FloatArray {
                 val m = MultiHeadAttention<FP32, Float>(dim = dim, nHeads = 4, nKVHeads = 2, causal = true, kvCache = SlidingWindowKVCache(64, 2, 16, window = window), slidingWindow = window, rightContext = right, name = "w")

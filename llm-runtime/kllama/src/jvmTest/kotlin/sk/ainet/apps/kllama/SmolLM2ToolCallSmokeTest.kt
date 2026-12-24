@@ -18,7 +18,7 @@ import sk.ainet.apps.kllama.chat.ModelMetadata
 import sk.ainet.apps.kllama.chat.Tool
 import sk.ainet.apps.kllama.chat.ToolCall
 import sk.ainet.apps.kllama.chat.ToolDefinition
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
 import sk.ainet.lang.types.FP32
@@ -114,7 +114,7 @@ class SmolLM2ToolCallSmokeTest {
 
         runBlocking {
             val memSegFactory = MemorySegmentTensorDataFactory()
-            val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+            val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
             val quantArena = Arena.ofShared()
             try {
                 val ingestion = LlamaIngestion<FP32>(

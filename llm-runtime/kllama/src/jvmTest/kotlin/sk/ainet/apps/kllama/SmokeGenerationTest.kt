@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Tag
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
 import sk.ainet.models.llama.LlamaNetworkLoader
@@ -29,7 +29,7 @@ class SmokeGenerationTest {
     fun `generate text with OptimizedLLMRuntime`() {
         if (!MODEL_PATH.exists()) { println("SKIPPING"); return }
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             println("Loading tokenizer...")
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->

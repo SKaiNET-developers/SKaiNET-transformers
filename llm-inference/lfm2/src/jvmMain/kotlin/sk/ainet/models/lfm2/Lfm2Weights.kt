@@ -1,7 +1,7 @@
 package sk.ainet.models.lfm2
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import sk.ainet.io.safetensors.StreamingSafeTensorsReader
@@ -37,7 +37,7 @@ fun loadLfm2Model(
     checkpoint: File,
     contextLimit: Int = minOf(2048, config.maximumPositions),
     expectedCheckpointSha256: String? = null,
-    ctx: DirectCpuExecutionContext = DirectCpuExecutionContext.create(),
+    ctx: CpuExecutionContext = CpuExecutionContext.create(),
     rmsReduction: RmsReductionPolicy = RmsReductionPolicy.BALANCED_FP32,
 ): LoadedLfm2Model = loadLfm2Model(config, checkpoint, contextLimit, expectedCheckpointSha256, ctx, rmsReduction, weightFormFor = null)
 
@@ -50,7 +50,7 @@ fun loadLfm2Model(
     checkpoint: File,
     contextLimit: Int = minOf(2048, config.maximumPositions),
     expectedCheckpointSha256: String? = null,
-    ctx: DirectCpuExecutionContext = DirectCpuExecutionContext.create(),
+    ctx: CpuExecutionContext = CpuExecutionContext.create(),
     rmsReduction: RmsReductionPolicy = RmsReductionPolicy.BALANCED_FP32,
     weightFormFor: ((String) -> WeightForm?)?,
 ): LoadedLfm2Model {

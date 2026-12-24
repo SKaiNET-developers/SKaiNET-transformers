@@ -18,10 +18,10 @@ import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.Tokenizer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.FP32
 
@@ -75,7 +75,7 @@ class GemmaDslToolCallIntegrationTest {
     // Measured at ~700 tokens; 2048 gives plenty of headroom.
     private val seqLen = 2048
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun randn(shape: Shape, seed: Int): Tensor<FP32, Float> {
         val rng = kotlin.random.Random(seed)
@@ -144,7 +144,7 @@ class GemmaDslToolCallIntegrationTest {
         val buf = FloatArray(vocabSize)
         buf[argmax] = 100f
         val data = DenseFloatArrayTensorData<FP32>(Shape(vocabSize), buf)
-        return VoidOpsTensor(data, FP32::class)
+        return DataTensor(data, FP32::class)
     }
 
     /** Byte-level tokenizer — each char is one token. */

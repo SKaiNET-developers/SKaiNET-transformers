@@ -12,7 +12,7 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
 import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.openRandomAccessSource
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DTypePolicy
@@ -28,7 +28,7 @@ import kotlin.random.Random
 
 /**
  * androidNativeArm32's [FunctionGemma]: identical contract (`fromGguf(path).call(text)`),
- * same `gemmaNetwork()` DSL + `DirectCpuExecutionContext` as the JVM facade — only the
+ * same `gemmaNetwork()` DSL + `CpuExecutionContext` as the JVM facade — only the
  * file-access layer differs, because `JvmRandomAccessSource`/`java.io.File` don't exist
  * here. Tokenizer loading mirrors [sk.ainet.transformers.gemma.iree.GemmaKvDecoder]'s own
  * native GGUF read (`SystemFileSystem`/`kotlinx-io`); weight loading uses
@@ -67,7 +67,7 @@ public class NativeFunctionGemma private constructor(
     public companion object {
         public fun fromGguf(gguf: String, partialRotary: Float = 1.0f): NativeFunctionGemma = runBlocking {
             val tok = GGUFTokenizer.fromSource(SystemFileSystem.source(Path(gguf)).buffered())
-            val ctx = DirectCpuExecutionContext.create()
+            val ctx = CpuExecutionContext.create()
             val weights = GemmaWeightLoader(
                 randomAccessProvider = {
                     openRandomAccessSource(gguf)

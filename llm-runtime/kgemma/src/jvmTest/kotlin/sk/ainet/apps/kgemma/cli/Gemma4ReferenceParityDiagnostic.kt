@@ -8,7 +8,7 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.kgemma.GemmaIngestion
 import sk.ainet.apps.kgemma.Gemma4LoadConfig
 import sk.ainet.apps.kllama.GGUFTokenizer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
 import sk.ainet.lang.types.FP32
@@ -60,7 +60,7 @@ class Gemma4ReferenceParityDiagnostic {
 
         runBlocking {
             val memSegFactory = MemorySegmentTensorDataFactory()
-            val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+            val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
             try {
                 val ingestion = GemmaIngestion<FP32>(
                     ctx = ctx,

@@ -8,7 +8,7 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.backend.api.kernel.KernelPacks
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.FfmRowMajorKernelPack
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -79,7 +79,7 @@ public object KLlamaJava {
     public fun loadGGUF(modelPath: Path, systemPrompt: String? = null): KLlamaSession {
         ensureKernelPacksInstalled()
         val memSegFactory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
 
         val loader = DecoderGgufWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },
@@ -128,7 +128,7 @@ public object KLlamaJava {
     public fun loadSafeTensors(modelDir: Path, systemPrompt: String? = null): KLlamaSession {
         ensureKernelPacksInstalled()
         val memSegFactory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
 
         val configFile = modelDir.resolve("config.json")
         require(configFile.exists()) { "config.json not found in $modelDir" }

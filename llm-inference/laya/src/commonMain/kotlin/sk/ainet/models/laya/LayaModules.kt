@@ -14,7 +14,7 @@ import sk.ainet.lang.nn.transformer.RoPEMode
 import sk.ainet.lang.nn.transformer.TransformerBlock
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.math.abs
@@ -214,7 +214,7 @@ public object LayaNetwork {
 }
 
 @Suppress("UNCHECKED_CAST")
-internal fun <T : DType, V> voidTensor(dtype: KClass<T>, vararg dims: Int): Tensor<T, V> = VoidOpsTensor(
+internal fun <T : DType, V> voidTensor(dtype: KClass<T>, vararg dims: Int): Tensor<T, V> = DataTensor(
     object : TensorData<T, V> {
         override val shape = Shape(*dims)
         override fun get(vararg indices: Int): V = 0.0f as V

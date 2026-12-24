@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.qwen.QwenNetworkLoader
@@ -47,7 +47,7 @@ class Qwen3ReferenceSmokeTest {
         assumeTrue(modelPath != null, "No Qwen3-1.7B-Q8_0 GGUF found — set QWEN3_1B7_MODEL_PATH.")
 
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             println("[smoke-reference] Loading Qwen3 tokenizer from $modelPath")
             val tokenizer = JvmRandomAccessSource.open(modelPath.toString()).use { source ->

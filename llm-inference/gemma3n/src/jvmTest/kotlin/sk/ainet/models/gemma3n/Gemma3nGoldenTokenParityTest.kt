@@ -7,7 +7,7 @@ import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.sampleFromTensor
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.types.FP32
@@ -63,7 +63,7 @@ class Gemma3nGoldenTokenParityTest {
             return
         }
         val fixture = loadFixture()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         // 1 — prompt tokenization parity (a failure here names the tokenizer, not the model).
         val fields = StreamingGGUFReader.open(JvmRandomAccessSource.open(modelPath)).use { it.fields }

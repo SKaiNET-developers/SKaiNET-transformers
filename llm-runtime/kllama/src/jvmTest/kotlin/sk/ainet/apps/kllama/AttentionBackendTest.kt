@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.models.llama.LlamaLayerWeights
 import sk.ainet.models.llama.LlamaRuntime
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
@@ -14,7 +14,7 @@ import sk.ainet.lang.types.FP32
 
 class AttentionBackendTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val dim = 4
     private val hidden = 8
     private val seqLen = 6

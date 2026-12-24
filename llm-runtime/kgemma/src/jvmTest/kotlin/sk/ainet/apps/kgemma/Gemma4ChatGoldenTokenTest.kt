@@ -4,7 +4,7 @@ import sk.ainet.apps.kllama.GGUFTokenizer
 import sk.ainet.apps.kllama.chat.ChatMessage
 import sk.ainet.apps.kllama.chat.ChatRole
 import sk.ainet.apps.kllama.chat.Gemma4ChatTemplate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
 import sk.ainet.lang.types.FP32
@@ -58,7 +58,7 @@ class Gemma4ChatGoldenTokenTest {
         KgemmaKernels.ensureInstalled()
         val tokenizer = JvmRandomAccessSource.open(path).use { GGUFTokenizer.fromRandomAccessSource(it) }
         val memSeg = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSeg)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSeg)
         try {
             val runtime = runBlocking {
                 GemmaIngestion<FP32>(ctx = ctx, dtype = FP32::class, config = Gemma4LoadConfig())
@@ -111,7 +111,7 @@ class Gemma4ChatGoldenTokenTest {
             "dense(DEQUANT_ALL)" to Gemma4LoadConfig(weightForm = sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL),
         )) {
             val memSeg = MemorySegmentTensorDataFactory()
-            val ctx = DirectCpuExecutionContext(tensorDataFactory = memSeg)
+            val ctx = CpuExecutionContext(tensorDataFactory = memSeg)
             try {
                 val runtime = runBlocking {
                     GemmaIngestion<FP32>(ctx = ctx, dtype = FP32::class, config = cfg)
@@ -165,7 +165,7 @@ class Gemma4ChatGoldenTokenTest {
 
         // 2) Forward-pass parity: greedy argmax after the same prefill.
         val memSeg = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSeg)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSeg)
         try {
             val runtime = runBlocking {
                 GemmaIngestion<FP32>(ctx = ctx, dtype = FP32::class, config = Gemma4LoadConfig())

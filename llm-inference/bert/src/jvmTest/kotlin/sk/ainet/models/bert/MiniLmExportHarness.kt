@@ -2,7 +2,7 @@ package sk.ainet.models.bert
 
 import kotlinx.coroutines.runBlocking
 import sk.ainet.compile.hlo.toStableHlo
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import java.io.File
@@ -33,7 +33,7 @@ class MiniLmExportHarness {
         out.mkdirs()
         val modelDir = Path.of(dir)
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val config = BertConfigParser.parse(modelDir.resolve("config.json").readText(), null)
         val loaders = listOf(
             SafeTensorsParametersLoader(sourceProvider = {

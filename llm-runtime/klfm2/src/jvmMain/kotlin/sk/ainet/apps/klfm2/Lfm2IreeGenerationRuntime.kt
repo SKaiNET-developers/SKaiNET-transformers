@@ -2,7 +2,7 @@ package sk.ainet.apps.klfm2
 
 import kotlinx.serialization.json.*
 import sk.ainet.apps.llm.InferenceRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -52,7 +52,7 @@ class Lfm2IreeGenerationRuntime internal constructor(
     constructor(options: Lfm2IreeOptions) : this(options, { ProcessBuilder(it).start() }, null)
 
     private val monitor = ReentrantLock()
-    private val tensorContext = DirectCpuExecutionContext.create()
+    private val tensorContext = CpuExecutionContext.create()
     private val io = Executors.newSingleThreadExecutor { task -> Thread(task, "lfm2-iree-io").apply { isDaemon = true } }
     private val stderrLock = Any()
     private var stderrTail = ""

@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
 import sk.ainet.models.llama.LlamaNetworkLoader
@@ -75,7 +75,7 @@ class RuntimeEquivalenceTest {
     fun `LlamaRuntime vs OptimizedLLMRuntime DIRECT mode`() {
         if (skipIfNoModel()) return
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             // --- Old path: LlamaRuntime ---
             val ingestion = LlamaIngestion<FP32>(
@@ -126,7 +126,7 @@ class RuntimeEquivalenceTest {
     fun `OptimizedLLMRuntime DIRECT vs OPTIMIZED mode`() {
         if (skipIfNoModel()) return
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             // --- DIRECT mode ---
             val directModel = LlamaNetworkLoader.fromGguf(
@@ -184,7 +184,7 @@ class RuntimeEquivalenceTest {
     fun `benchmark old vs direct vs optimized`() {
         if (skipIfNoModel()) return
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
                 GGUFTokenizer.fromRandomAccessSource(source)

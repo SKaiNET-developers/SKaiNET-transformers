@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.hooks.ForwardHooks
 import sk.ainet.lang.nn.topology.ModuleNode
@@ -62,7 +62,7 @@ class Gemma4ModuleTimingProfile {
 
         val timing = Timing()
         val factory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = factory, _hooks = timing)
+        val ctx = CpuExecutionContext(tensorDataFactory = factory, _hooks = timing)
         try {
             val rt = runBlocking {
                 GemmaIngestion<FP32>(ctx = ctx, dtype = FP32::class, config = Gemma4LoadConfig())
