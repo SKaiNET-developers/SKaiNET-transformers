@@ -7,7 +7,7 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.NativeTernaryF32GemvKernel
 import sk.ainet.exec.kernel.NativeTernaryLmheadKernel
 import sk.ainet.io.JvmRandomAccessSource
@@ -67,7 +67,7 @@ class BitNetGoldenTokenParityTest {
             return
         }
         val fixture = loadFixture()
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         NativeTernaryF32GemvKernel.install()
         NativeTernaryLmheadKernel.install()
 

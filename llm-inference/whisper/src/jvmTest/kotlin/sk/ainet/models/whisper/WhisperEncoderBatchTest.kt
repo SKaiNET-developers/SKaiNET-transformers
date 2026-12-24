@@ -1,10 +1,8 @@
 package sk.ainet.models.whisper
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -50,7 +48,7 @@ class WhisperEncoderBatchTest {
 
     @Test
     fun aBatchGivesWhatEachWindowGivesAlone() {
-        val cpu = DirectCpuExecutionContext()
+        val cpu = CpuExecutionContext()
         val encoder = WhisperEncoderModel<FP32, Float>(cfg, FP32::class)
         fill(encoder, cpu)
         val windows = List(3) { mel(it) }
@@ -71,8 +69,8 @@ class WhisperEncoderBatchTest {
 
     @Test
     fun oneTrainingStepOnABatchMovesParametersThroughoutTheEncoder() {
-        val cpu = DirectCpuExecutionContext()
-        val ctx = DefaultGraphExecutionContext(baseOps = cpu.ops, phase = Phase.TRAIN, createTapeFactory = { _ -> DefaultGradientTape() })
+        val cpu = CpuExecutionContext()
+        val ctx = cpu.forTraining()
         val encoder = WhisperEncoderModel<FP32, Float>(cfg, FP32::class)
         fill(encoder, ctx)
         val before = parameters(encoder).associate { it.name to it.value.data.copyToFloatArray().copyOf() }

@@ -7,7 +7,7 @@ import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
 
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.lang.tensor.data.NarrowFloatInputMajorTensorData
@@ -189,7 +189,7 @@ class DecoderNarrowFloatForwardParityTest {
 
     // -------------------------------------------------------------- the runs
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     /** Load the synthesized model under [policy]. */
     private fun loadWeights(file: File, policy: DTypePolicy): DecoderGgufWeights<FP32, Float> {
@@ -328,7 +328,7 @@ class DecoderNarrowFloatForwardParityTest {
             "a matmul weight must be relaid input-major, got ${ffnGate.data::class.simpleName}",
         )
 
-        val transposed = ffnGate.t()
+        val transposed = ctx.ops.transpose(ffnGate)
         assertTrue(
             transposed.data is NarrowFloatTensorData,
             "transpose widened the weight — the narrow kernel is unreachable again",

@@ -8,7 +8,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.KVCache
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
@@ -37,7 +37,7 @@ class GemmaRingKvCacheTest {
     private val window = 4
     private val layerTypes = listOf("sliding_attention", "full_attention", "sliding_attention", "sliding_attention")
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun randn(shape: Shape, seed: Int): Tensor<FP32, Float> {
         val rng = kotlin.random.Random(seed)

@@ -35,7 +35,7 @@ kotlin {
         val jvmTest by getting {
             dependencies {
                 implementation(project.dependencies.platform(project(":llm-bom")))
-                // Test-only: a real CPU backend (DirectCpuExecutionContext +
+                // Test-only: a real CPU backend (CpuExecutionContext +
                 // ServiceLoader-discovered kernel providers) so the
                 // PreTransposedWeight `linearProject` path is proven against
                 // the actual packed-quant matmul dispatch. Production code in

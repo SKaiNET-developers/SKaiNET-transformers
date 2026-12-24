@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.transformer.PhaseProfile
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -33,7 +33,7 @@ class Gemma4SpeedProfile {
         val decodeTokens = System.getenv("GEMMA4_SPEED_TOKENS")?.toIntOrNull() ?: 24
 
         val factory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = factory)
+        val ctx = CpuExecutionContext(tensorDataFactory = factory)
         try {
             val loadTime = measureTime {
                 runtime = runBlocking {

@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
 import kotlinx.io.files.Path as IoPath
 import kotlinx.io.files.SystemFileSystem
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.safetensors.SafeTensorsWriter
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
@@ -33,7 +33,7 @@ import sk.ainet.lang.types.FP32
  */
 class ApertusSafeTensorsLoaderFixtureTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val hidden = 8
     private val headDim = 4

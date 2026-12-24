@@ -1,6 +1,6 @@
 package sk.ainet.models.llama
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.lang.nn.dsl.decoder.DecoderKVCacheKind
@@ -23,10 +23,10 @@ internal object ParityEnv {
         else -> DecoderKVCacheKind.APPEND
     }
 
-    fun context(): DirectCpuExecutionContext = when (scheduleName) {
-        "sequential" -> DirectCpuExecutionContext(schedule = Schedule.Sequential)
-        "parallel", "hardware" -> DirectCpuExecutionContext(schedule = CoroutineSchedule.hardware())
-        else -> DirectCpuExecutionContext()
+    fun context(): CpuExecutionContext = when (scheduleName) {
+        "sequential" -> CpuExecutionContext(schedule = Schedule.Sequential)
+        "parallel", "hardware" -> CpuExecutionContext(schedule = CoroutineSchedule.hardware())
+        else -> CpuExecutionContext()
     }
 
     fun describe(): String = "schedule=${scheduleName.ifEmpty { "default" }} kvCache=$kvCacheKind"

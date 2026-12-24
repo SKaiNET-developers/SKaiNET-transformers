@@ -1,7 +1,7 @@
 package sk.ainet.models.moonshine
 
 import sk.ainet.lang.nn.transformer.TransformerBlock
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.activations.GELU
 import sk.ainet.lang.nn.dsl.NeuralNetworkDslImpl
@@ -121,7 +121,7 @@ public fun <T : DType, V> moonshineV2Encoder(
 ): Module<T, V> {
     val dim = cfg.dim
     val eps = cfg.layerNormEps
-    val nnCtx = DefaultNeuralNetworkExecutionContext()
+    val nnCtx = DefinitionContext()
     val dsl = NeuralNetworkDslImpl<T, V>(nnCtx, dtype)
 
     for (layer in 0 until cfg.encoderLayers) {

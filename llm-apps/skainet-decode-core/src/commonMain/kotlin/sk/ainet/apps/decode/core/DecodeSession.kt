@@ -8,7 +8,7 @@ import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.sampleFromTensor
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.lang.memory.MemoryProbe
@@ -78,7 +78,7 @@ public class DecodeSession(
         // 0.52 diagnostic hook — every kernel run, adapter insertion and byte counter the
         // dispatcher emits. That is what lights up the bandwidth / kernel-share rows.
         KernelDispatch.defaultSink = sink
-        ctx = object : ExecutionContext by DirectCpuExecutionContext() {
+        ctx = object : ExecutionContext by CpuExecutionContext() {
             override val traceSink: TraceSink get() = sink
         }
         // Self-healing dispatch (ternary packs included, SKaiNET#1240) — no per-pack bootstrap.

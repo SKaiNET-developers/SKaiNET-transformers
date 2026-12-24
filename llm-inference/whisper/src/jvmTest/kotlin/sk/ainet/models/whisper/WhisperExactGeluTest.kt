@@ -1,6 +1,6 @@
 package sk.ainet.models.whisper
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameter
@@ -31,7 +31,7 @@ class WhisperExactGeluTest {
     }
 
     /** Small deterministic values in every parameter: the test is about which op is called, not about the output. */
-    private fun fill(module: Module<FP32, Float>, cpu: DirectCpuExecutionContext) {
+    private fun fill(module: Module<FP32, Float>, cpu: CpuExecutionContext) {
         for (p in module.params) {
             @Suppress("UNCHECKED_CAST")
             val parameter = p as ModuleParameter<FP32, Float>
@@ -44,7 +44,7 @@ class WhisperExactGeluTest {
     @Test
     fun theEncoderAsksForTheExactGelu() {
         val cfg = WhisperConfig(nMels = 8, dim = 16, nHeads = 2, headDim = 8, encoderLayers = 2, decoderLayers = 1, ffnDim = 32, audioCtx = 4)
-        val cpu = DirectCpuExecutionContext()
+        val cpu = CpuExecutionContext()
         val ctx = Recording(cpu)
         val mel = cpu.fromFloatArray<FP32, Float>(Shape(1, cfg.nMels, cfg.melFrames), FP32::class, FloatArray(cfg.nMels * cfg.melFrames) { (it % 7) * 0.1f - 0.3f })
         val encoder = WhisperEncoderModel<FP32, Float>(cfg, FP32::class)

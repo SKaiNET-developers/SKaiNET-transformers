@@ -7,13 +7,12 @@ import sk.ainet.compile.hlo.StableHloModule
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.ComputeGraph
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.graph.GraphNode
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.lfm2.*
 
@@ -36,7 +35,7 @@ fun traceLfm2Function(
 ): Lfm2TracedFunction {
     require(functionName.matches(Regex("[A-Za-z_][A-Za-z0-9_]*")))
     require(inputs.isNotEmpty() && inputs.all { (name, shape) -> name.isNotBlank() && shape.dimensions.all { it > 0 } })
-    val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+    val ctx = RecordingExecutionContext.symbolic()
     val tensors = inputs.mapValuesTo(linkedMapOf()) { (_, shape) -> runtimeTensor(shape) }
     val inputIds = tensors.values.map { ctx.session.refOf(it).id }
     val (tape, outputs) = ctx.record { forward(tensors, this) }
@@ -124,7 +123,7 @@ fun traceLfm2Prefill(network: Lfm2PrefillNetwork, length: Int): Lfm2TracedFuncti
     return traced
 }
 
-private fun runtimeTensor(shape: Shape): Tensor<FP32, Float> = VoidOpsTensor(object : TensorData<FP32, Float> {
+private fun runtimeTensor(shape: Shape): Tensor<FP32, Float> = DataTensor(object : TensorData<FP32, Float> {
     override val shape = shape
     override fun get(vararg indices: Int): Float = error("Runtime input data cannot be read while exporting")
     override fun set(vararg indices: Int, value: Float): Unit = error("Runtime input data cannot be written while exporting")

@@ -2,12 +2,11 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
 import sk.ainet.tape.Execution
@@ -70,9 +69,9 @@ class MoonshineDecoderWithPastMlirDumpTest {
         val selfV = List(cfg.decoderLayers) { void(Shape(1, cfg.nHeads, past, cfg.headDim), dtype) }
         val crossK = List(cfg.decoderLayers) { void(Shape(1, cfg.nHeads, frames, cfg.headDim), dtype) }
         val crossV = List(cfg.decoderLayers) { void(Shape(1, cfg.nHeads, frames, cfg.headDim), dtype) }
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 model.forwardWithPast(token, cos, sin, selfK, selfV, crossK, crossV, this as ExecutionContext)
@@ -85,7 +84,7 @@ class MoonshineDecoderWithPastMlirDumpTest {
     }
 
     private fun <T : DType> void(shape: Shape, dtype: KClass<T>): Tensor<T, Float> =
-        VoidOpsTensor(object : TensorData<T, Float> {
+        DataTensor(object : TensorData<T, Float> {
             override val shape = shape
             override fun get(vararg indices: Int): Float = 0.0f
             override fun set(vararg indices: Int, value: Float) {}

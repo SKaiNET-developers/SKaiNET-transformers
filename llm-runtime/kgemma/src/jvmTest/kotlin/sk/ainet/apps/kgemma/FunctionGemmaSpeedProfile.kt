@@ -38,7 +38,7 @@ class FunctionGemmaSpeedProfile {
         )
 
         // What form do the weights actually land in with the BF16 policy?
-        val probeCtx = sk.ainet.context.DirectCpuExecutionContext.create()
+        val probeCtx = sk.ainet.context.CpuExecutionContext.create()
         val probe = kotlinx.coroutines.runBlocking {
             sk.ainet.models.gemma.GemmaWeightLoader(
                 randomAccessProvider = { sk.ainet.io.JvmRandomAccessSource.open(gguf) },

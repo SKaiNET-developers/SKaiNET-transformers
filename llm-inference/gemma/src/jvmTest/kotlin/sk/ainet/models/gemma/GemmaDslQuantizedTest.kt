@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
@@ -52,7 +52,7 @@ class GemmaDslQuantizedTest {
     // FloatArray-backed storage. Q8 weight tensors are heap block data
     // (`Q8_0BlockTensorData`) below. The segment weight class this test once
     // used was removed upstream (SKaiNET#1507); it had no producer.
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // Q8_0 matmul kernels assume `inputDim % 32 == 0` (SIMD lane width + block size),
     // so every matmul in the forward pass needs an inputDim ≥ 32 and multiple of 32.

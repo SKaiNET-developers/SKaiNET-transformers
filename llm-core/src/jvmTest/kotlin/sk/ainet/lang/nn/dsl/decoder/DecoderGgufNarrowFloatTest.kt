@@ -1,7 +1,7 @@
 package sk.ainet.lang.nn.dsl.decoder
 
 import kotlinx.io.Source
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.gguf.GGMLQuantizationType
 import sk.ainet.io.gguf.dequant.DequantOps
 import sk.ainet.lang.tensor.Shape
@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
  */
 class DecoderGgufNarrowFloatTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val noopSource: () -> Source = { error("source not used in these tests") }
 
     private fun loaderWith(policy: DTypePolicy) =

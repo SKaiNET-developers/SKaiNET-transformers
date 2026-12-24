@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.transformer
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 
 /** SKEEP-005: `updateInPlace` views read exactly what the copying `update` returns, for every cache variant. */
 class KVCacheInPlaceViewTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val nKV = 2; private val headDim = 4
 
     private fun kv(ctx: ExecutionContext, len: Int, seed: Int): Tensor<FP32, Float> =
@@ -66,7 +66,7 @@ class KVCacheInPlaceViewTest {
     fun appendCacheOffersAViewOnlyWhenItsHistoryIsHeapBacked() {
         val heap = AppendKVCache<FP32, Float>(16, nKV, headDim)
         assertNotNull(heap.updateInPlace(kv(ctx, 3, 1), kv(ctx, 3, 2), ctx), "dense heap factory: the history is a FloatArray")
-        val segCtx = DirectCpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
+        val segCtx = CpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
         val seg = AppendKVCache<FP32, Float>(16, nKV, headDim)
         assertNull(seg.updateInPlace(kv(segCtx, 3, 1), kv(segCtx, 3, 2), segCtx), "segment-backed history: fall back to the copy")
         assertEquals(3, seg.position, "the fallback still advanced the cache")

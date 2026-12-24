@@ -3,7 +3,7 @@ package sk.ainet.models.lfm2
 import sk.ainet.models.lfm2.export.*
 
 import sk.ainet.compile.hlo.ConstantMaterializationPolicy
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.math.exp
@@ -11,7 +11,7 @@ import kotlin.math.sqrt
 import kotlin.test.*
 
 class BlockTensorOpTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private fun tensor(shape: Shape, vararg values: Float) = ctx.fromFloatArray<FP32, Float>(shape, FP32::class, values)
     private fun operation(): BlockTensorOp {
         val inWeight = tensor(Shape(6, 2), 1f, 0f, 0f, 1f, 1f, 0f, 0f, 1f, 1f, 0f, 0f, 1f)

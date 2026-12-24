@@ -2,11 +2,10 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import kotlin.test.Test
@@ -36,7 +35,7 @@ class MoonshineDecoderBakeTest {
         val cfg = MoonshineConfig()
         val model = moonshineDecoder<FP32, Float>(cfg, FP32::class)
 
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val baked = bakeDecoderWeights(model, DecDirBinWeightSource(dir), FP32::class, ctx as ExecutionContext)
 
         // Every param baked (bakeDecoderWeights fail-fasts on any missing tensor / shape mismatch).
@@ -48,7 +47,7 @@ class MoonshineDecoderBakeTest {
         val embeds = voidF32(Shape(1, 2, cfg.dim))   // seq=2 → general SDPA path (see decoder-dump caveat)
         val memory = voidF32(Shape(1, cfg.maxFrames, cfg.dim))
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 model.forward(embeds, memory, this as ExecutionContext)
@@ -70,8 +69,8 @@ class MoonshineDecoderBakeTest {
     private fun countParams(m: sk.ainet.lang.nn.Module<*, *>): Int =
         m.params.size + m.modules.sumOf { countParams(it) }
 
-    private fun voidF32(shape: Shape): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(
+    private fun voidF32(shape: Shape): DataTensor<FP32, Float> =
+        DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = shape
                 override fun get(vararg indices: Int): Float = 0.0f

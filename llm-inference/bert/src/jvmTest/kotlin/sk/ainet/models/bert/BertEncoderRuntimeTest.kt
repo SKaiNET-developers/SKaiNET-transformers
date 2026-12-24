@@ -1,6 +1,6 @@
 package sk.ainet.models.bert
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
  */
 class BertEncoderRuntimeTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val h = 4
     private val inter = 8

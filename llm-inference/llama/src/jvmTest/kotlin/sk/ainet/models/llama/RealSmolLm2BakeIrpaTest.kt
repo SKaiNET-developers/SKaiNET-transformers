@@ -8,17 +8,16 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import sk.ainet.compile.hlo.ConstantMaterializationPolicy
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.io.irpa.readBytes
 import sk.ainet.lang.types.FP32
@@ -65,7 +64,7 @@ class RealSmolLm2BakeIrpaTest {
             "[skip] SMOLLM2_MODEL not set (or not an existing file) — skipping SmolLM2 bake-to-irpa."
         }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = DecoderGgufWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(path) },
             weightForm = DECODER_DEQUANTIZE_ALL,
@@ -81,7 +80,7 @@ class RealSmolLm2BakeIrpaTest {
         stripKvCache(model)
 
         val seqLen = (System.getenv("SMOLLM2_SEQLEN") ?: "4").toInt()
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = Shape(1, seqLen)
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -89,7 +88,7 @@ class RealSmolLm2BakeIrpaTest {
             },
             FP32::class,
         )
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
             val ct = this.currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)

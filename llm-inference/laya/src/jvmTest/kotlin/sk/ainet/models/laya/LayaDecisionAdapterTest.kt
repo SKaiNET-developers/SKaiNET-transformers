@@ -3,7 +3,7 @@ package sk.ainet.models.laya
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.double
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.decisions.AbstentionReason
 import sk.ainet.decisions.AcceptancePolicy
 import sk.ainet.decisions.BooleanAcceptance
@@ -39,7 +39,7 @@ class LayaDecisionAdapterTest {
     fun `billing-mixed through the typed API matches the reference and the policy decides`() {
         val dir = LayaFixtures.checkpointDir() ?: return
         if (!Files.exists(dir.resolve("model.safetensors"))) { println("[skip] no weights"); return }
-        val agent = LayaModelLoader.load(dir, DirectCpuExecutionContext())
+        val agent = LayaModelLoader.load(dir, CpuExecutionContext())
         val adapter = LayaDecisionAdapter(agent, modelId = "laya-multilingual")
         assertEquals(CalibrationStatus.UNVERIFIED, adapter.capabilities.calibration, "multilingual ships no fitted temperatures")
         assertEquals(1024, adapter.capabilities.maxContextTokens)

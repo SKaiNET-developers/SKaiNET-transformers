@@ -9,7 +9,7 @@ import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -26,7 +26,7 @@ import kotlin.reflect.KClass
 internal fun <T : DType, V> voidParam(name: String, shape: Shape, dtype: KClass<T>?): ModuleParameter<T, V> =
     ModuleParameter.WeightParameter(
         name,
-        VoidOpsTensor(
+        DataTensor(
             object : TensorData<T, V> {
                 override val shape: Shape = shape
                 override fun get(vararg indices: Int): V = 0.0f as V

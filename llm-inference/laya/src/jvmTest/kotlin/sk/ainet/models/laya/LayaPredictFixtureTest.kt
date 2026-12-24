@@ -9,7 +9,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import java.nio.file.Files
 import kotlin.math.abs
 import kotlin.test.Test
@@ -31,7 +31,7 @@ class LayaPredictFixtureTest {
         if (!Files.exists(dir.resolve("model.safetensors"))) { println("[skip] $dir has no model.safetensors"); return }
         val exactGelu = System.getenv("LAYA_EXACT_GELU")?.let { it != "false" } ?: true
         val t0 = System.nanoTime()
-        val agent = LayaModelLoader.load(dir, DirectCpuExecutionContext(), exactGelu = exactGelu)
+        val agent = LayaModelLoader.load(dir, CpuExecutionContext(), exactGelu = exactGelu)
         println("[laya] model loaded in ${(System.nanoTime() - t0) / 1_000_000} ms, exactGelu=$exactGelu")
 
         val fixture = LayaFixtures.resource("predict.json")
@@ -88,7 +88,7 @@ class LayaPredictFixtureTest {
     fun `multilingual batched requests match single passes and report timing`() {
         val dir = LayaFixtures.checkpointDir() ?: return
         if (!Files.exists(dir.resolve("model.safetensors"))) { println("[skip] $dir has no model.safetensors"); return }
-        val agent = LayaModelLoader.load(dir, DirectCpuExecutionContext())
+        val agent = LayaModelLoader.load(dir, CpuExecutionContext())
         val fixture = LayaFixtures.resource("predict.json")
         val cases = fixture["single"]!!.jsonObject.entries.map { (name, element) ->
             val case = element.jsonObject

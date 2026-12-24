@@ -21,6 +21,6 @@ public class GtrEmbedder<T : DType>(
     /** Embed already-tokenized ids into a `[dModel]` sentence embedding. */
     public fun embed(tokenIds: IntArray): Tensor<T, Float> {
         val memory = t5.encode(t5.embed(tokenIds)) // [seqLen, dModel]
-        return memory.mean(dim = 0)                // [dModel]
+        return context(t5.ctx) { memory.mean(dim = 0) } // [dModel]
     }
 }

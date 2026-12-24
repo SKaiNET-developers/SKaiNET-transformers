@@ -2,11 +2,10 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import kotlin.test.Test
@@ -26,14 +25,14 @@ class MoonshineV2FrontendBakeTest {
         val out = System.getenv("MOONSHINE_V2_FE_MLIR_OUT") ?: run { println("SKIP emitFrontendMlir: set MOONSHINE_V2_FE_MLIR_OUT"); return }
         val samples = System.getenv("FE_SAMPLES")?.toInt() ?: 80000
 
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val fe = moonshineV2Frontend<FP32, Float>(FP32::class)
         val baked = bakeMoonshineWeights(fe, DecDirBinWeightSource(dir), { DecMap(it, false) }, FP32::class, ctx as ExecutionContext)
         println("baked $baked v2 frontend params for export")
 
         val audio = voidF32(Shape(1, samples))
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try { fe.forward(audio, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first
@@ -45,7 +44,7 @@ class MoonshineV2FrontendBakeTest {
         println("WROTE_MLIR $out (${mlir.lines().size} lines)")
     }
 
-    private fun voidF32(shape: Shape): VoidOpsTensor<FP32, Float> = VoidOpsTensor(
+    private fun voidF32(shape: Shape): DataTensor<FP32, Float> = DataTensor(
         object : TensorData<FP32, Float> {
             override val shape: Shape = shape
             override fun get(vararg indices: Int): Float = 0.0f

@@ -2,11 +2,10 @@ package sk.ainet.models.gemma
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import kotlin.test.Test
@@ -31,12 +30,12 @@ class KvCacheTraceFidelityTest {
             ropeParametersSliding = GemmaRopeConfig(base = 10000.0f), maxPositionEmbeddings = 128,
         )
         val model = gemmaNetwork<FP32, Float>(meta, FP32::class, maxInferenceLen = 4, sandwichNorms = true)
-        val input = VoidOpsTensor(object : TensorData<FP32, Float> {
+        val input = DataTensor(object : TensorData<FP32, Float> {
             override val shape = Shape(4); override fun get(vararg i: Int) = 0.0f; override fun set(vararg i: Int, value: Float) {}
         }, FP32::class)
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try { model.forward(input, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first
@@ -72,12 +71,12 @@ class KvCacheTraceFidelityTest {
         // bumped counter, so the follower's RoPE offset for a 4-token step is 4 — the RoPE tables
         // need headroom past the input length.
         val model = gemmaNetwork<FP32, Float>(meta, FP32::class, maxInferenceLen = 8, sandwichNorms = true)
-        val input = VoidOpsTensor(object : TensorData<FP32, Float> {
+        val input = DataTensor(object : TensorData<FP32, Float> {
             override val shape = Shape(4); override fun get(vararg i: Int) = 0.0f; override fun set(vararg i: Int, value: Float) {}
         }, FP32::class)
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try { model.forward(input, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first
@@ -121,12 +120,12 @@ class KvCacheTraceFidelityTest {
         }
         compress(model)
         assertEquals(2, swapped)
-        val input = VoidOpsTensor(object : TensorData<FP32, Float> {
+        val input = DataTensor(object : TensorData<FP32, Float> {
             override val shape = Shape(4); override fun get(vararg i: Int) = 0.0f; override fun set(vararg i: Int, value: Float) {}
         }, FP32::class)
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try { model.forward(input, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first

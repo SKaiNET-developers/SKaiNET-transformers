@@ -2,11 +2,10 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
 import sk.ainet.lang.types.FP32
@@ -44,7 +43,7 @@ class MoonshineEncoderMlirDumpTest {
         val model = moonshineEncoder<T, Float>(cfg, dtypeClass)
         // Encoder input = conv-frontend output [batch, frames, dim].
         val inShape = if (System.getenv("ENC_2D") == "1") Shape(cfg.maxFrames, cfg.dim) else Shape(1, cfg.maxFrames, cfg.dim)
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<T, Float> {
                 override val shape = inShape
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -52,9 +51,9 @@ class MoonshineEncoderMlirDumpTest {
             },
             dtypeClass,
         )
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 model.forward(input, this as ExecutionContext)

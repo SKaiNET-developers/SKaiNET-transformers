@@ -6,7 +6,7 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -32,7 +32,7 @@ public class SwiGLUFFN<T : DType, V>(
 
     @Suppress("UNCHECKED_CAST")
     private fun voidWeight(paramName: String, rows: Int, cols: Int): ModuleParameter<T, V> {
-        val tensor = VoidOpsTensor(
+        val tensor = DataTensor(
             object : sk.ainet.lang.tensor.data.TensorData<T, V> {
                 override val shape = Shape(rows, cols)
                 override fun get(vararg indices: Int): V = 0.0f as V

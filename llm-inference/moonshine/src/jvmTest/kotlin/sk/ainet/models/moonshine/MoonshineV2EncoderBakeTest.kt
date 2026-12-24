@@ -2,11 +2,10 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import kotlin.test.Test
@@ -34,7 +33,7 @@ class MoonshineV2EncoderBakeTest {
 
         // ---- encoder: every param maps + shape matches, then folds to constants ----
         val enc = moonshineV2Encoder<FP32, Float>(cfg, FP32::class)
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val bakedEnc = bakeV2EncoderWeights(enc, src, FP32::class, ctx as ExecutionContext)
         assertEquals(countParams(enc), bakedEnc, "every v2 encoder param must bake")
         println("BAKED $bakedEnc v2 encoder params from $dir")
@@ -42,7 +41,7 @@ class MoonshineV2EncoderBakeTest {
         val frames = System.getenv("ENC_FRAMES")?.toInt() ?: 64
         val features = voidF32(Shape(1, frames, cfg.dim))
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 enc.forward(features, this as ExecutionContext)
@@ -64,7 +63,7 @@ class MoonshineV2EncoderBakeTest {
         // ---- adapter: the single learned pos_embed table bakes (maxFrames from the checkpoint) ----
         val maxFrames = System.getenv("ADP_MAX_FRAMES")?.toInt() ?: 4096
         val adapter = MoonshineV2Adapter<FP32, Float>(cfg, maxFrames = maxFrames, dtype = FP32::class)
-        val ctx2 = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx2 = RecordingExecutionContext.symbolic()
         val bakedAda = bakeV2EncoderWeights(adapter, src, FP32::class, ctx2 as ExecutionContext)
         assertEquals(countParams(adapter), bakedAda, "every v2 adapter param must bake")
         println("BAKED $bakedAda v2 adapter params (pos_embed [$maxFrames, ${cfg.dim}])")
@@ -73,7 +72,7 @@ class MoonshineV2EncoderBakeTest {
         val memory = voidF32(Shape(1, frames, cfg.dim))
         val positions = voidF32(Shape(1, frames))
         val adaTape = ctx2.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 adapter.forward(memory, positions, this as ExecutionContext)
@@ -102,8 +101,8 @@ class MoonshineV2EncoderBakeTest {
     private fun countParams(m: sk.ainet.lang.nn.Module<*, *>): Int =
         m.params.size + m.modules.sumOf { countParams(it) }
 
-    private fun voidF32(shape: Shape): VoidOpsTensor<FP32, Float> =
-        VoidOpsTensor(
+    private fun voidF32(shape: Shape): DataTensor<FP32, Float> =
+        DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = shape
                 override fun get(vararg indices: Int): Float = 0.0f

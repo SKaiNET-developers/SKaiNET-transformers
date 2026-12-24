@@ -90,13 +90,12 @@ public class Embedding<OutT : DType, V>(
         ))
         // Apply padding zeroing if applicable, then reshape to 1D [embeddingDim]
         val row = if (paddingIdx != null && index == paddingIdx) ops.subtract(row2D, row2D) else row2D
-        return row.reshape(Shape(embeddingDim))
+        return ops.reshape(row, Shape(embeddingDim))
     }
 
     override fun forward(input: Tensor<Int32, V>, ctx: ExecutionContext): Tensor<OutT, V> {
         val weight = (params[0] as ModuleParameter.WeightParameter<OutT, V>).value
-        // Use ctx.ops when available so operations are traced in graph-recording contexts.
-        // Fallback to weight.ops for backwards compatibility when ctx has no ops.
+        // ctx.ops, so operations are traced in graph-recording contexts.
         val ops = ctx.ops
         return sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, input) {
             val data = weight.data

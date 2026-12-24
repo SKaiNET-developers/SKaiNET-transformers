@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.transformer.AppendKVCache
 import sk.ainet.lang.nn.transformer.PaddedSharedPositionalKVCache
 import sk.ainet.lang.nn.transformer.PositionalKVCache
@@ -17,12 +17,12 @@ import sk.ainet.lang.types.FP32
 
 /**
  * Unit tests for the KVCache variants introduced for Phase 5b. Lives in the
- * gemma module because that's where the CPU backend + `DirectCpuExecutionContext`
+ * gemma module because that's where the CPU backend + `CpuExecutionContext`
  * are wired up as test dependencies; the types themselves live in llm-core.
  */
 class KVCacheVariantsTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val nKVHeads = 2
     private val headDim = 4

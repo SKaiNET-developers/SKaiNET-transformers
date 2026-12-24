@@ -8,7 +8,7 @@ import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -70,7 +70,7 @@ public class PerLayerInputBlockHook<T : DType, V>(
      */
     public var perLayerInput: Tensor<T, V>? = null
 
-    private fun voidWeight(shape: Shape): VoidOpsTensor<T, V> = VoidOpsTensor(
+    private fun voidWeight(shape: Shape): DataTensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = shape
             override fun get(vararg indices: Int): V = 0.0f as V

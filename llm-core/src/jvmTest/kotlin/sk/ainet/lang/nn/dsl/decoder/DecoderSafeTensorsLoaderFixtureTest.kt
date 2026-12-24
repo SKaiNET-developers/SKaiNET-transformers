@@ -2,7 +2,7 @@ package sk.ainet.lang.nn.dsl.decoder
 
 import kotlinx.io.Buffer
 import kotlinx.io.readByteArray
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsWriter
@@ -128,7 +128,7 @@ class DecoderSafeTensorsLoaderFixtureTest {
 
     private fun load(file: File, policy: DTypePolicy, tied: Boolean): Map<String, Tensor<FP32, Float>> {
         val loader = DecoderSafeTensorsLoader(
-            ctx = DirectCpuExecutionContext(),
+            ctx = CpuExecutionContext(),
             dtype = FP32::class,
             metadata = metadata,
             tiedEmbeddings = tied,

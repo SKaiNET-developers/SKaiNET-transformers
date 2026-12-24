@@ -2,11 +2,10 @@ package sk.ainet.models.moonshine
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.BF16
 import sk.ainet.lang.types.DType
 import sk.ainet.tape.Execution
@@ -63,9 +62,9 @@ class MoonshineDecoderPrefillMlirDumpTest {
         val model = moonshineDecoder<T, Float>(cfg, dtype)
         val embeds = voidTensor(Shape(1, seq, cfg.dim), dtype)
         val memory = voidTensor(Shape(1, frames, cfg.dim), dtype)
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val tape = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try { model.forwardPrefill(embeds, memory, this as ExecutionContext) } finally { Execution.tapeStack.popTape() }
         }.first
@@ -75,8 +74,8 @@ class MoonshineDecoderPrefillMlirDumpTest {
         return sk.ainet.compile.hlo.toStableHlo(g, "moonshine_decoder_prefill").content
     }
 
-    private fun <T : DType> voidTensor(shape: Shape, dtype: KClass<T>): VoidOpsTensor<T, Float> =
-        VoidOpsTensor(object : TensorData<T, Float> {
+    private fun <T : DType> voidTensor(shape: Shape, dtype: KClass<T>): DataTensor<T, Float> =
+        DataTensor(object : TensorData<T, Float> {
             override val shape = shape
             override fun get(vararg indices: Int): Float = 0.0f
             override fun set(vararg indices: Int, value: Float) {}

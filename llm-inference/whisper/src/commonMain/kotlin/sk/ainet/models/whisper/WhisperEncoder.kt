@@ -7,9 +7,8 @@ import sk.ainet.lang.nn.normalization.LayerNormalization
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -62,7 +61,7 @@ public class WhisperEncoderLayer<T : DType, V>(
 
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
-        val x = input.bind(ctx)
+        val x = input
         val sn = attnNorm.forward(x, ctx)
         val k = linearProject(sn, attn.kProj, ctx)
         val v = linearProjectBias(attn.vProj, sn, ctx)
@@ -85,7 +84,7 @@ public class WhisperEncoderModel<T : DType, V>(
 
     override val name: String = "whisper_encoder"
 
-    private fun void(vararg dims: Int): Tensor<T, V> = VoidOpsTensor(
+    private fun void(vararg dims: Int): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = Shape(*dims)
             @Suppress("UNCHECKED_CAST")
@@ -123,7 +122,7 @@ public class WhisperEncoderModel<T : DType, V>(
     /** mel `[batch, nMels, melFrames]` → features `[batch, audioCtx, dim]`. Any batch; the positions broadcast over it. */
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
-        var x = ops.gelu(conv1.forward(input.bind(ctx), ctx), approximate = false)
+        var x = ops.gelu(conv1.forward(input, ctx), approximate = false)
         x = ops.gelu(conv2.forward(x, ctx), approximate = false)                  // [batch, dim, audioCtx]
         x = ops.permute(x, intArrayOf(0, 2, 1))              // [batch, audioCtx, dim]
         val pos = ops.reshape(params[0].value, Shape(1, cfg.audioCtx, cfg.dim))

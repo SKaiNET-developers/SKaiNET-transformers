@@ -7,9 +7,8 @@ import sk.ainet.lang.nn.layers.Embedding
 import sk.ainet.lang.nn.layers.EmbeddingAdapter
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -75,7 +74,7 @@ public class MoonshineV2Adapter<T : DType, V>(
         positions: Tensor<T, V>,
         ctx: ExecutionContext,
     ): Tensor<T, V> {
-        val mem = encoderMemory.bind(ctx)
+        val mem = encoderMemory
         return withForwardHooks(ctx, this, mem) {
             val pos = posEmbed.forward(positions, ctx)             // [·, frames, dim]
             val added = ctx.ops.add(mem, pos)                     // no LayerNorm (matches the real adapter)
@@ -84,7 +83,7 @@ public class MoonshineV2Adapter<T : DType, V>(
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun voidWeight(rows: Int, cols: Int): Tensor<T, V> = VoidOpsTensor(
+    private fun voidWeight(rows: Int, cols: Int): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape = Shape(rows, cols)
             override fun get(vararg indices: Int): V = 0.0f as V

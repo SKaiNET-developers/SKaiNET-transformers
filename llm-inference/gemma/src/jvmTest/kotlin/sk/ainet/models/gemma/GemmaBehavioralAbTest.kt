@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
 import java.io.File
@@ -42,7 +42,7 @@ class GemmaBehavioralAbTest {
 
     @Test
     fun behavioralParity() = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val tokenizer = GGUFTokenizer.fromSource(SystemFileSystem.source(Path(gguf)).buffered())
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },

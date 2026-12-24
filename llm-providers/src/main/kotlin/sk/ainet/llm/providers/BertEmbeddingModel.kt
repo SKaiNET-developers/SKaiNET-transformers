@@ -3,7 +3,7 @@ package sk.ainet.llm.providers
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
 import kotlinx.io.files.SystemFileSystem
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.data.source.CachePolicy
 import sk.ainet.data.source.DataSourceException
@@ -69,7 +69,7 @@ public object BertEmbeddingModel {
     @JvmOverloads
     public fun fromSafeTensors(
         modelDir: Path,
-        ctx: ExecutionContext = PooledExecutionContext(DirectCpuExecutionContext()),
+        ctx: ExecutionContext = PooledExecutionContext(CpuExecutionContext()),
         mode: BertExecutionMode = BertExecutionMode.DIRECT,
         modelId: String? = modelDir.fileName?.toString(),
         prefixes: EmbeddingPrefixes = EmbeddingPrefixes.NONE,
@@ -127,7 +127,7 @@ public object BertEmbeddingModel {
     public fun fromHuggingFace(
         repoId: String,
         revision: String = "main",
-        ctx: ExecutionContext = PooledExecutionContext(DirectCpuExecutionContext()),
+        ctx: ExecutionContext = PooledExecutionContext(CpuExecutionContext()),
         mode: BertExecutionMode = BertExecutionMode.DIRECT,
     ): EmbeddingModel {
         val modelDir = downloadSnapshot(repoId, revision)

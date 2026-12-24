@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q4_0BlockTensorData
@@ -94,7 +94,7 @@ class LinearProjectionPackedParityMatrixTest {
 
     @Test
     fun packed_linearProject_matches_fp32_reference_for_all_seven_formats() {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         for (fmt in formats) {
             val outDim = 4
             val blocksPerRow = 2 // multi-block along the input dim

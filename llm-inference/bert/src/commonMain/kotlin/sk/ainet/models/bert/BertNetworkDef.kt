@@ -1,7 +1,7 @@
 package sk.ainet.models.bert
 
 import sk.ainet.apps.llm.HybridTransformerBlock
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.NeuralNetworkDslImpl
 import sk.ainet.lang.nn.dsl.StageImpl
@@ -34,7 +34,7 @@ public inline fun <reified T : DType, V> bertNetwork(
 
     return sequential<T, V> {
         val dslImpl = this as NeuralNetworkDslImpl<T, V>
-        val nnCtx = DefaultNeuralNetworkExecutionContext()
+        val nnCtx = DefinitionContext()
 
         // Complete embeddings block: word + position + token_type, LayerNorm
         dslImpl.modules += BertEmbeddings(config, T::class)

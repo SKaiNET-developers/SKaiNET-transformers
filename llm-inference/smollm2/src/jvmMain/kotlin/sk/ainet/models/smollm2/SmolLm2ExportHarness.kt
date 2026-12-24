@@ -4,21 +4,20 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.compile.hlo.ConstantMaterializationPolicy
 import sk.ainet.compile.hlo.ExternalParameterRef
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.Bf16TensorData
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.io.irpa.readBytes
 import sk.ainet.lang.types.FP32
@@ -80,7 +79,7 @@ public object SmolLm2ExportHarness {
         seq: Int = 24,
         bf16: Boolean = true,
     ): RedecodeResult = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = DecoderGgufWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             acceptedArchitectures = setOf("llama", "mistral"),
@@ -97,7 +96,7 @@ public object SmolLm2ExportHarness {
         }
         stripKvCache(model)
 
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = Shape(1, seq)
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -105,7 +104,7 @@ public object SmolLm2ExportHarness {
             },
             FP32::class,
         )
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
             val ct = currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)

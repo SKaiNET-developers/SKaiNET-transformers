@@ -11,7 +11,6 @@ import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import kotlin.math.sqrt
 import kotlin.reflect.KClass
@@ -148,8 +147,8 @@ public class MoonshineDecoderLayer<T : DType, V>(
         encoderMemory: Tensor<T, V>,
         ctx: ExecutionContext,
     ): Tensor<T, V> {
-        val boundInput = input.bind(ctx)
-        val boundMemory = encoderMemory.bind(ctx)
+        val boundInput = input
+        val boundMemory = encoderMemory
         return withForwardHooks(ctx, this, boundInput) {
             val ops = ctx.ops
             // x + SelfAttn(LN(x))
@@ -313,8 +312,8 @@ public class MoonshineDecoderModel<T : DType, V>(
         encoderMemory: Tensor<T, V>,
         ctx: ExecutionContext,
     ): Tensor<T, V> {
-        val memory = encoderMemory.bind(ctx)
-        var h = inputsEmbeds.bind(ctx)
+        val memory = encoderMemory
+        var h = inputsEmbeds
         for (layer in layers) h = layer.forward(h, memory, ctx)
         return lmHead.forward(outNorm.forward(h, ctx), ctx)
     }
@@ -332,8 +331,8 @@ public class MoonshineDecoderModel<T : DType, V>(
         crossMask: Tensor<T, V>? = null,
     ): MoonshinePrefillOutput<T, V> {
         val ops = ctx.ops
-        val memory = encoderMemory.bind(ctx)
-        var h = inputsEmbeds.bind(ctx)
+        val memory = encoderMemory
+        var h = inputsEmbeds
         val selfK = ArrayList<Tensor<T, V>>(layers.size)
         val selfV = ArrayList<Tensor<T, V>>(layers.size)
         val crossK = ArrayList<Tensor<T, V>>(layers.size)
@@ -369,7 +368,7 @@ public class MoonshineDecoderModel<T : DType, V>(
         crossMask: Tensor<T, V>? = null,
     ): MoonshineWithPastOutput<T, V> {
         val ops = ctx.ops
-        var h = tokenEmbed.bind(ctx)
+        var h = tokenEmbed
         val nsk = ArrayList<Tensor<T, V>>(layers.size)
         val nsv = ArrayList<Tensor<T, V>>(layers.size)
         for ((i, layer) in layers.withIndex()) {

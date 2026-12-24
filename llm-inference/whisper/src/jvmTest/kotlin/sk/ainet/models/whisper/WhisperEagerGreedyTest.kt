@@ -1,6 +1,6 @@
 package sk.ainet.models.whisper
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Shape
@@ -43,7 +43,7 @@ class WhisperEagerGreedyTest {
     }
 
     @Suppress("UNCHECKED_CAST")
-    private fun ids(ctx: DirectCpuExecutionContext, vararg v: Int): Tensor<FP32, Float> =
+    private fun ids(ctx: CpuExecutionContext, vararg v: Int): Tensor<FP32, Float> =
         ctx.fromIntArray<Int32, Float>(Shape(v.size), Int32::class, v) as Tensor<FP32, Float>
 
     @Test
@@ -51,7 +51,7 @@ class WhisperEagerGreedyTest {
         val snap = snapshotDir() ?: run {
             println("SKIP: WHISPER_SAFETENSORS not set"); return
         }
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val encoder = WhisperEncoderModel<FP32, Float>(cfg, FP32::class)
         val decoder = WhisperDecoderModel<FP32, Float>(cfg, FP32::class)
         SafeTensorsWeightSource({ JvmRandomAccessSource.open(File(snap, "model.safetensors").path) }).use { src ->

@@ -1,6 +1,6 @@
 package sk.ainet.models.llama
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
@@ -173,7 +173,7 @@ class NarrowFloatMatmulBenchmark {
             return
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         println()
         println("narrow-float matmul vs fp32 SGEMM   (median of timed samples)")
         println("direct columns take the weight already [in, out]; t() columns transpose [out, in] first")
@@ -241,7 +241,7 @@ class NarrowFloatMatmulBenchmark {
                 FP32::class,
             )
 
-            for (batch in batches) {
+            for (batch in batches) context(ctx) {
                 val x = ctx.fromFloatArray<FP32, Float>(
                     Shape(batch, inF), FP32::class, weights(batch * inF, seed = 99),
                 )

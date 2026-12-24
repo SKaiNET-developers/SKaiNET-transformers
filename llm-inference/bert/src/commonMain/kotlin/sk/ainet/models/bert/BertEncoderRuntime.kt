@@ -9,7 +9,8 @@ import sk.ainet.io.weights.WeightMapper
 import sk.ainet.io.weights.WeightNameResolver
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.ModuleParameters
@@ -146,7 +147,7 @@ public class BertEncoderRuntime<T : DType>(
      * each sequence ([BertPooling.MEAN] over `lengths[b]` rows, [BertPooling.CLS] the first row) →
      * optional dense projection → L2 normalization. Every length must be at least 1.
      */
-    public fun encodePadded(tokenIds: IntArray, seqLen: Int, lengths: IntArray): List<FloatArray> {
+    public fun encodePadded(tokenIds: IntArray, seqLen: Int, lengths: IntArray): List<FloatArray> = context(ctx) {
         require(lengths.all { it >= 1 }) { "BertEncoderRuntime: every sequence of a batch needs at least one real token, got ${lengths.toList()}" }
         val batchSize = lengths.size
         val hidden = config.hiddenSize
@@ -174,7 +175,7 @@ public class BertEncoderRuntime<T : DType>(
         }
         val flat = pooled.data.copyToFloatArray()
         val d = dimensions
-        return List(batchSize) { b ->
+        List(batchSize) { b ->
             val v = flat.copyOfRange(b * d, (b + 1) * d)
             var sumSq = 0f
             for (x in v) sumSq += x * x
@@ -193,7 +194,7 @@ public class BertEncoderRuntime<T : DType>(
      * @param attentionMask 1 for real tokens, 0 for padding; affects MEAN pooling only
      * @return normalized vector of size [dimensions]
      */
-    public fun encode(tokenIds: IntArray, attentionMask: IntArray? = null): FloatArray {
+    public fun encode(tokenIds: IntArray, attentionMask: IntArray? = null): FloatArray = context(ctx) {
         val hiddenStates = forward(tokenIds)
         val seqLen = tokenIds.size
 
@@ -230,7 +231,7 @@ public class BertEncoderRuntime<T : DType>(
 
         val out = FloatArray(pooled.volume)
         for (i in out.indices) out[i] = pooled.data[i]
-        return out
+        out
     }
 
     // ------------------------------------------------------------------
@@ -267,7 +268,7 @@ public class BertEncoderRuntime<T : DType>(
      * the entry point for graph export (StableHLO and friends).
      */
     public fun exportTape(seqLen: Int): DefaultExecutionTape {
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
         tapingCtx.startRecording()
         model.forward(tokenTensor(IntArray(seqLen) { it % config.vocabSize }), tapingCtx)
         val tape = tapingCtx.stopRecording()
@@ -310,7 +311,7 @@ public class BertEncoderRuntime<T : DType>(
         LLMFusedOpHandlers.registerAll()
 
         // 1. Record one eager forward through a tape-recording context.
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
         tapingCtx.startRecording()
         if (batch == null) {
             model.forward(tokenTensor(sampleTokenIds), tapingCtx)
@@ -401,11 +402,11 @@ public class BertEncoderRuntime<T : DType>(
             FloatArray(tokenIds.size) { tokenIds[it].toFloat() },
         )
 
-    private fun l2Normalize(tensor: Tensor<T, Float>): Tensor<T, Float> {
+    private fun l2Normalize(tensor: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val squared = tensor * tensor
         val sumSquared = squared.sum()
         val norm = (sumSquared + 1e-12).sqrt()
-        return tensor / norm
+        tensor / norm
     }
 }
 

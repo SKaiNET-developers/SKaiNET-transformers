@@ -10,7 +10,7 @@ import org.junit.runner.RunWith
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.tensor.ops.KernelProfile
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.io.openRandomAccessSource
@@ -93,7 +93,7 @@ class AndroidSmolLm2E2eTest {
         log("model: $modelPath (${modelFile.length() / (1 shl 20)} MiB)")
 
         runBlocking {
-            val ctx = DirectCpuExecutionContext()
+            val ctx = CpuExecutionContext()
 
             // fromRandomAccessSource, NOT fromSource: the Source overload goes
             // through the legacy GGUFReader, which materializes the whole file

@@ -3,18 +3,17 @@ package sk.ainet.models.functiongemma
 import kotlinx.coroutines.runBlocking
 import sk.ainet.compile.hlo.ConstantMaterializationPolicy
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.Bf16TensorData
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -214,7 +213,7 @@ public object FunctionGemmaExportHarness {
         // graph pass — no OOM). Off by default; numeric quality (per-row int8 from Q5_K) + speed are on-board.
         quantizeInt8: Boolean = false,
     ): RedecodeResult = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -237,7 +236,7 @@ public object FunctionGemmaExportHarness {
         }
         stripKvCache(model)
 
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = Shape(1, seq)
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -245,9 +244,9 @@ public object FunctionGemmaExportHarness {
             },
             FP32::class,
         )
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -331,7 +330,7 @@ public object FunctionGemmaExportHarness {
         partialRotary: Float = 1.0f,
         bf16: Boolean = true,
     ): String = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -369,9 +368,9 @@ public object FunctionGemmaExportHarness {
         val selfKIn = List(nLayers) { voidF32(Shape(1, nKV, pastDim, headDim)) }
         val selfVIn = List(nLayers) { voidF32(Shape(1, nKV, pastDim, headDim)) }
 
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -442,7 +441,7 @@ public object FunctionGemmaExportHarness {
         partialRotary: Float = 1.0f,
         bf16: Boolean = true,
     ): String = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -456,9 +455,9 @@ public object FunctionGemmaExportHarness {
 
         val tokens = voidF32(Shape(seq))   // [seq] token ids -> `{seq}xi32` graph input
 
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -499,7 +498,7 @@ public object FunctionGemmaExportHarness {
         partialRotary: Float = 1.0f,
         bf16: Boolean = true,
     ): RedecodeResult = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -519,9 +518,9 @@ public object FunctionGemmaExportHarness {
 
         val input = voidF32(Shape(1, seq))     // token ids -> `1x{seq}xi32`
         val select = voidF32(Shape(1, seq))    // one-hot position row -> `1x{seq}xf32`
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -564,7 +563,7 @@ public object FunctionGemmaExportHarness {
         partialRotary: Float = 1.0f,
         bf16: Boolean = true,
     ): String = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -578,9 +577,9 @@ public object FunctionGemmaExportHarness {
 
         val tokens = voidF32(Shape(seq))       // [seq] token ids -> `{seq}xi32` graph input
         val select = voidF32(Shape(1, seq))    // one-hot position row -> `1x{seq}xf32`
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -618,7 +617,7 @@ public object FunctionGemmaExportHarness {
         partialRotary: Float = 1.0f,
         bf16: Boolean = true,
     ): String = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,
@@ -648,9 +647,9 @@ public object FunctionGemmaExportHarness {
         val selfKIn = List(nLayers) { voidF32(Shape(1, nKV, pastDim, headDim)) }
         val selfVIn = List(nLayers) { voidF32(Shape(1, nKV, pastDim, headDim)) }
 
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -776,7 +775,7 @@ public object FunctionGemmaExportHarness {
     }
 
     private fun voidF32(shape: Shape): sk.ainet.lang.tensor.Tensor<FP32, Float> =
-        VoidOpsTensor(
+        DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = shape
                 override fun get(vararg indices: Int): Float = 0.0f

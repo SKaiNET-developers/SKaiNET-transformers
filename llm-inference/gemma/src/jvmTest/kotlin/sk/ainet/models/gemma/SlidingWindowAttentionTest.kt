@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertFails
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.transformer.AppendKVCache
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
@@ -21,7 +21,7 @@ import sk.ainet.lang.types.FP32
  */
 class SlidingWindowAttentionTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val dim = 8
     private val nHeads = 2

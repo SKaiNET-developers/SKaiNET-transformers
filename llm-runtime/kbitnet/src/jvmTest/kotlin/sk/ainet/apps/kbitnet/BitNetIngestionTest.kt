@@ -11,7 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.models.bitnet.BitNetTensorNames
 
@@ -23,7 +23,7 @@ import sk.ainet.models.bitnet.BitNetTensorNames
  */
 class BitNetIngestionTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val dim = 16
     private val ffDim = 32

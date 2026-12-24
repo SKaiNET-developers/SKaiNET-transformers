@@ -6,7 +6,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.io.JvmRandomAccessSource
@@ -31,7 +31,7 @@ import sk.ainet.lang.types.FP32
 class OptimizedModeScheduleParityTest {
 
     private fun runtime(modelPath: String, schedule: Schedule, mode: OptimizedLLMMode): OptimizedLLMRuntime<FP32> {
-        val ctx = DirectCpuExecutionContext(schedule = schedule)
+        val ctx = CpuExecutionContext(schedule = schedule)
         val model = runBlocking {
             LlamaNetworkLoader.fromGguf(
                 randomAccessProvider = { JvmRandomAccessSource.open(modelPath) },

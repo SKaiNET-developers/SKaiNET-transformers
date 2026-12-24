@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.transformer.MultiHeadAttentionDiag
 import sk.ainet.lang.nn.transformer.mhaStatSink
@@ -36,7 +36,7 @@ class Gemma4AttnSubstepProbe {
         if (gguf.isNullOrBlank() || System.getenv("GEMMA4_PROBE") != "1") {
             println("[skip] set GEMMA4_E2B_GGUF_PATH and GEMMA4_PROBE=1"); return
         }
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = runBlocking {
             GemmaWeightLoader(
                 randomAccessProvider = { JvmRandomAccessSource.open(gguf) },

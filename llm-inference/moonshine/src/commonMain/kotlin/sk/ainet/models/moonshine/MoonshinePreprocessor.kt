@@ -6,10 +6,9 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.normalization.GroupNormalization
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.tensor.gelu
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.tensor.tanh
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -45,7 +44,7 @@ public class MoonshinePreprocessor<T : DType, V>(
     override val name: String = "moonshine_preprocessor"
     private val dim = cfg.dim
 
-    private fun void(shape: Shape, dtype: KClass<T>): Tensor<T, V> = VoidOpsTensor(
+    private fun void(shape: Shape, dtype: KClass<T>): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = shape
             @Suppress("UNCHECKED_CAST")
@@ -79,17 +78,17 @@ public class MoonshinePreprocessor<T : DType, V>(
     private val eps = cfg.layerNormEps
 
     /** Raw audio `[1, samples]` → encoder features `[1, frames, dim]`. */
-    override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
+    override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> = context(ctx) {
         val ops = ctx.ops
-        val x0 = input.bind(ctx)
+        val x0 = input
         var x = ops.unsqueeze(x0, 1)                 // [1, 1, samples]
         x = conv1.forward(x, ctx).tanh()             // [1, dim, L1]
         x = groupNorm1(x, ctx)                       // [1, dim, L1]
         x = conv2.forward(x, ctx).gelu()             // [1, 2·dim, L2]
         x = conv3.forward(x, ctx).gelu()             // [1, dim, frames]
-        if (boardLayout) return x                    // board feeds [1, dim, frames] to the encoder
+        if (boardLayout) return@context x                    // board feeds [1, dim, frames] to the encoder
         // [1, dim, frames] → [1, frames, dim] via a 2D swap (rank-3 ops.transpose reverses all dims).
-        return ops.unsqueeze(ops.transpose(ops.squeeze(x, 0)), 0)
+        ops.unsqueeze(ops.transpose(ops.squeeze(x, 0)), 0)
     }
 
     // GroupNorm(1 group): normalise over (channels, length) jointly, then per-channel affine. The core

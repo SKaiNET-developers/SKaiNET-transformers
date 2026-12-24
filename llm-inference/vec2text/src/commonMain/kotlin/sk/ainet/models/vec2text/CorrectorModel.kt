@@ -3,7 +3,6 @@ package sk.ainet.models.vec2text
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.normalization.LayerNormalization
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.minus
 import sk.ainet.models.t5.T5Runtime
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -54,10 +53,10 @@ public class CorrectorModel<T : DType>(
         numBeams: Int,
         maxLength: Int = 128,
     ): List<IntArray> {
-        val diff = targetEmbedding - hypothesisEmbedding
-        val pTarget = weights.transform1.project(targetEmbedding)      // [R, d]
-        val pHyp = weights.transform3.project(hypothesisEmbedding)     // [R, d]
-        val pDiff = weights.transform2.project(diff)                   // [R, d]
+        val diff = ctx.ops.subtract(targetEmbedding, hypothesisEmbedding)
+        val pTarget = weights.transform1.project(targetEmbedding, ctx)      // [R, d]
+        val pHyp = weights.transform3.project(hypothesisEmbedding, ctx)     // [R, d]
+        val pDiff = weights.transform2.project(diff, ctx)                   // [R, d]
         val sep = t5.embed(intArrayOf(eosId))                          // [1, d]
         val hypTokens = t5.embed(hypothesisIds)                        // [hypLen, d]
 

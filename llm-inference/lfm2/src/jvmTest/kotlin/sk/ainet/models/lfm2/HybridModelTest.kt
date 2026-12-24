@@ -2,14 +2,14 @@ package sk.ainet.models.lfm2
 
 import sk.ainet.models.lfm2.export.*
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
 import kotlin.test.*
 
 class HybridModelTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val dimensions = ModelDimensions(8, 12, 4, 2, 2, 4, 3, 1e-5f, 1e6, listOf("conv", "full_attention"), contextLimit = 5)
 
     private fun model(): HybridLfm2Model {

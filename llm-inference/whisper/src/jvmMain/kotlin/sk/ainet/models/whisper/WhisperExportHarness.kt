@@ -9,16 +9,15 @@ import sk.ainet.compile.hlo.ConstantMaterializationPolicy
 import sk.ainet.compile.hlo.ExternalParameterRef
 import sk.ainet.compile.hlo.StableHloConverterFactory
 import sk.ainet.compile.hlo.StableHloModule
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.io.irpa.readBytes
 import sk.ainet.lang.types.FP32
@@ -48,7 +47,7 @@ public data class WhisperExportOptions(
 /**
  * The whisper "contract v2" StableHLO export: three graphs plus one merged parameter archive and a manifest.
  *
- * The three graphs are traced through ONE [DefaultGraphExecutionContext], so all three share ONE TraceSession:
+ * The three graphs are traced through ONE [RecordingExecutionContext], so all three share ONE TraceSession:
  * tensor ref ids (`t<N>`) are assigned per tensor OBJECT, so the same baked weight tensor gets the same
  * external-parameter key in the prefill and step modules — the merged `params.irpa` then dedups by key with
  * byte-identity asserted (a key collision with differing bytes would mean the sessions diverged and is a hard error).
@@ -101,7 +100,7 @@ public class WhisperExportHarness(
         val maxP = options.maxPositions
         val scope = options.scope
 
-        val cpuCtx = DirectCpuExecutionContext.create()
+        val cpuCtx = CpuExecutionContext.create()
         val encoder = WhisperEncoderModel<FP32, Float>(cfg, FP32::class)
         val decoder = WhisperDecoderModel<FP32, Float>(cfg, FP32::class)
         SafeTensorsWeightSource({ JvmRandomAccessSource.open(modelSafetensors.path) }).use { src ->
@@ -111,7 +110,7 @@ public class WhisperExportHarness(
         }
 
         // ONE tape context → ONE shared TraceSession → stable weight keys across graphs.
-        val gctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val gctx = RecordingExecutionContext.symbolic()
 
         // ---------- whisper_encoder ----------
         val mel = voidF(1, cfg.nMels, cfg.melFrames)
@@ -393,8 +392,8 @@ public class WhisperExportHarness(
         // ------------------------------------------------------------------ tracing
 
         private fun trace(
-            ctx: DefaultGraphExecutionContext,
-            block: DefaultGraphExecutionContext.() -> Unit,
+            ctx: RecordingExecutionContext,
+            block: RecordingExecutionContext.() -> Unit,
         ): DefaultExecutionTape {
             val tape = ctx.record {
                 val ct = currentTape ?: error("no tape")
@@ -412,10 +411,10 @@ public class WhisperExportHarness(
          * Identity reshape. On an INPUT tensor at the top of a trace it pins the func-arg order (first-unresolved-use
          * order); on an output at the bottom it re-taps the value as a fresh graph sink, pinning the result order.
          */
-        private fun DefaultGraphExecutionContext.touch(t: Tensor<FP32, Float>): Tensor<FP32, Float> =
+        private fun RecordingExecutionContext.touch(t: Tensor<FP32, Float>): Tensor<FP32, Float> =
             ops.reshape(t, t.shape)
 
-        private fun idOf(ctx: DefaultGraphExecutionContext, t: Tensor<*, *>): String =
+        private fun idOf(ctx: RecordingExecutionContext, t: Tensor<*, *>): String =
             ctx.session.refOf(t).id
 
         private fun voidData(dims: IntArray): TensorData<Nothing, Float> = object : TensorData<Nothing, Float> {
@@ -426,11 +425,11 @@ public class WhisperExportHarness(
 
         @Suppress("UNCHECKED_CAST")
         private fun voidF(vararg dims: Int): Tensor<FP32, Float> =
-            VoidOpsTensor(voidData(dims) as TensorData<FP32, Float>, FP32::class)
+            DataTensor(voidData(dims) as TensorData<FP32, Float>, FP32::class)
 
         /** Int32-typed void tensor cast to the decoder's FP32 generic (the eager idiom). */
         @Suppress("UNCHECKED_CAST")
         private fun voidI(vararg dims: Int): Tensor<FP32, Float> =
-            VoidOpsTensor(voidData(dims) as TensorData<Int32, Float>, Int32::class) as Tensor<FP32, Float>
+            DataTensor(voidData(dims) as TensorData<Int32, Float>, Int32::class) as Tensor<FP32, Float>
     }
 }

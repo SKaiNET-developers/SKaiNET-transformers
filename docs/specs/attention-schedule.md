@@ -1,7 +1,7 @@
 # Schedule-driven attention: parallel heads and copy-free K/V (SKaiNET SKEEP-005)
 
 **Repository:** `SKaiNET-developers/SKaiNET-transformers` — modules `transformer-core`, `llm-core`, `llm-inference/llama`, `llm-inference/qwen`
-**Depends on:** SKaiNET engine `Schedule` API — [SKEEP-005](https://skainet-developers.github.io/SKaiNET/skainet/skeep/005-schedules-structured-concurrency.html) (`sk.ainet.context.schedule`, `DirectCpuExecutionContext(schedule = …)`, `CoroutineSchedule`)
+**Depends on:** SKaiNET engine `Schedule` API — [SKEEP-005](https://skainet-developers.github.io/SKaiNET/skainet/skeep/005-schedules-structured-concurrency.html) (`sk.ainet.context.schedule`, `CpuExecutionContext(schedule = …)`, `CoroutineSchedule`)
 **Issues:** transformers #412 (per-head fused attention copies the K/V prefix per layer per token), #413 (attention is single-threaded)
 **Labels:** enhancement, performance
 **Milestone:** 0.54.1 (transformers-only release; engine 0.54.0)

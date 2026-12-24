@@ -276,7 +276,7 @@ public class RoPE<T : DType, V>(
         // tracing wrapper (KspTensorOps), take the traceable op-based path so the
         // rotation is recorded as tensor ops. Full-rotary only (TinyLlama/Llama/
         // Mistral); partial rotary keeps the raw path (no GGUF model needs it traced).
-        if (input.ops is KspTensorOps) {
+        if (ctx.ops is KspTensorOps) {
             // Traceable ops path for BOTH full and partial rotary. The raw-array path
             // below bakes a disconnected constant under void/graph tracing (it reads
             // input.data), so anything traced (incl. Moonshine's partial rotary) must

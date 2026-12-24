@@ -9,9 +9,8 @@ import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.nn.transformer.linearProject
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -163,7 +162,7 @@ public class WhisperDecoderModel<T : DType, V>(
 
     override val name: String = "whisper_decoder"
 
-    private fun void(vararg dims: Int): Tensor<T, V> = VoidOpsTensor(
+    private fun void(vararg dims: Int): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = Shape(*dims)
             @Suppress("UNCHECKED_CAST")
@@ -218,7 +217,7 @@ public class WhisperDecoderModel<T : DType, V>(
         ctx: ExecutionContext,
     ): WhisperPrefillOutput<T, V> {
         val ops = ctx.ops
-        val mem = memory.bind(ctx)
+        val mem = memory
         val tok = embedAdapter.forward(promptIds, ctx)                       // [S, dim]
         val pos = ops.narrow(posEmbed.params[0].value, 0, 0, seq)           // [S, dim]
         var h = ops.reshape(ops.add(tok, pos), Shape(1, seq, cfg.dim))

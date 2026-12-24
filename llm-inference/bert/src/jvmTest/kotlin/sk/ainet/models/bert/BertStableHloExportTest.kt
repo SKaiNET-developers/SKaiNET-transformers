@@ -1,6 +1,6 @@
 package sk.ainet.models.bert
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.compile.hlo.toStableHlo
 import java.io.File
 import kotlin.test.Test
@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  */
 class BertStableHloExportTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     @Test
     fun bertEncoderExportsToStableHlo() {

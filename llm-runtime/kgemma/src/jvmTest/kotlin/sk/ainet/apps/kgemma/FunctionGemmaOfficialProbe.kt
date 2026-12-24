@@ -41,7 +41,7 @@ class FunctionGemmaOfficialProbe {
             52, 7125, 52, 1604, 2084, 236787, 52, 60688, 52, 1807, 47, 106, 107, 105, 2364, 107,
             3689, 236789, 236751, 506, 7606, 528, 9079, 236881, 106, 107, 105, 4368, 107,
         )
-        val ctx = sk.ainet.context.DirectCpuExecutionContext.create()
+        val ctx = sk.ainet.context.CpuExecutionContext.create()
         val weights = kotlinx.coroutines.runBlocking {
             sk.ainet.models.gemma.GemmaWeightLoader(
                 randomAccessProvider = { sk.ainet.io.JvmRandomAccessSource.open(gguf) },

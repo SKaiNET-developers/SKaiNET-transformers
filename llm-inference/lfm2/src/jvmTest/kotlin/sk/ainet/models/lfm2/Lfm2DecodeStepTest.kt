@@ -1,6 +1,6 @@
 package sk.ainet.models.lfm2
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q8_0Quantizer
@@ -23,7 +23,7 @@ import kotlin.math.sqrt
 import kotlin.test.*
 
 class Lfm2DecodeStepTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
 
     private fun tensor(shape: Shape, values: FloatArray = FloatArray(shape.dimensions.reduce(Int::times))): Tensor<FP32, Float> =
         ctx.fromFloatArray(shape, FP32::class, values)

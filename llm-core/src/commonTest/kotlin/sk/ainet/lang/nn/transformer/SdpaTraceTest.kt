@@ -2,11 +2,10 @@ package sk.ainet.lang.nn.transformer
 
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.types.FP32
 import sk.ainet.tape.Execution
 import kotlin.test.Test
@@ -31,7 +30,7 @@ class SdpaTraceTest {
             dtype = FP32::class,
         )
 
-        val input = VoidOpsTensor(
+        val input = DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = Shape(seqLen, dim)
                 override fun get(vararg indices: Int): Float = 0.0f
@@ -40,9 +39,9 @@ class SdpaTraceTest {
             FP32::class,
         )
 
-        val ctx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val ctx = RecordingExecutionContext.symbolic()
         val (tape, _) = ctx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 mha.forward(input, this as ExecutionContext)

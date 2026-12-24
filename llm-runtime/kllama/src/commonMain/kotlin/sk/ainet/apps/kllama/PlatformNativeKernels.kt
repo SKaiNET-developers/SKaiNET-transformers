@@ -8,7 +8,7 @@ package sk.ainet.apps.kllama
  *
  * On JVM and Android the engine's own ops-factory `ServiceLoader` lookup
  * finds the FFM / JNI providers without any call here — this is a no-op
- * there. Kotlin/Native has no `ServiceLoader`, so `DirectCpuExecutionContext`
+ * there. Kotlin/Native has no `ServiceLoader`, so `CpuExecutionContext`
  * registers only the scalar (and, on Apple, Accelerate dense-FP32) provider
  * by default; without this call every K/N target runs packed-quant matmul
  * scalar. JS/Wasm have no native backend. Idempotent — safe to call from

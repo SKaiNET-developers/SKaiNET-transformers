@@ -18,7 +18,7 @@ import sk.ainet.apps.llm.backend.availableNames
 import sk.ainet.apps.llm.backend.bestAvailable
 import sk.ainet.apps.llm.backend.find
 import sk.ainet.backend.api.kernel.KernelPacks
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.FfmRowMajorKernelPack
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -354,7 +354,7 @@ fun main(args: Array<String>) {
         }
 
         val memSegFactory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
 
         Runtime.getRuntime().addShutdownHook(Thread {
             memSegFactory.close()

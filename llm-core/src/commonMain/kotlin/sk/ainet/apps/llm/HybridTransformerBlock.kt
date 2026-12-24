@@ -3,7 +3,8 @@ package sk.ainet.apps.llm
 import sk.ainet.compile.opt.GraphOptimizationPipeline
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.normalization.RMSNormalization
@@ -15,7 +16,7 @@ import sk.ainet.lang.nn.transformer.SwiGLUFFN
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.trace.TraceSession
 import sk.ainet.lang.types.DType
@@ -320,7 +321,7 @@ public class HybridTransformerBlock<T : DType, V>(
         ctx: ExecutionContext,
         pipeline: GraphOptimizationPipeline
     ): SubgraphResult? {
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
         tapingCtx.startRecording()
 
         // Create the input through the taping context so that operator-overloaded
@@ -361,7 +362,7 @@ public class HybridTransformerBlock<T : DType, V>(
         ctx: ExecutionContext,
         pipeline: GraphOptimizationPipeline
     ): SubgraphResult? {
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
         tapingCtx.startRecording()
 
         // Create input through taping context (see traceAttnCompute for rationale)
@@ -468,7 +469,7 @@ public class HybridTransformerBlock<T : DType, V>(
 
     @Suppress("UNCHECKED_CAST")
     private fun createSampleInput(dim: Int, dtype: KClass<T>, ctx: ExecutionContext): Tensor<T, V> {
-        // Use the execution context to create a real tensor (not VoidOpsTensor)
+        // Use the execution context to create a real tensor (not DataTensor)
         // so that operator-overloaded ops in modules (like RMSNorm's input * input)
         // correctly dispatch through the ops backend during tracing.
         return ctx.fromFloatArray(Shape(1, dim), dtype, FloatArray(dim) { 0.1f })

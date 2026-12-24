@@ -1,7 +1,7 @@
 package sk.ainet.models.laya
 
 import kotlinx.serialization.json.jsonObject
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.storage.PackedBlockStorage
 import java.nio.file.Files
 import kotlin.math.abs
@@ -30,9 +30,9 @@ class LayaQuantizedParityTest {
         if (!Files.exists(dir.resolve("model.safetensors"))) { println("[skip] $dir has no model.safetensors"); return }
 
         val t0 = System.nanoTime()
-        val fp32 = LayaModelLoader.load(dir, DirectCpuExecutionContext())
+        val fp32 = LayaModelLoader.load(dir, CpuExecutionContext())
         val t1 = System.nanoTime()
-        val q8 = LayaModelLoader.load(dir, DirectCpuExecutionContext(), weightFormFor = LayaWeightForms.q8_0For)
+        val q8 = LayaModelLoader.load(dir, CpuExecutionContext(), weightFormFor = LayaWeightForms.q8_0For)
         val t2 = System.nanoTime()
         println("[laya-q8] fp32 loaded in ${(t1 - t0) / 1_000_000} ms, q8_0 in ${(t2 - t1) / 1_000_000} ms")
 

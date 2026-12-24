@@ -3,7 +3,7 @@ package sk.ainet.apps.kllama
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.models.llama.LlamaLayerWeights
 import sk.ainet.models.llama.LlamaRuntime
 import sk.ainet.lang.nn.dsl.decoder.GgufDecoderMetadata
@@ -15,7 +15,7 @@ class LlamaRuntimeTest {
 
     @Test
     fun `forward produces logits for tiny model`() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val dim = 4
         val headSize = 4
         val hidden = 8
@@ -76,7 +76,7 @@ class LlamaRuntimeTest {
 
     @Test
     fun `generate yields requested number of tokens`() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val dim = 4
         val hidden = 8
         val seqLen = 6

@@ -1,6 +1,6 @@
 package sk.ainet.models.moonshine
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -23,7 +23,7 @@ class MoonshinePreprocessorTest {
         val refPath = System.getenv("PP_REF") ?: return skip("PP_REF")
 
         val cfg = MoonshineConfig()
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val model = moonshinePreprocessor<FP32, Float>(cfg, FP32::class)
         val baked = bakeMoonshineWeights(model, DecDirBinWeightSource(ckpt), ::preprocessorHfNameFor, FP32::class, ctx as ExecutionContext)
         println("baked $baked preprocessor params")

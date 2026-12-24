@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
@@ -37,7 +37,7 @@ class RealGemmaTurboQuantKvTest {
     fun logitsAndMemoryPerPreset() = runBlocking {
         val path = FunctionGemmaFixture.gguf
         assumeTrue(File(path).exists(), "no checkpoint at $path")
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(path) },
             weightForm = GEMMA_DEQUANTIZE_ALL,

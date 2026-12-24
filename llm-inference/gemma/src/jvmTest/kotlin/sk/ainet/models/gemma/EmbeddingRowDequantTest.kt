@@ -1,6 +1,6 @@
 package sk.ainet.models.gemma
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.data.RowDequantSource
 import sk.ainet.lang.nn.layers.Embedding
 import sk.ainet.lang.tensor.Shape
@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
  * [GemmaPerLayerTokenEmbedTensorData] — a `RowDequantSource` — via `wrapGemmaPleIfPacked`).
  *
  * The spy weight FAILS LOUDLY on any full-table access (`get`), so if [Embedding] ever regressed to the dense
- * path this test would throw rather than silently pass. Lives in the gemma module for the `DirectCpuExecutionContext`
+ * path this test would throw rather than silently pass. Lives in the gemma module for the `CpuExecutionContext`
  * test infra; the behaviour under test is the shared `transformer-core` [Embedding].
  */
 class EmbeddingRowDequantTest {
@@ -39,7 +39,7 @@ class EmbeddingRowDequantTest {
 
     @Test
     fun embeddingGathersRowDequantOnlyForLookedUpRows() {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val rows = 4
         val cols = 8
         val spy = SpyRowEmbed(rows, cols)

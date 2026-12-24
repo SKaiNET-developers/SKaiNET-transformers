@@ -1,6 +1,6 @@
 package sk.ainet.models.laya
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.decisions.AdapterOutcome
 import sk.ainet.decisions.BooleanCriteria
 import sk.ainet.decisions.BooleanProbabilityQuestion
@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
  * plain adapter when the routed head is the base head's twin. No download.
  */
 class LayaExpertSyntheticTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val d = 8
     private val inter = 6
     private val vocab = 160 // FakeTokenizer: id = code point + 10

@@ -1,10 +1,11 @@
 package sk.ainet.apps.llm
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -38,12 +39,12 @@ class MultiHeadAttentionRecordingGqaTest {
 
     @Test
     fun recordedGqaAttentionCarriesNoHeadExpansion() {
-        val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+        val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
         val m = mha(ctx, nHeads = 8, nKVHeads = 2)
         val x = ctx.fromFloatArray<FP32, Float>(Shape(16, dim), FP32::class, FloatArray(16 * dim) { i -> ((i * 7 + 13) % 17 - 8) / 8f })
         val eager = m.forward(x, ctx).data.copyToFloatArray()
 
-        val taping = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val taping = ctx.recording()
         taping.startRecording()
         val recorded = m.forward(x, taping).data.copyToFloatArray()
         val tape = taping.stopRecording() as DefaultExecutionTape

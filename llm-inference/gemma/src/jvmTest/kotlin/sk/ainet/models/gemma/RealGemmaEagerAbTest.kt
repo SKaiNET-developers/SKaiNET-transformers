@@ -2,7 +2,7 @@ package sk.ainet.models.gemma
 
 import org.junit.jupiter.api.Tag
 import kotlinx.coroutines.runBlocking
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.nn.Module
@@ -13,7 +13,7 @@ import kotlin.test.Test
 
 /**
  * Eager-vs-llama.cpp split. Runs the REAL FunctionGemma DSL network EAGERLY
- * (DirectCpuExecutionContext, real ops) on the SAME 4 tokens fed to llama.cpp
+ * (CpuExecutionContext, real ops) on the SAME 4 tokens fed to llama.cpp
  * and the baked vmfb. Writes logits to a raw .bin for comparison:
  *   - eager vs llama.cpp  -> isolates DSL/weights correctness (RoPE, dequant, norms)
  *   - vmfb  vs eager      -> isolates the StableHLO/IREE lowering
@@ -24,7 +24,7 @@ class RealGemmaEagerAbTest {
     @Test
     fun eagerLogits() = runBlocking {
         val path = FunctionGemmaFixture.gguf
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(path) },
             weightForm = GEMMA_DEQUANTIZE_ALL,

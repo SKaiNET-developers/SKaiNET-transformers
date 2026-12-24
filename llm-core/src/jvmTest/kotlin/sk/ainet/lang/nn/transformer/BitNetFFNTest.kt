@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertTrue
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -17,7 +17,7 @@ import sk.ainet.lang.types.FP32
  */
 class BitNetFFNTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val eps = 1e-5f
 
     private fun tensor(rows: Int, cols: Int, seed: Int): Tensor<FP32, Float> =

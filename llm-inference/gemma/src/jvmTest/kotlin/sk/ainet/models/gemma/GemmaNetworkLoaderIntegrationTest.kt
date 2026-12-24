@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.ModelFamily
 import sk.ainet.apps.llm.UnifiedModelLoader
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.lang.tensor.Tensor
@@ -77,7 +77,7 @@ class GemmaNetworkLoaderIntegrationTest {
         // Use the random-access streaming path because the sequential Source reader
         // tries to slurp the whole file into a ByteArray and overflows Int.MAX_VALUE
         // on a 3 GB GGUF.
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loader = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(modelPath) },
             loadTensorData = false
@@ -135,7 +135,7 @@ class GemmaNetworkLoaderIntegrationTest {
     fun `diagnostic - per-layer head_dim vs actual tensor shapes`() = runBlocking {
         skipIfModelNotPresent()
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loader = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(modelPath) },
             loadTensorData = false

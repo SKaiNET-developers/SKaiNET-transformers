@@ -1,6 +1,6 @@
 package sk.ainet.models.bert
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -20,7 +20,7 @@ import kotlin.test.assertFailsWith
  */
 class BertEmbeddingsTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private val h = 4
     private val vocab = 10

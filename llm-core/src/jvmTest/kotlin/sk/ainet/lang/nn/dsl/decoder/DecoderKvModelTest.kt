@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.weights.AmbiguousShapeMatch
 import sk.ainet.io.weights.MappingConfig
 import sk.ainet.io.weights.WeightMapper
@@ -43,7 +43,7 @@ class DecoderKvModelTest {
     private val seqLen = 32
     private val nLayers = 2
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     private fun randn(shape: Shape, seed: Int): Tensor<FP32, Float> {
         val rng = kotlin.random.Random(seed)

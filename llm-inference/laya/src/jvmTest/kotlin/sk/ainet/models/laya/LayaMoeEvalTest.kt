@@ -7,7 +7,7 @@ import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import kotlinx.coroutines.runBlocking
 import java.nio.file.Files
@@ -40,7 +40,7 @@ class LayaMoeEvalTest {
             ?: run { println("[skip] ${LayaFixtures.MOE_EXPERTS_ENV} not set"); return }
         val perDomain = System.getenv("LAYA_MOE_EVAL_CASES")?.let { if (it == "all") Int.MAX_VALUE else it.toIntOrNull() } ?: 2
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val t0 = System.nanoTime()
         val base = LayaModelLoader.load(baseDir, ctx)
         val experts = listOf("safety", "customer_ops").map { name ->

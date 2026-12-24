@@ -8,13 +8,14 @@ import sk.ainet.io.weights.WeightMapper
 import sk.ainet.io.weights.WeightNameResolver
 import sk.ainet.io.weights.WeightTensor
 import sk.ainet.lang.graph.ComputeGraph
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.DType
 
@@ -238,7 +239,7 @@ public class OptimizedLLMRuntime<T : DType>(
         }
         val shape = Shape(intArrayOf(tokenIds.size))
         val data = DenseFloatArrayTensorData<T>(shape, FloatArray(tokenIds.size) { tokenIds[it].toFloat() })
-        val input: Tensor<T, Float> = VoidOpsTensor(data = data, dtype = dtype)
+        val input: Tensor<T, Float> = DataTensor(data = data, dtype = dtype)
         val fctx = stepCtx()
         val full = model.forward(input, fctx)
         position += tokenIds.size
@@ -322,7 +323,7 @@ public class OptimizedLLMRuntime<T : DType>(
     /**
      * Compile the model for optimized execution.
      *
-     * Creates a tracing [DefaultGraphExecutionContext], runs a forward pass through the
+     * Creates a tracing [RecordingExecutionContext], runs a forward pass through the
      * module tree to capture the computation graph, applies the LLM optimization pipeline,
      * and prepares a [ComputeGraphExecutor] for subsequent forward passes.
      *
@@ -376,7 +377,7 @@ public class OptimizedLLMRuntime<T : DType>(
 
         // 1. Create a tape-recording context that traces operations with
         //    full tensor reference tracking (needed to wire edges correctly)
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
 
         // 2. Record the forward pass
         tapingCtx.startRecording()
@@ -450,7 +451,7 @@ public class OptimizedLLMRuntime<T : DType>(
     public fun compileUnoptimized(dummyTokenId: Int = bos): List<String> {
         val diagnostics = mutableListOf<String>()
 
-        val tapingCtx = DefaultGraphExecutionContext.tape(baseOps = ctx.ops)
+        val tapingCtx = ctx.recording()
         tapingCtx.startRecording()
         val input = createTokenTensor(dummyTokenId)
         model.forward(input, tapingCtx)
@@ -577,7 +578,7 @@ public class OptimizedLLMRuntime<T : DType>(
     private fun createTokenTensor(tokenId: Int): Tensor<T, Float> {
         val shape = Shape(intArrayOf(1))
         val data = DenseFloatArrayTensorData<T>(shape, floatArrayOf(tokenId.toFloat()))
-        return VoidOpsTensor(data = data, dtype = dtype)
+        return DataTensor(data = data, dtype = dtype)
     }
 
     private fun resetModuleState(module: Module<*, *>) {

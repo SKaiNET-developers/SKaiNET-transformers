@@ -1,6 +1,6 @@
 package sk.ainet.models.bert
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.types.FP32
 import kotlin.math.abs
 import kotlin.test.Test
@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
  * constant: one compiled graph serves batches of the same shape with different lengths.
  */
 class BertEncoderRuntimeBatchTest {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val h = 8
 
     private fun runtime(

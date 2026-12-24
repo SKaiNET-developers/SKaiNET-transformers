@@ -39,7 +39,7 @@ import kotlin.reflect.KClass
  * is a later optimization.
  */
 public class T5Runtime<T : DType>(
-    private val ctx: ExecutionContext,
+    internal val ctx: ExecutionContext,
     private val weights: T5Weights<T>,
     private val dtype: KClass<T>,
 ) {
@@ -80,7 +80,7 @@ public class T5Runtime<T : DType>(
      * Run the encoder over pre-computed [inputsEmbeds] `[seqLen, dModel]` (token embeddings,
      * or vec2text pseudo-tokens) and return the encoder memory `[seqLen, dModel]`.
      */
-    public fun encode(inputsEmbeds: Tensor<T, Float>): Tensor<T, Float> {
+    public fun encode(inputsEmbeds: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val seqLen = inputsEmbeds.shape[0]
         val bias = biasTensor(encoderBias.compute(seqLen, seqLen, causal = false), seqLen, seqLen)
         var h = inputsEmbeds
@@ -90,7 +90,7 @@ public class T5Runtime<T : DType>(
             val f = feedForward(rmsNorm(h, layer.ffNorm), layer.ff)
             h = h + f
         }
-        return rmsNorm(h, weights.encoderFinalNorm)
+        rmsNorm(h, weights.encoderFinalNorm)
     }
 
     /** Encode token ids directly (embed → encoder). */
@@ -170,20 +170,20 @@ public class T5Runtime<T : DType>(
     // ---- building blocks --------------------------------------------------
 
     /** T5LayerNorm (RMSNorm): `x / sqrt(mean(x²) + eps) * weight`, no mean subtraction, no bias. */
-    private fun rmsNorm(x: Tensor<T, Float>, weight: Tensor<T, Float>): Tensor<T, Float> {
+    private fun rmsNorm(x: Tensor<T, Float>, weight: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val squared = x * x
         val meanSq = squared.mean(dim = x.rank - 1)
         val rmsRaw = (meanSq + eps).sqrt()
         val rms = if (rmsRaw.rank < x.rank) rmsRaw.unsqueeze(rmsRaw.rank) else rmsRaw
         val normalized = x / rms
         val gain = weight.reshape(Shape(1, weight.shape[0]))
-        return normalized * gain
+        normalized * gain
     }
 
     /** Un-gated ReLU FFN: `wo(relu(wi(x)))` (weights stored `[out, in]`, applied via `x @ Wᵀ`). */
-    private fun feedForward(x: Tensor<T, Float>, ff: T5FeedForwardWeights<T>): Tensor<T, Float> {
+    private fun feedForward(x: Tensor<T, Float>, ff: T5FeedForwardWeights<T>): Tensor<T, Float> = context(ctx) {
         val hidden = x.matmul(ff.wi.t()).relu()
-        return hidden.matmul(ff.wo.t())
+        hidden.matmul(ff.wo.t())
     }
 
     /**
@@ -196,7 +196,7 @@ public class T5Runtime<T : DType>(
         memory: Tensor<T, Float>?,
         w: T5AttentionWeights<T>,
         bias: Tensor<T, Float>?,
-    ): Tensor<T, Float> {
+    ): Tensor<T, Float> = context(ctx) {
         val kvSource = memory ?: x
         val q = x.matmul(w.q.t())          // [Lq, innerDim]
         val k = kvSource.matmul(w.k.t())   // [Lk, innerDim]
@@ -219,7 +219,7 @@ public class T5Runtime<T : DType>(
             heads.add(attn.matmul(vh))                                // [Lq, dKv]
         }
         val merged = ctx.ops.concat(heads, dim = 1)                  // [Lq, innerDim]
-        return merged.matmul(w.o.t())                                // [Lq, dModel]
+        merged.matmul(w.o.t())                                // [Lq, dModel]
     }
 
     /** Build a `[numHeads, Lq, Lk]` bias tensor from the flat FloatArray produced by [T5RelativeBias]. */
@@ -232,7 +232,7 @@ public class T5Runtime<T : DType>(
      * FloatArray (after the `d_model^-0.5` tied-embedding scaling). Shared by greedy and
      * beam decoding.
      */
-    private fun decoderLastLogits(encoderMemory: Tensor<T, Float>, decoderIds: IntArray): FloatArray {
+    private fun decoderLastLogits(encoderMemory: Tensor<T, Float>, decoderIds: IntArray): FloatArray = context(ctx) {
         val decLayers = weights.decoderLayers!!
         val bias = decoderBias!!
         val curLen = decoderIds.size
@@ -249,7 +249,7 @@ public class T5Runtime<T : DType>(
         val normed = rmsNorm(h, weights.decoderFinalNorm!!)
         val lastRow = normed.narrow(dim = 0, start = curLen - 1, length = 1) // [1, dModel]
         val scale = 1.0f / kotlin.math.sqrt(cfg.dModel.toFloat())
-        return (lastRow * scale).matmul(weights.shared.t()).data.copyToFloatArray() // [vocab]
+        (lastRow * scale).matmul(weights.shared.t()).data.copyToFloatArray() // [vocab]
     }
 
     /** Numerically-stable log-softmax of a logits FloatArray → per-index log-probability. */

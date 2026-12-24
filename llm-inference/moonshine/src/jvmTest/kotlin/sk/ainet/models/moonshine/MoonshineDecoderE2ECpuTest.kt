@@ -1,7 +1,7 @@
 package sk.ainet.models.moonshine
 
 import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 /**
  * Phase C — fully in-stack CPU proof of the DSL DECODER (no HF, no vendor decoder binary).
  *
- * Greedy re-decode: our [moonshineDecoder] (real weights, eager on [DirectCpuExecutionContext])
+ * Greedy re-decode: our [moonshineDecoder] (real weights, eager on [CpuExecutionContext])
  * attends to the REFERENCE encoder memory for `test.wav` and must transcribe "One, two, three.".
  * "Re-decode" = no KV cache; each step feeds the full token prefix `[1, t, dim]` and takes the
  * last-position argmax (the simplest graph shape — KV-cache export is Phase D). The token
@@ -37,7 +37,7 @@ class MoonshineDecoderE2ECpuTest {
         val tokJson = System.getenv("MOON_TOKENIZER") ?: return skip("MOON_TOKENIZER")
 
         val cfg = MoonshineConfig()
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val decoder = moonshineDecoder<FP32, Float>(cfg, FP32::class)
         val baked = bakeDecoderWeights(decoder, DecDirBinWeightSource(ckpt), FP32::class, ctx as ExecutionContext)
         println("baked $baked decoder params")
@@ -60,7 +60,7 @@ class MoonshineDecoderE2ECpuTest {
         val tokJson = System.getenv("MOON_TOKENIZER") ?: return skip("MOON_TOKENIZER")
 
         val cfg = MoonshineConfig()
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
 
         // OUR encoder, real HF weights, eager on the reference conv-frontend features.
         val encoder = moonshineEncoder<FP32, Float>(cfg, FP32::class)
@@ -91,7 +91,7 @@ class MoonshineDecoderE2ECpuTest {
         val tokJson = System.getenv("MOON_TOKENIZER") ?: return skip("MOON_TOKENIZER")
 
         val cfg = MoonshineConfig()
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val model = moonshineDecoder<FP32, Float>(cfg, FP32::class)
         bakeDecoderWeights(model, DecDirBinWeightSource(ckpt), FP32::class, ctx as ExecutionContext)
 

@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
@@ -49,7 +49,7 @@ class GemmaDslQ4KTest {
     fun unpinKernels() = sk.ainet.backend.api.kernel.KernelDispatch.clearForTesting()
 
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // dim and ffnDim chosen so each Q4_K weight has multiple input blocks per
     // row — `inDim = 512 → blocksPerRow = 2`. With one block per row the

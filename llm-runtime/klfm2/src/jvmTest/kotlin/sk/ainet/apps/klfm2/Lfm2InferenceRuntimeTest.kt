@@ -4,7 +4,7 @@ import sk.ainet.models.lfm2.HybridLfm2Model
 import sk.ainet.models.lfm2.HybridModelState
 import sk.ainet.models.lfm2.ModelDimensions
 import sk.ainet.apps.llm.InferenceRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 class Lfm2InferenceRuntimeTest {
     private fun model(): HybridLfm2Model {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val dimensions = ModelDimensions(
             8, 12, 4, 2, 2, 4, 3, 1e-5f, 1e6,
             listOf("conv", "full_attention"), contextLimit = 5,

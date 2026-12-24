@@ -75,7 +75,7 @@ public class RMSNormalization<T : DType, V>(
         // Without unitOffset, the trained weight is near 1 (LLaMA convention),
         // and the placeholder is 1.
         val placeholder: Float = if (unitOffset) 0.0f else 1.0f
-        return VoidOpsTensor(
+        return DataTensor(
             object : sk.ainet.lang.tensor.data.TensorData<T, V> {
                 override val shape = Shape(*normalizedShape)
                 override fun get(vararg indices: Int): V = placeholder as V

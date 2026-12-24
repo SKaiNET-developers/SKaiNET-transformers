@@ -109,7 +109,7 @@ public class Gemma3nRuntime<T : DType>(
     override fun embedToken(tokenId: Int): Tensor<T, Float> =
         embedding.forward(intArrayOf(tokenId), ctx)
 
-    override fun runLayer(layerIdx: Int, x: Tensor<T, Float>): Tensor<T, Float> {
+    override fun runLayer(layerIdx: Int, x: Tensor<T, Float>): Tensor<T, Float> = context(ctx) {
         val layer = weights.layers[layerIdx]
 
         // Pre-attention normalization
@@ -144,7 +144,7 @@ public class Gemma3nRuntime<T : DType>(
 
         val ffnOut = ffnActivation.matmul(layer.downProj.t())
 
-        return afterAttn + ffnOut
+        afterAttn + ffnOut
     }
 
     /**
@@ -183,7 +183,7 @@ public class Gemma3nRuntime<T : DType>(
         finalNormLayer.forward(x, ctx)
 
     override fun outputProject(x: Tensor<T, Float>): Tensor<T, Float> =
-        x.matmul(weights.lmHead.t())
+        context(ctx) { x.matmul(weights.lmHead.t()) }
 
     override fun resetState() {
         attentionBackend.reset()

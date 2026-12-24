@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.transformer
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.schedule.Schedule
 import sk.ainet.lang.nn.transformer.schedule.AttentionSchedulePolicy
 import sk.ainet.lang.tensor.Shape
@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * over it stays close to attention over an uncompressed cache.
  */
 class TurboQuantKVCacheTest {
-    private val ctx = DirectCpuExecutionContext(schedule = Schedule.Sequential)
+    private val ctx = CpuExecutionContext(schedule = Schedule.Sequential)
     private val nKV = 2
     private val headDim = 64
 

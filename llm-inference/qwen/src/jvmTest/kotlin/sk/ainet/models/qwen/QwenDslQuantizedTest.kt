@@ -6,7 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
@@ -34,7 +34,7 @@ import sk.ainet.lang.nn.dsl.decoder.DecoderTensorNames
  */
 class QwenDslQuantizedTest {
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // Q8_0 kernels assume `inputDim % 32 == 0`. dim=32, ffnDim=64 satisfy
     // this for all projections (Q/K/V output and FFN gate/up/down).

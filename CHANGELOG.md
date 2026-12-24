@@ -11,6 +11,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.70.0] — 2026-12-24
+
+Against engine **0.70.0**. Headline: **the library moves to engine 0.70.0, and a caller has to rename the
+execution contexts it creates.** The engine names its execution contexts by role and removes the operations from the
+tensor: the execution context in scope decides what runs. The engine's changelog and its page "Migrate to the new execution context names" give the
+full table and a script.
+
+### Changed
+
+- **Built against engine 0.70.0** (was 0.69.0). There are no deprecated aliases in the engine, so code that
+  uses an old context name does not compile. What a caller of this library meets most often:
+  `DirectCpuExecutionContext` is `CpuExecutionContext`, `DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())`
+  is `RecordingExecutionContext.symbolic()`, and `DefaultNeuralNetworkExecutionContext` is `DefinitionContext`.
+- **Breaking: signatures that name a context type use the new name.** `loadLfm2Model(...)` and the LFM2 model
+  take a `CpuExecutionContext`.
+- **Breaking: `EmbeddingTransform.project` takes the execution context** (`llm-inference/vec2text`):
+  `project(embedding, ctx)`. A tensor no longer carries operations, so the projection needs the context that
+  computes it.
+- **The placeholder weights of a model definition are `DataTensor`** (was `VoidOpsTensor`, which the engine
+  removed): `VoidDense`, `RMSNormalization`, `MultiHeadAttention`, the FFN layers and the `embedding` of the
+  transformer DSL. They hold a shape and no values until a weight loader replaces them, as before.
+- **`RoPE` chooses its traceable path by the context** (`ctx.ops is KspTensorOps`), not by the operations of
+  its input. A model traced on a recording context takes the same path as before.
+- **Breaking for exported modules: an RMS-norm weight is an argument of shape `[N]`, and its reshape is in the
+  graph.** `RMSNormalization` reshapes its gain to `[1, N]` in the decomposed path. Before, that reshape ran on
+  the operations of the weight and was not traced, so a traced model took the gain as a `[1, N]` argument. It
+  now runs on the recording context: the argument has the shape of the stored weight, `[N]`, and one
+  `reshape` per norm is in the graph. Measured on the Gemma export (`RealGemmaMlirDumpTest`): 1960 nodes
+  become 2069, and every norm argument changes from `[1, 640]` / `[1, 256]` to `[640]` / `[256]`. A module
+  exported with this version needs parameters exported with this version; a host that passes the norm weights
+  as arguments has to pass them as `[N]`. Moonshine, Whisper, BERT and the attention trace are unchanged.
+- **Layers no longer bind their input to the context.** `MultiHeadAttention`, the Moonshine and Whisper
+  encoders and decoders and `DecodeStepExport` called `input.bind(ctx)` so that operators ran on the recording
+  context; every operation now runs on the context that `forward` is given.
+
 ## [0.69.0] — 2026-12-23
 
 Against engine **0.69.0**. Headline: **the library moves to engine 0.69.0 and Kotlin 2.5.0.** There is no 0.68.0 of

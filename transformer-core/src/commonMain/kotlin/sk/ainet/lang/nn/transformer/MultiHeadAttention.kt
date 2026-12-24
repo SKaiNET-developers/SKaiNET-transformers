@@ -13,8 +13,7 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
-import sk.ainet.lang.tensor.operators.bind
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.types.DType
 import kotlin.math.sqrt
 import kotlin.reflect.KClass
@@ -168,7 +167,7 @@ public class MultiHeadAttention<T : DType, V>(
     // Weight parameters — placeholder tensors, replaced by WeightMapper
     @Suppress("UNCHECKED_CAST")
     private fun voidWeight(paramName: String, rows: Int, cols: Int): ModuleParameter<T, V> {
-        val tensor = VoidOpsTensor(
+        val tensor = DataTensor(
             object : sk.ainet.lang.tensor.data.TensorData<T, V> {
                 override val shape = Shape(rows, cols)
                 override fun get(vararg indices: Int): V = 0.0f as V
@@ -181,7 +180,7 @@ public class MultiHeadAttention<T : DType, V>(
 
     @Suppress("UNCHECKED_CAST")
     private fun voidBias(paramName: String, size: Int): ModuleParameter<T, V> {
-        val tensor = VoidOpsTensor(
+        val tensor = DataTensor(
             object : sk.ainet.lang.tensor.data.TensorData<T, V> {
                 override val shape = Shape(size)
                 override fun get(vararg indices: Int): V = 0.0f as V
@@ -277,14 +276,14 @@ public class MultiHeadAttention<T : DType, V>(
         ctx: ExecutionContext,
         crossMask: Tensor<T, V>? = null,
     ): AttentionKV<T, V> {
-        val boundInput = input.bind(ctx)
+        val boundInput = input
         return if (encoderMemory == null) {
             attentionImpl(qInput = boundInput, kvInput = boundInput, isCrossAttention = false, ctx = ctx, wantKV = true)
         } else {
             require(kvCache == null && slidingWindow == null) {
                 "MultiHeadAttention.forwardWithKV: cross-attention supports neither kvCache nor slidingWindow."
             }
-            val boundMemory = encoderMemory.bind(ctx)
+            val boundMemory = encoderMemory
             attentionImpl(qInput = boundInput, kvInput = boundMemory, isCrossAttention = true, ctx = ctx, crossMask = crossMask)
         }
     }
@@ -313,8 +312,8 @@ public class MultiHeadAttention<T : DType, V>(
         require(slidingWindow == null) {
             "MultiHeadAttention: cross-attention is incompatible with slidingWindow."
         }
-        val boundInput = input.bind(ctx)
-        val boundMemory = encoderMemory.bind(ctx)
+        val boundInput = input
+        val boundMemory = encoderMemory
         return sk.ainet.lang.nn.hooks.withForwardHooks(ctx, this, boundInput) {
             attentionImpl(qInput = boundInput, kvInput = boundMemory, isCrossAttention = true, ctx = ctx).output
         }

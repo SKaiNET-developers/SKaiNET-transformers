@@ -14,7 +14,7 @@ import sk.ainet.apps.kllama.chat.GemmaChatTemplate
 import sk.ainet.apps.kllama.chat.ModelMetadata
 import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.generateUntilStop
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
 import sk.ainet.lang.types.FP32
@@ -191,7 +191,7 @@ fun main(args: Array<String>) {
         val format = detectFormat(modelPath)
 
         val memSegFactory = MemorySegmentTensorDataFactory()
-        val ctx = DirectCpuExecutionContext(tensorDataFactory = memSegFactory)
+        val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
 
         Runtime.getRuntime().addShutdownHook(Thread {
             memSegFactory.close()

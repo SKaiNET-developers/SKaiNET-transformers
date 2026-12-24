@@ -3,7 +3,7 @@ package sk.ainet.models.bert
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Tag
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.safetensors.SafeTensorsParametersLoader
 import sk.ainet.lang.tensor.Tensor
@@ -61,7 +61,7 @@ class BertNumericalAccuracyTest {
         }
     }
 
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     // =========================================================================
     // JSON parsing helpers (minimal, avoids external dependency)

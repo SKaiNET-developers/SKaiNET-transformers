@@ -2,7 +2,7 @@ package sk.ainet.models.lfm2
 
 import sk.ainet.models.lfm2.export.*
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 import kotlin.test.*
 
 class AttentionTensorOpTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private fun tensor(shape: Shape, values: FloatArray) = ctx.fromFloatArray<FP32, Float>(shape, FP32::class, values)
     private fun identity(size: Int) = FloatArray(size * size) { i -> if (i / size == i % size) 1f else 0f }
     private val norm = floatArrayOf(1.2f, 0.8f, 1.1f, 0.9f, 1.2f, 0.8f, 1.1f, 0.9f)

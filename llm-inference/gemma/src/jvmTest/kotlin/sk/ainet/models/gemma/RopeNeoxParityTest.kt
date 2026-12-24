@@ -1,6 +1,6 @@
 package sk.ainet.models.gemma
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.nn.transformer.RoPE
 import sk.ainet.lang.nn.transformer.RoPEMode
@@ -24,7 +24,7 @@ class RopeNeoxParityTest {
         val headDim = 8
         val seq = 3
         val base = 10000.0f
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val rope = RoPE<FP32, Float>(headDim = headDim, maxSeqLen = 8, base = base, mode = RoPEMode.SPLIT_HALF)
 
         // input: 1 head, seq positions, headDim — distinct values per slot

@@ -1,6 +1,6 @@
 package sk.ainet.models.lfm2
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -13,7 +13,7 @@ class ShortConv(
     convolution: List<List<Float>>,
     outProjection: List<List<Float>>,
 ) {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private val inWeight: Tensor<FP32, Float>
     private val convWeight: Tensor<FP32, Float>
     private val outWeight: Tensor<FP32, Float>

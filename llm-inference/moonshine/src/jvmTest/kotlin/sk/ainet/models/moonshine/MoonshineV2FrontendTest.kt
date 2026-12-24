@@ -1,6 +1,6 @@
 package sk.ainet.models.moonshine
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
@@ -25,7 +25,7 @@ class MoonshineV2FrontendTest {
     fun v2FrontendMatchesOnnx() {
         val dir = System.getenv("FE_DIR") ?: run { println("SKIP v2FrontendMatchesOnnx: set FE_DIR"); return }
 
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val model = moonshineV2Frontend<FP32, Float>(FP32::class)
         val baked = bakeMoonshineWeights(model, DecDirBinWeightSource(dir), ::srcName, FP32::class, ctx as ExecutionContext)
         println("baked $baked v2 frontend params")

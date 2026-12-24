@@ -4,13 +4,11 @@ import sk.ainet.compile.hlo.toStableHlo
 import sk.ainet.compile.opt.passes.BlockQuantMatmulFusionPass
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.bind
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.lang.trace.PackedConstantHandling
 import sk.ainet.lang.types.DType
 import sk.ainet.tape.Execution
@@ -124,20 +122,19 @@ public object DecodeStepExport {
         step: (Map<String, Tensor<T, V>>, ExecutionContext) -> Map<String, Tensor<T, V>>,
     ): ExportedDecodeStep {
         require(inputs.map { it.first }.distinct().size == inputs.size) { "DecodeStepExport: input port names must be unique" }
-        // Inputs are bound to the tape context: a bare VoidOpsTensor runs operator overloads
-        // (`x * x` in RMSNorm) on its own untraced ops, and the result is captured as a constant.
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        // The inputs are plain data. Every operation on them runs on the tape context that `step` is given.
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val roles = LinkedHashMap<String, String>()
         val bound = LinkedHashMap<String, Tensor<T, V>>()
         for ((role, shape) in inputs) {
-            val t = graphInput<T, V>(shape, dtype).bind(tapeCtx)
+            val t = graphInput<T, V>(shape, dtype)
             roles[tapeCtx.session.refOf(t as Tensor<*, *>).id] = role
             bound[role] = t
         }
 
         var out: Map<String, Tensor<T, V>>? = null
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("DecodeStepExport: no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("DecodeStepExport: no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 out = step(bound, this as ExecutionContext)
@@ -168,7 +165,7 @@ public object DecodeStepExport {
         )
     }
 
-    private fun <T : DType, V> graphInput(shape: Shape, dtype: KClass<T>): Tensor<T, V> = VoidOpsTensor(
+    private fun <T : DType, V> graphInput(shape: Shape, dtype: KClass<T>): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = shape
             // Unreadable, like the shape-only results of VoidTensorOps: an eager shortcut that

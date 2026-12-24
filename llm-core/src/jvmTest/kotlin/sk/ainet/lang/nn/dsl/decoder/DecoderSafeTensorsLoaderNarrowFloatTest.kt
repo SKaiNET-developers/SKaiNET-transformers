@@ -1,6 +1,6 @@
 package sk.ainet.lang.nn.dsl.decoder
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.RandomAccessSource
 import sk.ainet.lang.tensor.Tensor
@@ -105,7 +105,7 @@ class DecoderSafeTensorsLoaderNarrowFloatTest {
     }
 
     private fun load(file: File, policy: DTypePolicy): Map<String, Tensor<FP32, Float>> {
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val loader = DecoderSafeTensorsLoader(
             ctx = ctx,
             dtype = FP32::class,

@@ -1,7 +1,7 @@
 package sk.ainet.lang.nn.dsl.decoder
 
 import sk.ainet.apps.llm.HybridTransformerBlock
-import sk.ainet.lang.nn.DefaultNeuralNetworkExecutionContext
+import sk.ainet.lang.nn.DefinitionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.NeuralNetworkDslImpl
 import sk.ainet.lang.nn.dsl.StageImpl
@@ -98,7 +98,7 @@ public inline fun <reified T : DType, V> decoderTransformerNetwork(
         val dslImpl = this as NeuralNetworkDslImpl<T, V>
         dslImpl.embedding(vocabSize, dim, id = "token_embd")
 
-        val nnCtx = DefaultNeuralNetworkExecutionContext()
+        val nnCtx = DefinitionContext()
         for (layer in 0 until nLayers) {
             val stage = StageImpl<T, V>(nnCtx, "blk.$layer", T::class)
             stage.rmsNorm(dim, eps, id = "attn_norm")

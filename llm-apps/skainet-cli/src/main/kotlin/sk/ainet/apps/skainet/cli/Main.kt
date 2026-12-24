@@ -19,7 +19,7 @@ import sk.ainet.apps.llm.backend.bestAvailable
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.apps.kllama.chat.ModelMetadata
 import sk.ainet.backend.api.kernel.KernelDispatch
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.io.gguf.I2sGgufLayout
 import sk.ainet.io.gguf.StreamingGGUFReader
@@ -270,7 +270,7 @@ fun main(args: Array<String>) {
         // MemorySegment Arena — the engine loader owns residency (mapped pages
         // or heap arrays) per the requested WeightForm, and activations live on
         // the default heap factory.
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
 
         // Load model based on detected family. All families route through
         // the DSL pipeline (per-family network() builder +

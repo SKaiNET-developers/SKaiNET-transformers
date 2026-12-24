@@ -1,13 +1,13 @@
 package sk.ainet.models.lfm2
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import sk.ainet.models.lfm2.export.*
 import kotlin.test.*
 
 class ShortConvExportTest {
-    private val ctx = DirectCpuExecutionContext.create()
+    private val ctx = CpuExecutionContext.create()
     private fun operation(): ShortConvTensorOp {
         val f = readFixture(javaClass.getResource("/short-conv.json")!!.readText())
         val d = f.config.hiddenSize; val k = f.config.kernelSize

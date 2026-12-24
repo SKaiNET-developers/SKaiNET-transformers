@@ -4,11 +4,11 @@ import kotlinx.coroutines.runBlocking
 import sk.ainet.compile.hlo.ConstantMaterializationPolicy
 import sk.ainet.compile.hlo.ExternalParameterRef
 import sk.ainet.compile.hlo.StableHloConverterFactory
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.graph.DefaultExecutionTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.nn.dsl.decoder.DECODER_DEQUANTIZE_ALL
 import sk.ainet.lang.nn.dsl.decoder.DecoderKvModel
 import sk.ainet.lang.nn.dsl.decoder.ChunkContext
@@ -16,10 +16,9 @@ import sk.ainet.lang.nn.dsl.decoder.RopeCosSin
 import sk.ainet.lang.tensor.Dim
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.Bf16TensorData
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.ops.VoidTensorOps
 import sk.ainet.compile.hlo.ConstantSource
 import sk.ainet.lang.types.FP32
 import sk.ainet.lang.types.Int32
@@ -123,7 +122,7 @@ public object QwenExportHarness {
      *  [QwenNetworkLoader.applyWeightsToNetwork] uses, so the graph this harness traces and the
      *  arch facts in the manifest always agree. */
     private fun load(gguf: String): Pair<DecoderKvModel<FP32, Float>, QwenKvArch> = runBlocking {
-        val ctx = DirectCpuExecutionContext.create()
+        val ctx = CpuExecutionContext.create()
         val weights = QwenWeightLoader.loadToMapStreaming<FP32, Float>(
             ctx, { JvmRandomAccessSource.open(gguf) }, weightForm = DECODER_DEQUANTIZE_ALL,
         )
@@ -197,9 +196,9 @@ public object QwenExportHarness {
     private fun exportPrefillAtTraced(kv: DecoderKvModel<FP32, Float>, arch: QwenKvArch, outDir: String, seq: Int, bf16: Boolean, hostGather: Boolean): File {
         val tokens = voidF32(Shape(seq))
         val select = voidF32(Shape(1, seq))
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -246,9 +245,9 @@ public object QwenExportHarness {
         val selfKIn = List(nLayers) { voidF32(Shape(1, nKv, Dim.DYNAMIC, headDim)) }
         val selfVIn = List(nLayers) { voidF32(Shape(1, nKv, Dim.DYNAMIC, headDim)) }
 
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -288,9 +287,9 @@ public object QwenExportHarness {
         val selfKIn = List(nLayers) { voidF32(Shape(1, nKv, Dim.DYNAMIC, headDim)) }
         val selfVIn = List(nLayers) { voidF32(Shape(1, nKv, Dim.DYNAMIC, headDim)) }
 
-        val tapeCtx = DefaultGraphExecutionContext.tape(baseOps = VoidTensorOps())
+        val tapeCtx = RecordingExecutionContext.symbolic()
         val tape = tapeCtx.record {
-            val ct = (this as DefaultGraphExecutionContext).currentTape ?: error("no tape")
+            val ct = (this as RecordingExecutionContext).currentTape ?: error("no tape")
             Execution.tapeStack.pushTape(ct)
             try {
                 val ectx = this as ExecutionContext
@@ -312,7 +311,7 @@ public object QwenExportHarness {
     }
 
     private fun voidF32(shape: Shape): Tensor<FP32, Float> =
-        VoidOpsTensor(
+        DataTensor(
             object : TensorData<FP32, Float> {
                 override val shape = shape
                 override fun get(vararg indices: Int): Float = 0.0f

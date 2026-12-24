@@ -80,12 +80,12 @@ public final class sk/ainet/models/lfm2/GreedyResult {
 
 public final class sk/ainet/models/lfm2/HybridLfm2Model {
 	public static final field Companion Lsk/ainet/models/lfm2/HybridLfm2Model$Companion;
-	public fun <init> (Lsk/ainet/models/lfm2/ModelDimensions;Lsk/ainet/context/DirectCpuExecutionContext;Ljava/util/Map;Lsk/ainet/models/lfm2/RmsReductionPolicy;)V
-	public synthetic fun <init> (Lsk/ainet/models/lfm2/ModelDimensions;Lsk/ainet/context/DirectCpuExecutionContext;Ljava/util/Map;Lsk/ainet/models/lfm2/RmsReductionPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lsk/ainet/models/lfm2/ModelDimensions;Lsk/ainet/context/CpuExecutionContext;Ljava/util/Map;Lsk/ainet/models/lfm2/RmsReductionPolicy;)V
+	public synthetic fun <init> (Lsk/ainet/models/lfm2/ModelDimensions;Lsk/ainet/context/CpuExecutionContext;Ljava/util/Map;Lsk/ainet/models/lfm2/RmsReductionPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun forward ([ILsk/ainet/models/lfm2/HybridModelState;)Lsk/ainet/models/lfm2/ModelChunk;
 	public final fun generateGreedy ([IILjava/util/Set;Lkotlin/jvm/functions/Function2;)Lsk/ainet/models/lfm2/GreedyResult;
 	public static synthetic fun generateGreedy$default (Lsk/ainet/models/lfm2/HybridLfm2Model;[IILjava/util/Set;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lsk/ainet/models/lfm2/GreedyResult;
-	public final fun getCtx ()Lsk/ainet/context/DirectCpuExecutionContext;
+	public final fun getCtx ()Lsk/ainet/context/CpuExecutionContext;
 	public final fun getDimensions ()Lsk/ainet/models/lfm2/ModelDimensions;
 	public final fun getRmsReduction ()Lsk/ainet/models/lfm2/RmsReductionPolicy;
 }
@@ -230,10 +230,10 @@ public final class sk/ainet/models/lfm2/Lfm2WeightRecord {
 
 public final class sk/ainet/models/lfm2/Lfm2WeightsKt {
 	public static final fun lfm2ProjectionsAs (Lsk/ainet/lang/tensor/storage/TensorEncoding;)Lkotlin/jvm/functions/Function1;
-	public static final fun loadLfm2Model (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/DirectCpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
-	public static final fun loadLfm2Model (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/DirectCpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;Lkotlin/jvm/functions/Function1;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
-	public static synthetic fun loadLfm2Model$default (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/DirectCpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;ILjava/lang/Object;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
-	public static synthetic fun loadLfm2Model$default (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/DirectCpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
+	public static final fun loadLfm2Model (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/CpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
+	public static final fun loadLfm2Model (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/CpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;Lkotlin/jvm/functions/Function1;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
+	public static synthetic fun loadLfm2Model$default (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/CpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;ILjava/lang/Object;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
+	public static synthetic fun loadLfm2Model$default (Lsk/ainet/models/lfm2/Lfm2Config;Ljava/io/File;ILjava/lang/String;Lsk/ainet/context/CpuExecutionContext;Lsk/ainet/models/lfm2/RmsReductionPolicy;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lsk/ainet/models/lfm2/LoadedLfm2Model;
 }
 
 public final class sk/ainet/models/lfm2/LoadedLfm2Model {

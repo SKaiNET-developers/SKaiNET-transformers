@@ -6,7 +6,7 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
@@ -26,7 +26,7 @@ import kotlin.reflect.KClass
  *
  * Placeholder weight initialises to ones so an unmapped parameter is a
  * no-op, matching HF's `torch.ones(1)` default. The tensor backing is a
- * [VoidOpsTensor] with a shape-only [TensorData] — WeightMapper replaces
+ * [DataTensor] with a shape-only [TensorData] — WeightMapper replaces
  * it with the loaded checkpoint weight during load.
  *
  * @param name module name. The single parameter is registered as
@@ -40,7 +40,7 @@ public class LayerScalarMul<T : DType, V>(
     private val dtype: KClass<T>? = null,
 ) : Module<T, V>(), ModuleParameters<T, V> {
 
-    private fun onesPlaceholder(): VoidOpsTensor<T, V> = VoidOpsTensor(
+    private fun onesPlaceholder(): DataTensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = Shape(1)
             override fun get(vararg indices: Int): V = 1.0f as V

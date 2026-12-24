@@ -7,9 +7,8 @@ import sk.ainet.lang.nn.topology.ModuleParameter
 import sk.ainet.lang.nn.topology.ModuleParameters
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
-import sk.ainet.lang.tensor.VoidOpsTensor
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.TensorData
-import sk.ainet.lang.tensor.operators.bind
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -43,7 +42,7 @@ public class MoonshineV2Frontend<T : DType, V>(
 
     override val name: String = "moonshine_v2_frontend"
 
-    private fun void(shape: Shape): Tensor<T, V> = VoidOpsTensor(
+    private fun void(shape: Shape): Tensor<T, V> = DataTensor(
         object : TensorData<T, V> {
             override val shape: Shape = shape
             @Suppress("UNCHECKED_CAST")
@@ -72,7 +71,7 @@ public class MoonshineV2Frontend<T : DType, V>(
     /** Raw audio `[1, samples]` → v2 encoder features `[1, frames, DIM]`. */
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
         val ops = ctx.ops
-        val audio = input.bind(ctx)
+        val audio = input
         val samples = audio.shape[audio.rank - 1]
         val n = samples / FRAME
 
