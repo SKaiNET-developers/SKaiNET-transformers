@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the standard Qwen3 network, which has no Gated DeltaNet layers. `DecoderGgufWeightLoader` now fails with a message
   that says so, for `qwen35` and `qwen35moe`, also when the caller lists the architecture as accepted.
   `QWEN_ARCHITECTURES` no longer contains `qwen35`, and the docs no longer list Qwen3.5 as supported.
+- **`skainet-decode` runs a model whose tokenizer has no BOS token.** It prepended the id `-1` and failed in the
+  embedding, for example on a Qwen3 GGUF without `tokenizer.ggml.bos_token_id`.
 
 ## [0.70.0] — 2026-12-24
 
