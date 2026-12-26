@@ -311,7 +311,7 @@ private fun peekEosTokenId(modelPath: Path): Int {
 
 /** Set of GGUF architecture strings that are compatible with the Llama runtime. */
 private val LLAMA_COMPATIBLE_ARCHITECTURES: Set<String> = setOf(
-    "llama", "qwen2", "qwen3", "qwen35", "mistral"
+    "llama", "qwen2", "qwen3", "mistral"
 )
 
 fun main(args: Array<String>) {

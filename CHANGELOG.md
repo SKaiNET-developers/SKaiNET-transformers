@@ -17,6 +17,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the shape inference registry. The modules that use the engine's shared storage, memory and tracing API opt in to
   `@InternalSkainetApi` and `@ExperimentalSkainetApi`, in one list in the root `build.gradle.kts`.
 
+### Fixed
+
+- **A Qwen3.5 file is refused instead of run as Qwen3.** The loaders accepted the GGUF architecture `qwen35` and built
+  the standard Qwen3 network, which has no Gated DeltaNet layers. `DecoderGgufWeightLoader` now fails with a message
+  that says so, for `qwen35` and `qwen35moe`, also when the caller lists the architecture as accepted.
+  `QWEN_ARCHITECTURES` no longer contains `qwen35`, and the docs no longer list Qwen3.5 as supported.
+
 ## [0.70.0] — 2026-12-24
 
 Against engine **0.70.0**. Headline: **the library moves to engine 0.70.0, and a caller has to rename the

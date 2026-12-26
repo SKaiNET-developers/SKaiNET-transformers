@@ -11,10 +11,11 @@ import sk.ainet.lang.types.DTypePolicy
 
 /**
  * GGUF `general.architecture` values the Qwen family accepts. `qwen2` covers
- * Qwen2/Qwen2.5 (attention projection biases, no QK-norm), `qwen3`/`qwen35`
- * the QK-norm generations without biases.
+ * Qwen2/Qwen2.5 (attention projection biases, no QK-norm), `qwen3` the QK-norm
+ * generation without biases. `qwen35` is not here: its Gated DeltaNet layers are not
+ * implemented, and [DecoderGgufWeightLoader] refuses it.
  */
-public val QWEN_ARCHITECTURES: Set<String> = setOf("qwen2", "qwen3", "qwen35")
+public val QWEN_ARCHITECTURES: Set<String> = setOf("qwen2", "qwen3")
 
 /**
  * The Qwen family's weight loader (#346's `<F>WeightLoader` row) — the family-prefixed thin
