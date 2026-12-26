@@ -1,5 +1,5 @@
 [versions]
-skainet = "0.70.0"
+skainet = "1.0.0-beta01"
 agp = "9.5.3"
 jacksonDatabind = "2.23.1"
 jsonSchemaValidator = "3.0.9"

@@ -11,6 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Built against engine 1.0.0-beta01** (was 0.70.0). The engine renamed `MLP` to `Sequential`; the only use here was
+  the shape inference registry. The modules that use the engine's shared storage, memory and tracing API opt in to
+  `@InternalSkainetApi` and `@ExperimentalSkainetApi`, in one list in the root `build.gradle.kts`.
+
 ## [0.70.0] — 2026-12-24
 
 Against engine **0.70.0**. Headline: **the library moves to engine 0.70.0, and a caller has to rename the
