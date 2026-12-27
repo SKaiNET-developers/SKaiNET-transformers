@@ -6,6 +6,7 @@ import sk.ainet.context.schedule.Schedule
 import sk.ainet.exec.schedule.CoroutineSchedule
 import sk.ainet.lang.memory.ForwardScope
 import sk.ainet.context.ScopedExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 import kotlin.math.exp
@@ -78,6 +79,49 @@ class GatedDeltaNetTest {
             val calls = if (name == "delta_net_two_calls") listOf(case.int("split"), tokens - case.int("split")) else listOf(tokens)
             case.assertResult(run(layer(case, order, merged), case, calls), 1e-5, "$name $order merged=$merged")
         }
+    }
+
+    /** The form used for export, with the state passed from call to call as tensors. */
+    @Test
+    fun theTensorOperationsGiveTheSameAsTheKernel() {
+        for (name in cases) for (order in DeltaNetHeadOrder.entries) for (merged in listOf(false, true)) {
+            val case = Ts201Case.load(name)
+            val dim = case.int("hidden_size")
+            val layer = layer(case, order, merged)
+            var state = layer.emptyState(ctx, FP32::class)
+            var from = 0
+            val out = listOf(37, 1, 2, 24).flatMap { n ->
+                val x = case.values(0).copyOfRange(from * dim, (from + n) * dim)
+                from += n
+                val step = layer.forwardWithState(ctx.fromFloatArray(Shape(n, dim), FP32::class, x), state, ctx)
+                state = step.state
+                step.output.data.copyToFloatArray().toList()
+            }.toFloatArray()
+            assertEquals(0f, layer.state.memory.maxOf { kotlin.math.abs(it) }, "forwardWithState must leave the layer's own state alone")
+            val label = "$name $order merged=$merged"
+            case.assertResult(out, 1e-5, label)
+            val expected = run(layer, case, listOf(64))
+            for (i in expected.indices) assertEquals(expected[i], out[i], 1e-5f, "$label at $i")
+            state.memory.data.copyToFloatArray().forEachIndexed { i, v -> assertEquals(layer.state.memory[i], v, 1e-5f, "$label memory $i") }
+            state.convHistory.data.copyToFloatArray().forEachIndexed { i, v -> assertEquals(layer.state.convHistory[i], v, 1e-6f, "$label history $i") }
+        }
+    }
+
+    @Test
+    fun aRecordedCallUsesTensorOperationsAndKeepsTheState() {
+        val case = Ts201Case.load("delta_net_grouped_heads")
+        val layer = layer(case, DeltaNetHeadOrder.GROUPED, false)
+        run(layer, case, listOf(64))
+        val memory = layer.state.memory.copyOf()
+        val dim = case.int("hidden_size")
+        val recording = ctx.recording()
+        var out = FloatArray(0)
+        recording.record {
+            out = layer.forward(recording.fromFloatArray(Shape(8, dim), FP32::class, case.values(0).copyOf(8 * dim)), recording).data.copyToFloatArray()
+        }
+        // Causal, so the first tokens do not depend on the later ones.
+        for (i in out.indices) assertEquals(case.result[i], out[i], 1e-5f, "at $i")
+        assertContentEquals(memory, layer.state.memory)
     }
 
     @Test

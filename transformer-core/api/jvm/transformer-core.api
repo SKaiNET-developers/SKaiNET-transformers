@@ -219,11 +219,25 @@ public final class sk/ainet/lang/nn/transformer/DeltaNetHeadOrder : java/lang/En
 	public static fun values ()[Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
 }
 
+public final class sk/ainet/lang/nn/transformer/DeltaNetStep {
+	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/transformer/DeltaNetTensors;)V
+	public final fun getOutput ()Lsk/ainet/lang/tensor/Tensor;
+	public final fun getState ()Lsk/ainet/lang/nn/transformer/DeltaNetTensors;
+}
+
+public final class sk/ainet/lang/nn/transformer/DeltaNetTensors {
+	public fun <init> (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;)V
+	public final fun getConvHistory ()Lsk/ainet/lang/tensor/Tensor;
+	public final fun getMemory ()Lsk/ainet/lang/tensor/Tensor;
+}
+
 public final class sk/ainet/lang/nn/transformer/GatedDeltaNet : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters, sk/ainet/lang/nn/transformer/PaddedBatchAware {
 	public static final field CONV_COST I
 	public static final field MIN_PARALLEL_COST J
 	public fun <init> (IIIIIDLsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZLjava/lang/String;Lkotlin/reflect/KClass;)V
 	public synthetic fun <init> (IIIIIDLsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZLjava/lang/String;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun emptyState (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;)Lsk/ainet/lang/nn/transformer/DeltaNetTensors;
+	public final fun forwardWithState (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/nn/transformer/DeltaNetTensors;Lsk/ainet/context/ExecutionContext;)Lsk/ainet/lang/nn/transformer/DeltaNetStep;
 	public final fun getConvKernel ()I
 	public final fun getDim ()I
 	public final fun getEps ()D

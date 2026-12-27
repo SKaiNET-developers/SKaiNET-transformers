@@ -11,6 +11,7 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.tensor.data.FloatArrayTensorData
 import sk.ainet.lang.tensor.data.TensorData
+import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
 import kotlin.reflect.KClass
 
@@ -46,8 +47,12 @@ public enum class DeltaNetHeadOrder {
  *   `dt_bias`, `norm` (a plain factor, not `1 + w`), `out_proj`
  *
  * The projections go through [linearProject], so packed weights stay packed. The rest runs in a
- * kernel over float arrays with the value heads split across the context's schedule. That kernel
- * cannot be recorded, so the layer refuses to run while a graph is being traced.
+ * kernel over float arrays with the value heads split across the context's schedule.
+ *
+ * That kernel cannot be recorded. While a graph is being traced the layer uses tensor operations
+ * instead, with one copy of the delta rule per token: the traced call has a fixed number of tokens,
+ * starts from an empty memory and leaves [state] alone. To export a step that carries its state,
+ * trace [forwardWithState].
  */
 public class GatedDeltaNet<T : DType, V>(
     public val dim: Int,
@@ -134,10 +139,8 @@ public class GatedDeltaNet<T : DType, V>(
     }
 
     override fun onForward(input: Tensor<T, V>, ctx: ExecutionContext): Tensor<T, V> {
-        if (ctx.isRecording) {
-            throw UnsupportedOperationException("$name: Gated DeltaNet cannot be traced into a graph")
-        }
         require(paddedBatch == null) { "$name: Gated DeltaNet does not support a padded batch" }
+        if (ctx.isRecording) return forwardWithState(input, emptyState(ctx, input.dtype), ctx).output
         val ops = ctx.ops
         val tokens = input.volume / dim
         val x = if (input.rank == 2) input else ops.reshape(input, Shape(tokens, dim))
@@ -166,6 +169,86 @@ public class GatedDeltaNet<T : DType, V>(
         val merged = ctx.fromData(DenseFloatArrayTensorData<T>(Shape(tokens, valueWidth), out) as TensorData<T, V>, input.dtype)
         val result = PhaseProfile.time("deltanet.out_proj") { linearProject(ops, merged, outProj.value) }
         return if (input.rank == 2) result else ops.reshape(result, input.shape)
+    }
+
+    /** The state of a new sequence as tensors, for [forwardWithState]. */
+    public fun emptyState(ctx: ExecutionContext, dtype: KClass<T>): DeltaNetTensors<T, V> = DeltaNetTensors(
+        ctx.fromFloatArray(Shape(convKernel - 1, channels), dtype, FloatArray((convKernel - 1) * channels)),
+        ctx.fromFloatArray(Shape(valueHeads, stateSize, stateSize), dtype, FloatArray(valueHeads * stateSize * stateSize)),
+    )
+
+    /**
+     * The layer as tensor operations, with the state as an argument and a result; [state] is neither
+     * read nor changed. This is the form to trace for export. It gives the same as [forward], much
+     * slower when run directly.
+     */
+    public fun forwardWithState(input: Tensor<T, V>, before: DeltaNetTensors<T, V>, ctx: ExecutionContext): DeltaNetStep<T, V> {
+        val ops = ctx.ops
+        val tokens = input.volume / dim
+        val x = if (input.rank == 2) input else ops.reshape(input, Shape(tokens, dim))
+        val projected = inputProjections.map { linearProject(ops, x, it.value) }
+        val (qkv, gate) = if (mergedProjections) {
+            ops.narrow(projected[0], 1, 0, channels) to ops.narrow(projected[0], 1, channels, valueWidth)
+        } else {
+            projected[0] to projected[1]
+        }
+        // Merged weights hold the rate first.
+        val (decayInput, rateInput) = if (mergedProjections) {
+            ops.narrow(projected[1], 1, valueHeads, valueHeads) to ops.narrow(projected[1], 1, 0, valueHeads)
+        } else {
+            projected[2] to projected[3]
+        }
+
+        // Causal depthwise convolution: one shifted, weighted copy of the rows per kernel step.
+        val rows = if (convKernel == 1) qkv else ops.concat(listOf(before.convHistory, qkv), 0)
+        val kernel = ops.transpose(ops.reshape(conv.value, Shape(channels, convKernel)))
+        val convolved = (0 until convKernel)
+            .map { ops.multiply(ops.narrow(rows, 0, it, tokens), ops.narrow(kernel, 0, it, 1)) }
+            .reduce { sum, step -> ops.add(sum, step) }
+        val mixed = ops.silu(convolved)
+        val query = perValueHead(ops, normalized(ops, mixed, 0, tokens, 1.0 / kotlin.math.sqrt(stateSize.toDouble())), tokens)
+        val key = perValueHead(ops, normalized(ops, mixed, keyWidth, tokens, 1.0), tokens)
+        val value = ops.reshape(ops.narrow(mixed, 1, 2 * keyWidth, valueWidth), Shape(tokens, valueHeads, stateSize))
+
+        // softplus(x) = max(x, 0) + log(1 + exp(-|x|)), which does not overflow.
+        val shifted = ops.add(decayInput, dtBias.value)
+        val softplus = ops.add(ops.relu(shifted), ops.log1p(ops.exp(ops.mulScalar(ops.abs(shifted), -1f))))
+        val fade = ops.exp(ops.multiply(softplus, decay.value))
+        val rate = ops.sigmoid(rateInput)
+
+        var memory = before.memory
+        val answers = List(tokens) { t ->
+            fun row(of: Tensor<T, V>, vararg shape: Int) = ops.reshape(ops.narrow(of, 0, t, 1), Shape(shape))
+            val k = row(key, valueHeads, 1, stateSize)
+            val f = row(fade, valueHeads, 1, 1)
+            val recalled = ops.multiply(ops.matmul(k, memory), f)
+            val delta = ops.multiply(ops.subtract(row(value, valueHeads, 1, stateSize), recalled), row(rate, valueHeads, 1, 1))
+            memory = ops.add(ops.multiply(memory, f), ops.matmul(ops.reshape(k, Shape(valueHeads, stateSize, 1)), delta))
+            ops.reshape(ops.matmul(row(query, valueHeads, 1, stateSize), memory), Shape(1, valueHeads, stateSize))
+        }
+        val answer = if (tokens == 1) answers.single() else ops.concat(answers, 0)
+        val meanSquare = ops.unsqueeze(ops.mean(ops.multiply(answer, answer), dim = 2), 2)
+        val normed = ops.multiply(ops.divide(answer, ops.sqrt(ops.addScalar(meanSquare, eps.toFloat()))), norm.value)
+        val merged = ops.multiply(ops.reshape(normed, Shape(tokens, valueWidth)), ops.silu(gate))
+        val out = linearProject(ops, merged, outProj.value)
+        val history = if (convKernel == 1) before.convHistory else ops.narrow(rows, 0, tokens, convKernel - 1)
+        return DeltaNetStep(if (input.rank == 2) out else ops.reshape(out, input.shape), DeltaNetTensors(history, memory))
+    }
+
+    /** The key heads at column [from] of [mixed] as `[tokens, keyHeads, stateSize]`, each `* scale / sqrt(sum(x^2) + 1e-6)`. */
+    private fun normalized(ops: TensorOps, mixed: Tensor<T, V>, from: Int, tokens: Int, scale: Double): Tensor<T, V> {
+        val heads = ops.reshape(ops.narrow(mixed, 1, from, keyWidth), Shape(tokens, keyHeads, stateSize))
+        val sum = ops.unsqueeze(ops.sum(ops.multiply(heads, heads), dim = 2), 2)
+        return ops.mulScalar(ops.divide(heads, ops.sqrt(ops.addScalar(sum, 1e-6f))), scale.toFloat())
+    }
+
+    /** Repeats key heads so that every value head finds its own at its index, in [headOrder]. */
+    private fun perValueHead(ops: TensorOps, heads: Tensor<T, V>, tokens: Int): Tensor<T, V> {
+        val ratio = valueHeads / keyHeads
+        if (ratio == 1) return heads
+        if (headOrder == DeltaNetHeadOrder.TILED) return ops.concat(List(ratio) { heads }, 1)
+        val single = ops.unsqueeze(heads, 2)
+        return ops.reshape(ops.concat(List(ratio) { single }, 2), Shape(tokens, valueHeads, stateSize))
     }
 
     private fun floats(t: Tensor<T, V>): FloatArray = (t.data as? FloatArrayTensorData<*>)?.buffer ?: t.data.copyToFloatArray()
@@ -239,6 +322,15 @@ public class GatedDeltaNet<T : DType, V>(
         const val CONV_COST: Int = 16
     }
 }
+
+/**
+ * The state of a [GatedDeltaNet] as tensors, in the layout of [RecurrentState]:
+ * [convHistory] `[convKernel - 1, channels]`, [memory] `[valueHeads, stateSize, stateSize]`.
+ */
+public class DeltaNetTensors<T : DType, V>(public val convHistory: Tensor<T, V>, public val memory: Tensor<T, V>)
+
+/** Result of [GatedDeltaNet.forwardWithState]: the layer output and the state after it. */
+public class DeltaNetStep<T : DType, V>(public val output: Tensor<T, V>, public val state: DeltaNetTensors<T, V>)
 
 /** The projected input of one call, with the offsets that make the two weight layouts look alike. */
 private class DeltaNetInput(

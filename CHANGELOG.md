@@ -19,8 +19,12 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
   attention and the others are Gated DeltaNet, a linear attention with a fixed-size memory. `Qwen35NetworkLoader` reads
   both GGUF tensor layouts in circulation and sharded SafeTensors; `skainet-decode`, `skainet-cli`, `kllama` and
   `KLlamaJava` pick it for a `qwen35` GGUF file. Greedy text equals mainline llama.cpp on three prompts each for
-  Qwen3.5-0.8B Q8_0 (32 tokens) and Qwen3.6-27B Q4_K_M (64 tokens). Not supported: images, multi-token prediction,
-  the mixture-of-experts variant (`qwen35moe`, still refused with a message) and export of these layers to StableHLO.
+  Qwen3.5-0.8B Q8_0 (32 tokens) and Qwen3.6-27B Q4_K_M (64 tokens). Not supported: images, multi-token prediction
+  and the mixture-of-experts variant (`qwen35moe`, still refused with a message).
+- **The Qwen 3.5 layers can be exported to StableHLO.** While a graph is traced, `GatedDeltaNet` uses tensor operations
+  instead of its array kernel, unrolled over a fixed number of tokens. `GatedDeltaNet.forwardWithState` takes the state
+  as tensors and returns the new one, for a compiled step that carries its state. Checked on IREE (CPU) for both layer
+  kinds and a two-layer network with small weights; a whole checkpoint has not been exported yet.
 - **Chat template and tool calls of Qwen 3.5 and 3.6** (`Qwen35ToolCallingSupport`), chosen by architecture. Thinking is
   off by default.
 - **Building blocks for hybrid decoders** in `transformer-core` and `llm-core`: `GatedDeltaNet`, an output gate for
@@ -45,6 +49,8 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
 
 ### Fixed
 
+- **`DecodeStepExport.exportPorts` returns exactly the results the step names.** A result that the step also reads itself,
+  such as a new state, was missing from the module without an error, and a value nothing reads was an extra result.
 - **Qwen 3.5 files are tokenized with their own split pattern** (`tokenizer.ggml.pre` = `qwen35`). They were split like
   GPT-2, which gave wrong ids for 12 of 28 test texts.
 - **`add_bos_token = false` is honoured**: no BOS token is put in front of the prompt when the file says so, or has none.

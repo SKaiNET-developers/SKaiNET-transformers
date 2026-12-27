@@ -87,7 +87,9 @@ These use `DecoderRuntime` directly.
 
 *Qwen 3.5* needed new building blocks, not a hand-coded runtime. Three of every four layers are Gated DeltaNet
 (linear attention with a causal 1D convolution). `GatedDeltaNet` is a DSL module whose state update is a kernel over
-float arrays. It runs in `DIRECT` mode only: tracing it would lose the state, so `OPTIMIZED` mode refuses such a model.
+float arrays. While a graph is traced it uses tensor operations instead, unrolled over a fixed number of tokens, and
+`forwardWithState` makes the state an argument and a result of the exported step. `OPTIMIZED` mode still refuses such a
+model, because it would compile a step without the state.
 
 The goal is to extend the DSL to support these patterns over time.
 
