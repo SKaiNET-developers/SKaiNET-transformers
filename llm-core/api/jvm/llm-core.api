@@ -541,6 +541,10 @@ public final class sk/ainet/apps/llm/tokenizer/GGUFTokenizer$Companion {
 	public static synthetic fun fromTokenizerJson$default (Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer$Companion;Ljava/lang/String;ZILjava/lang/Object;)Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer;
 }
 
+public final class sk/ainet/apps/llm/tokenizer/PromptTokensKt {
+	public static final fun encodeWithBos (Lsk/ainet/apps/llm/Tokenizer;Ljava/lang/String;Ljava/util/Map;)[I
+}
+
 public final class sk/ainet/apps/llm/tokenizer/SentencePieceSpecialTokens : sk/ainet/apps/llm/Tokenizer {
 	public static final field Companion Lsk/ainet/apps/llm/tokenizer/SentencePieceSpecialTokens$Companion;
 	public fun <init> (Lsk/ainet/frontend/tokenizer/SentencePieceTokenizer;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/Integer;)V

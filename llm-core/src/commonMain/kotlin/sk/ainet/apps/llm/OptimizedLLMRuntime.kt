@@ -51,7 +51,7 @@ public class RuntimeSnapshot internal constructor(
  * @param ctx Execution context providing tensor operations
  * @param mode Execution mode: [OptimizedLLMMode.DIRECT] or [OptimizedLLMMode.OPTIMIZED]
  * @param dtype KClass for the DType (needed to create tensors)
- * @param bos Beginning-of-sequence token ID
+ * @param bos Beginning-of-sequence token ID that [generate] puts in front of a prompt; negative for a model without one
  * @param random Random generator for sampling
  */
 public class OptimizedLLMRuntime<T : DType>(

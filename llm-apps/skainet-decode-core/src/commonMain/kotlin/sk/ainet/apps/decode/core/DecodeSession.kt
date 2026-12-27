@@ -7,6 +7,7 @@ import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.sampleFromTensor
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
+import sk.ainet.apps.llm.tokenizer.encodeWithBos
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
@@ -24,6 +25,8 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.models.bitnet.BitNetWeightLoader
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
+import sk.ainet.models.qwen.QWEN35_ARCHITECTURE
+import sk.ainet.models.qwen.Qwen35NetworkLoader
 import sk.ainet.models.qwen.QwenNetworkLoader
 
 /** What one [DecodeSession.run] measured: the metrics, the generated text, and trace-ring health. */
@@ -108,8 +111,10 @@ public class DecodeSession(
         val tokenizer = TokenizerFactory.fromGgufFields(modelInfo.fields)
 
         val family = modelInfo.identity.family
-        val (module, bos) = when (family) {
-            "bitnet" -> {
+        val (module, bos) = when {
+            modelInfo.architecture == QWEN35_ARCHITECTURE ->
+                Qwen35NetworkLoader.fromGguf<FP32, Float>(ctx, sourceProvider) to -1
+            family == "bitnet" -> {
                 val loaded = BitNetWeightLoader.loadWithMetadata(ctx, sourceProvider)
                 loaded.model to loaded.metadata.bosTokenId
             }
@@ -127,11 +132,7 @@ public class DecodeSession(
         }
         val runtime = OptimizedLLMRuntime(module, ctx, OptimizedLLMMode.DIRECT, FP32::class, bos = bos)
 
-        val raw = tokenizer.encode(prompt)
-        // A tokenizer without a BOS token (Qwen) reports a negative id; there is nothing to prepend.
-        val promptTokens =
-            if (tokenizer.bosTokenId < 0 || (raw.isNotEmpty() && raw[0] == tokenizer.bosTokenId)) raw
-            else intArrayOf(tokenizer.bosTokenId) + raw
+        val promptTokens = tokenizer.encodeWithBos(prompt, modelInfo.fields)
 
         onGenerationStart()
 

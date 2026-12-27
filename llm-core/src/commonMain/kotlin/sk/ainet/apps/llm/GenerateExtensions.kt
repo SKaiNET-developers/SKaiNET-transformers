@@ -22,7 +22,7 @@ public fun <T : DType> sampleFromTensor(
 /**
  * Generation loop on any [InferenceRuntime].
  *
- * Prepends [bosToken] if not already present, ingests the prompt via the
+ * Prepends [bosToken] if not already present (a negative one means none), ingests the prompt via the
  * configured [prefillStrategy], then samples [steps] new tokens, calling
  * [onToken] for each.
  *
@@ -45,13 +45,9 @@ public fun <T : DType> InferenceRuntime<T>.generate(
 ) {
     require(steps > 0) { "steps must be > 0" }
 
-    val fullPrompt = if (prompt.isNotEmpty() && prompt[0] != bosToken) {
-        intArrayOf(bosToken) + prompt
-    } else if (prompt.isEmpty()) {
-        intArrayOf(bosToken)
-    } else {
-        prompt
-    }
+    require(prompt.isNotEmpty() || bosToken >= 0) { "an empty prompt needs a BOS token" }
+
+    val fullPrompt = if (bosToken < 0 || prompt.firstOrNull() == bosToken) prompt else intArrayOf(bosToken) + prompt
 
     when (prefillStrategy) {
         is PrefillStrategy.Autoregressive -> {

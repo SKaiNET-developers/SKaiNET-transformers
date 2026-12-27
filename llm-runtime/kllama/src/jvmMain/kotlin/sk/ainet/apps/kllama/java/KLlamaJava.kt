@@ -16,6 +16,9 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.lang.nn.dsl.decoder.DecoderSafeTensorsLoader
 import sk.ainet.models.llama.LlamaConfigParser
+import sk.ainet.models.qwen.QWEN35_ARCHITECTURE
+import sk.ainet.models.qwen.Qwen35NetworkLoader
+import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
@@ -66,9 +69,9 @@ public object KLlamaJava {
     /**
      * Load a GGUF model and return a ready-to-use session.
      *
-     * Accepts Llama / Mistral architectures. Qwen-family GGUFs are not
-     * accepted here — use the kllama CLI (`kllama-cli`) which has Qwen
-     * dispatch, or extend this facade.
+     * Accepts Llama / Mistral and dense Qwen 3.5 / 3.6 architectures. Older
+     * Qwen GGUFs are not accepted here — use the kllama CLI (`kllama-cli`),
+     * which has Qwen dispatch, or extend this facade.
      *
      * @param modelPath Path to the .gguf model file.
      * @param systemPrompt Optional system prompt to prepend to all user inputs.
@@ -81,21 +84,22 @@ public object KLlamaJava {
         val memSegFactory = MemorySegmentTensorDataFactory()
         val ctx = CpuExecutionContext(tensorDataFactory = memSegFactory)
 
-        val loader = DecoderGgufWeightLoader(
-            randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },
-            acceptedArchitectures = LLAMA_FAMILY,
-        )
-        // The engine loader keeps quantized tensors packed for SIMD dispatch.
-        val weights = runBlocking { loader.loadToMapStreaming<FP32, Float>(ctx) }
-
-        val model = LlamaNetworkLoader.fromWeights(weights)
-        val runtime = OptimizedLLMRuntime(
-            model = model,
-            ctx = ctx,
-            mode = OptimizedLLMMode.DIRECT,
-            dtype = FP32::class,
-            bos = weights.metadata.bosTokenId,
-        )
+        val source = { JvmRandomAccessSource.open(modelPath.toString()) }
+        val runtime = if (UnifiedModelLoader.peek(source).architecture == QWEN35_ARCHITECTURE) {
+            val model = runBlocking { Qwen35NetworkLoader.fromGguf<FP32, Float>(ctx, source) }
+            OptimizedLLMRuntime(model = model, ctx = ctx, mode = OptimizedLLMMode.DIRECT, dtype = FP32::class, bos = -1)
+        } else {
+            val loader = DecoderGgufWeightLoader(randomAccessProvider = source, acceptedArchitectures = LLAMA_FAMILY)
+            // The engine loader keeps quantized tensors packed for SIMD dispatch.
+            val weights = runBlocking { loader.loadToMapStreaming<FP32, Float>(ctx) }
+            OptimizedLLMRuntime(
+                model = LlamaNetworkLoader.fromWeights(weights),
+                ctx = ctx,
+                mode = OptimizedLLMMode.DIRECT,
+                dtype = FP32::class,
+                bos = weights.metadata.bosTokenId,
+            )
+        }
 
         // Embedded GGUF tokenizer (auto-dispatches Qwen / GPT-2 BPE → upstream)
         val tokenizer = JvmRandomAccessSource.open(modelPath.toString()).use { source ->

@@ -11,6 +11,11 @@ import sk.ainet.models.llama.LlamaRuntime
 import sk.ainet.apps.kllama.CpuAttentionBackend
 import sk.ainet.apps.kllama.Llama2DotCWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
+import sk.ainet.apps.llm.UnifiedModelLoader
+import sk.ainet.apps.llm.tokenizer.encodeWithBos
+import sk.ainet.models.qwen.QWEN35_ARCHITECTURE
+import sk.ainet.models.qwen.Qwen35NetworkLoader
+import sk.ainet.models.qwen.Qwen35WeightLoader
 import sk.ainet.models.qwen.QwenNetworkLoader
 import sk.ainet.apps.kllama.TokenizerUtils
 import sk.ainet.apps.llm.backend.BackendRegistry
@@ -397,29 +402,44 @@ fun main(args: Array<String>) {
             // Qwen DSL-vs-legacy parity is pinned by QwenDslLegacyParityTest
             // (#120); Llama greedy parity vs llama.cpp by
             // LlamaGoldenTokenParityTest (#373).
-            val loader = DecoderGgufWeightLoader(
-                randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },
-                acceptedArchitectures = LLAMA_COMPATIBLE_ARCHITECTURES,
-            )
-            println("Loading GGUF model from $modelPath (${if (isQwen) "Qwen" else "Llama"}, DSL streaming mode, keep-packed)...")
-            val convertedWeights = loader.loadToMapStreaming<FP32, Float>(ctx)
-
-            if (cliArgs.contextLength != null) {
-                println("Context length capped to ${cliArgs.contextLength} (model default: ${convertedWeights.metadata.contextLength})")
-            }
-            val dslModel = if (isQwen) {
-                QwenNetworkLoader.fromWeights(convertedWeights)
+            if (ggufMetadata?.architecture == QWEN35_ARCHITECTURE) {
+                println("Loading GGUF model from $modelPath (Qwen 3.5, keep-packed)...")
+                val weights = Qwen35WeightLoader.loadGguf<FP32, Float>(ctx, FP32::class, { JvmRandomAccessSource.open(modelPath.toString()) })
+                val context = minOf(cliArgs.contextLength ?: 4096, weights.metadata.contextLength)
+                println("Context length: $context (model maximum: ${weights.metadata.contextLength})")
+                runtime = OptimizedLLMRuntime(
+                    model = Qwen35NetworkLoader.fromWeights(weights, maxInferenceLen = context),
+                    ctx = ctx,
+                    mode = OptimizedLLMMode.DIRECT,
+                    dtype = FP32::class,
+                    bos = -1,
+                )
+                eosTokenId = weights.metadata.eosTokenId
             } else {
-                LlamaNetworkLoader.fromWeights(convertedWeights)
+                val loader = DecoderGgufWeightLoader(
+                    randomAccessProvider = { JvmRandomAccessSource.open(modelPath.toString()) },
+                    acceptedArchitectures = LLAMA_COMPATIBLE_ARCHITECTURES,
+                )
+                println("Loading GGUF model from $modelPath (${if (isQwen) "Qwen" else "Llama"}, DSL streaming mode, keep-packed)...")
+                val convertedWeights = loader.loadToMapStreaming<FP32, Float>(ctx)
+
+                if (cliArgs.contextLength != null) {
+                    println("Context length capped to ${cliArgs.contextLength} (model default: ${convertedWeights.metadata.contextLength})")
+                }
+                val dslModel = if (isQwen) {
+                    QwenNetworkLoader.fromWeights(convertedWeights)
+                } else {
+                    LlamaNetworkLoader.fromWeights(convertedWeights)
+                }
+                runtime = OptimizedLLMRuntime(
+                    model = dslModel,
+                    ctx = ctx,
+                    mode = OptimizedLLMMode.DIRECT,
+                    dtype = FP32::class,
+                    bos = convertedWeights.metadata.bosTokenId,
+                )
+                eosTokenId = convertedWeights.metadata.eosTokenId
             }
-            runtime = OptimizedLLMRuntime(
-                model = dslModel,
-                ctx = ctx,
-                mode = OptimizedLLMMode.DIRECT,
-                dtype = FP32::class,
-                bos = convertedWeights.metadata.bosTokenId,
-            )
-            eosTokenId = convertedWeights.metadata.eosTokenId
         } else {
             // --- SafeTensors / BIN: legacy LlamaRuntime path (dense FP32; the
             // eager kernels assume dense data). These formats have no DSL
@@ -542,9 +562,14 @@ fun main(args: Array<String>) {
             return@runBlocking
         }
 
-        // Standard generation mode — raw prompt, no chat template wrapping
+        // Standard generation mode — raw prompt, no chat template wrapping; BOS as the file wants it
         val promptText = cliArgs.prompt ?: error("Prompt is required for standard generation mode.")
-        val promptTokens = tokenizer.encode(promptText)
+        val ggufFields = if (format == ModelFormat.GGUF) {
+            UnifiedModelLoader.peek { JvmRandomAccessSource.open(modelPath.toString()) }.fields
+        } else {
+            emptyMap()
+        }
+        val promptTokens = tokenizer.encodeWithBos(promptText, ggufFields)
 
         if (!cliArgs.systemPrompt.isNullOrBlank()) {
             println("Using system prompt.")
@@ -554,7 +579,8 @@ fun main(args: Array<String>) {
         print(promptText)
 
         val elapsed = measureTime {
-            runtime.generate(prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature) { id ->
+            // The prompt has its BOS token already, if the model takes one.
+            runtime.generate(prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1) { id ->
                 print(tokenizer.decode(id))
             }
         }.inWholeMilliseconds
