@@ -13,6 +13,8 @@ import sk.ainet.lang.nn.transformer.ResidualAdd
 import sk.ainet.lang.nn.transformer.RoPE
 import sk.ainet.lang.nn.transformer.RoPEMode
 import sk.ainet.lang.nn.transformer.RoPEScaling
+import sk.ainet.lang.nn.transformer.DeltaNetHeadOrder
+import sk.ainet.lang.nn.transformer.GatedDeltaNet
 import sk.ainet.lang.nn.transformer.GeGLUFFN
 import sk.ainet.lang.nn.transformer.BitNetFFN
 import sk.ainet.lang.nn.transformer.SwiGLUFFN
@@ -258,6 +260,32 @@ public fun <T : DType, V> StageImpl<T, V>.multiHeadAttention(
     )
     impl.content()
     modules += impl.create()
+}
+
+/** Gated DeltaNet, the linear attention of Qwen 3.5 — see [GatedDeltaNet]. */
+public fun <T : DType, V> StageImpl<T, V>.gatedDeltaNet(
+    dim: Int,
+    keyHeads: Int,
+    valueHeads: Int,
+    stateSize: Int,
+    headOrder: DeltaNetHeadOrder,
+    convKernel: Int = 4,
+    eps: Float = 1e-6f,
+    mergedProjections: Boolean = false,
+    id: String = "",
+) {
+    modules += GatedDeltaNet<T, V>(
+        dim = dim,
+        keyHeads = keyHeads,
+        valueHeads = valueHeads,
+        stateSize = stateSize,
+        convKernel = convKernel,
+        eps = eps.toDouble(),
+        headOrder = headOrder,
+        mergedProjections = mergedProjections,
+        name = getDefaultName(id, "GatedDeltaNet", modules.size),
+        dtype = kClass,
+    )
 }
 
 public fun <T : DType, V> StageImpl<T, V>.swiGluFFN(dim: Int, hiddenDim: Int, id: String = "") {

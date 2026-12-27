@@ -37,6 +37,8 @@ public final class sk/ainet/lang/nn/dsl/TransformerDslKt {
 	public static final fun embedding (Lsk/ainet/lang/nn/dsl/StageImpl;IILjava/lang/String;)V
 	public static synthetic fun embedding$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDslImpl;IILjava/lang/String;ILjava/lang/Object;)V
 	public static synthetic fun embedding$default (Lsk/ainet/lang/nn/dsl/StageImpl;IILjava/lang/String;ILjava/lang/Object;)V
+	public static final fun gatedDeltaNet (Lsk/ainet/lang/nn/dsl/StageImpl;IIIILsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;IFZLjava/lang/String;)V
+	public static synthetic fun gatedDeltaNet$default (Lsk/ainet/lang/nn/dsl/StageImpl;IIIILsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;IFZLjava/lang/String;ILjava/lang/Object;)V
 	public static final fun geGluFFN (Lsk/ainet/lang/nn/dsl/NeuralNetworkDslImpl;IILjava/lang/String;)V
 	public static final fun geGluFFN (Lsk/ainet/lang/nn/dsl/StageImpl;IILjava/lang/String;)V
 	public static synthetic fun geGluFFN$default (Lsk/ainet/lang/nn/dsl/NeuralNetworkDslImpl;IILjava/lang/String;ILjava/lang/Object;)V
@@ -207,6 +209,35 @@ public final class sk/ainet/lang/nn/transformer/DecoderMemoryCost : sk/ainet/lan
 public final class sk/ainet/lang/nn/transformer/DecoderMemoryCost$Companion {
 	public final fun uniform (IIIIIIIILsk/ainet/lang/memory/Format;)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
 	public static synthetic fun uniform$default (Lsk/ainet/lang/nn/transformer/DecoderMemoryCost$Companion;IIIIIIIILsk/ainet/lang/memory/Format;ILjava/lang/Object;)Lsk/ainet/lang/nn/transformer/DecoderMemoryCost;
+}
+
+public final class sk/ainet/lang/nn/transformer/DeltaNetHeadOrder : java/lang/Enum {
+	public static final field GROUPED Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public static final field TILED Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public static fun values ()[Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+}
+
+public final class sk/ainet/lang/nn/transformer/GatedDeltaNet : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters, sk/ainet/lang/nn/transformer/PaddedBatchAware {
+	public static final field CONV_COST I
+	public static final field MIN_PARALLEL_COST J
+	public fun <init> (IIIIIDLsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZLjava/lang/String;Lkotlin/reflect/KClass;)V
+	public synthetic fun <init> (IIIIIDLsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZLjava/lang/String;Lkotlin/reflect/KClass;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getConvKernel ()I
+	public final fun getDim ()I
+	public final fun getEps ()D
+	public final fun getHeadOrder ()Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public final fun getKeyHeads ()I
+	public final fun getMergedProjections ()Z
+	public fun getModules ()Ljava/util/List;
+	public fun getName ()Ljava/lang/String;
+	public fun getPaddedBatch ()Lsk/ainet/lang/nn/transformer/PaddedBatch;
+	public fun getParams ()Ljava/util/List;
+	public final fun getState ()Lsk/ainet/lang/nn/transformer/RecurrentState;
+	public final fun getStateSize ()I
+	public final fun getValueHeads ()I
+	public fun setPaddedBatch (Lsk/ainet/lang/nn/transformer/PaddedBatch;)V
 }
 
 public final class sk/ainet/lang/nn/transformer/GeGLUFFN : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters {
