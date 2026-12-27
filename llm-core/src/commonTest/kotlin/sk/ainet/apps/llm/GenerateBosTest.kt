@@ -1,8 +1,9 @@
 package sk.ainet.apps.llm
 
-import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.FP32
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,7 +16,7 @@ class GenerateBosTest {
         override fun reset() = fed.clear()
         override fun forward(tokenId: Int): Tensor<FP32, Float> {
             fed += tokenId
-            return CpuExecutionContext().fromFloatArray(Shape(3), FP32::class, floatArrayOf(0f, 1f, 0f))
+            return DataTensor(DenseFloatArrayTensorData(Shape(3), floatArrayOf(0f, 1f, 0f)), FP32::class)
         }
     }
 
