@@ -54,37 +54,64 @@ internal object DeltaNetKernel {
     }
 
     /**
-     * One token of one head. With memory `S` (`[size, size]`, a row per key element):
-     * `S = S * fade`, `delta = (v - S'k) * rate`, `S = S + k delta'`, `out = S'q`.
+     * The arrays of one head's delta rule, `size` long. A memory row is copied to [row] and back: when
+     * all arrays of a loop share one index, the JIT knows that they cannot overlap and uses vectors.
+     */
+    class Scratch(size: Int) {
+        val row = FloatArray(size)
+        val recalled = FloatArray(size)
+        val delta = FloatArray(size)
+        val answer = FloatArray(size)
+    }
+
+    /** `recalled = S'k` for the memory `S` (`[size, size]`, a row per key element) at [at]. */
+    fun recall(memory: FloatArray, at: Int, size: Int, mixed: FloatArray, k: Int, scratch: Scratch) {
+        val row = scratch.row
+        val recalled = scratch.recalled
+        recalled.fill(0f)
+        for (i in 0 until size) {
+            memory.copyInto(row, 0, at + i * size, at + (i + 1) * size)
+            addScaled(recalled, row, mixed[k + i])
+        }
+    }
+
+    /**
+     * One token of one head, after [recall] with its key:
+     * `delta = (v - fade * recalled) * rate`, `S = S * fade + k delta'`, `out = S'q`.
+     *
+     * The same pass over the memory does the [recall] of the next token, whose key is at [nextK]; a
+     * negative [nextK] stands for no next token.
      */
     fun step(
         memory: FloatArray, at: Int, size: Int,
-        mixed: FloatArray, q: Int, k: Int, v: Int,
+        mixed: FloatArray, q: Int, k: Int, v: Int, nextK: Int,
         fade: Float, rate: Float,
-        delta: FloatArray, out: FloatArray, outAt: Int,
+        scratch: Scratch, out: FloatArray, outAt: Int,
     ) {
-        for (j in 0 until size) delta[j] = 0f
+        val row = scratch.row
+        val recalled = scratch.recalled
+        val delta = scratch.delta
+        val answer = scratch.answer
+        for (j in 0 until size) delta[j] = (mixed[v + j] - recalled[j] * fade) * rate
+        answer.fill(0f)
+        recalled.fill(0f)
         for (i in 0 until size) {
-            val row = at + i * size
-            val ki = mixed[k + i]
-            for (j in 0 until size) {
-                val m = memory[row + j] * fade
-                memory[row + j] = m
-                delta[j] += m * ki
-            }
+            val rowAt = at + i * size
+            memory.copyInto(row, 0, rowAt, rowAt + size)
+            fadeAndAdd(row, fade, delta, mixed[k + i])
+            row.copyInto(memory, rowAt)
+            addScaled(answer, row, mixed[q + i])
+            if (nextK >= 0) addScaled(recalled, row, mixed[nextK + i])
         }
-        for (j in 0 until size) delta[j] = (mixed[v + j] - delta[j]) * rate
-        for (j in 0 until size) out[outAt + j] = 0f
-        for (i in 0 until size) {
-            val row = at + i * size
-            val ki = mixed[k + i]
-            val qi = mixed[q + i]
-            for (j in 0 until size) {
-                val m = memory[row + j] + ki * delta[j]
-                memory[row + j] = m
-                out[outAt + j] += m * qi
-            }
-        }
+        answer.copyInto(out, outAt)
+    }
+
+    private fun addScaled(to: FloatArray, x: FloatArray, factor: Float) {
+        for (j in 0 until minOf(to.size, x.size)) to[j] += x[j] * factor
+    }
+
+    private fun fadeAndAdd(to: FloatArray, fade: Float, x: FloatArray, factor: Float) {
+        for (j in 0 until minOf(to.size, x.size)) to[j] = to[j] * fade + x[j] * factor
     }
 
     /** RMS norm with [weight], times SiLU of the gate, in place. */

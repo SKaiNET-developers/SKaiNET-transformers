@@ -197,20 +197,24 @@ public class GatedDeltaNet<T : DType, V>(
         }
         val ratio = valueHeads / keyHeads
         parallel(sched, valueHeads, step.tokens.toLong() * valueHeads * stateSize * stateSize) { from, to ->
-            val delta = FloatArray(stateSize)
+            val scratch = DeltaNetKernel.Scratch(stateSize)
             for (head in from until to) {
                 val keyHead = if (headOrder == DeltaNetHeadOrder.GROUPED) head / ratio else head % keyHeads
+                val memoryAt = head * stateSize * stateSize
+                val key = keyWidth + keyHead * stateSize
+                DeltaNetKernel.recall(state.memory, memoryAt, stateSize, mixed, key, scratch)
                 for (t in 0 until step.tokens) {
                     val row = t * channels
                     val perHead = t * step.headStride + head
                     val outAt = t * valueWidth + head * stateSize
                     DeltaNetKernel.step(
-                        memory = state.memory, at = head * stateSize * stateSize, size = stateSize,
-                        mixed = mixed, q = row + keyHead * stateSize, k = row + keyWidth + keyHead * stateSize,
+                        memory = state.memory, at = memoryAt, size = stateSize,
+                        mixed = mixed, q = row + keyHead * stateSize, k = row + key,
                         v = row + 2 * keyWidth + head * stateSize,
+                        nextK = if (t + 1 < step.tokens) row + channels + key else -1,
                         fade = DeltaNetKernel.fade(w.decay[head], step.decay[step.decayOffset + perHead] + w.dtBias[head]),
                         rate = DeltaNetKernel.sigmoid(step.rate[step.rateOffset + perHead]),
-                        delta = delta, out = out, outAt = outAt,
+                        scratch = scratch, out = out, outAt = outAt,
                     )
                     DeltaNetKernel.normAndGate(
                         out, outAt, stateSize, w.norm, eps,
