@@ -30,10 +30,16 @@ headers record the exact oracle build and commands.
 |`llamaNetwork()`
 
 |Qwen
-|Qwen2, Qwen2.5, Qwen3 (Qwen3.5 is refused: its Gated DeltaNet layers are not implemented)
+|Qwen2, Qwen2.5, Qwen3
 |mainline llama.cpp — full greedy text equality on both variants (Qwen2.5-0.5B-Instruct Q8_0 with attention biases; Qwen3-1.7B Q8_0 with QK-norm)
 |Yes
 |`qwenNetwork()`
+
+|Qwen 3.5 / 3.6
+|Qwen3.5 and dense Qwen3.6, text only. No mixture-of-experts variant.
+|mainline llama.cpp — greedy text equality on three prompts (Qwen3.5-0.8B Q8_0 as a repeatable test; Qwen3.6-27B Q4_K_M checked by hand)
+|Yes
+|`qwen35Network()`
 
 |Gemma
 |Gemma 3 (FunctionGemma), Gemma 4. Gemma 2 has no supported path.

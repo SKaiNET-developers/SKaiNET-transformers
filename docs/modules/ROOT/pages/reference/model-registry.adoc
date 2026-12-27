@@ -29,7 +29,7 @@ enum class ModelFamily(
 |Qwen
 |Yes
 |`qwen`
-|`qwen2`, `qwen3`. `qwen35` is recognised as Qwen, but the weight loader refuses it: its Gated DeltaNet layers are not implemented
+|`qwen2`, `qwen3`, and `qwen35` (Qwen 3.5 and dense Qwen 3.6, loaded by `Qwen35NetworkLoader`). `qwen35moe` is refused
 
 |`GEMMA`
 |Gemma

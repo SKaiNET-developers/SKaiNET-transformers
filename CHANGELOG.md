@@ -11,18 +11,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to 27B.
+
+### Added
+
+- **Qwen 3.5 and 3.6 text models** (`qwen35` in GGUF, `qwen3_5_text` in Hugging Face files). Every fourth layer is gated
+  attention and the others are Gated DeltaNet, a linear attention with a fixed-size memory. `Qwen35NetworkLoader` reads
+  both GGUF tensor layouts in circulation and sharded SafeTensors; `skainet-decode`, `skainet-cli`, `kllama` and
+  `KLlamaJava` pick it for a `qwen35` GGUF file. Greedy text equals mainline llama.cpp on three prompts each for
+  Qwen3.5-0.8B Q8_0 (32 tokens) and Qwen3.6-27B Q4_K_M (64 tokens). Not supported: images, multi-token prediction,
+  the mixture-of-experts variant (`qwen35moe`, still refused with a message) and export of these layers to StableHLO.
+- **Chat template and tool calls of Qwen 3.5 and 3.6** (`Qwen35ToolCallingSupport`), chosen by architecture. Thinking is
+  off by default.
+- **Building blocks for hybrid decoders** in `transformer-core` and `llm-core`: `GatedDeltaNet`, an output gate for
+  `MultiHeadAttention`, a contiguous partial `RoPE` layout, and a layer kind per layer in the shared decoder network.
+  They are checked against reference values computed with the Hugging Face modules.
+- **`OptimizedLLMRuntime.snapshot()` and `restore()`** save and bring back the state of every layer. `KVCache` implements the
+  new `LayerState`; cache types that cannot do it throw a clear error.
+- **`scripts/decode-baseline.sh` takes a heap size** as its fourth argument, for models that need more than 4 GB.
+
 ### Changed
 
+- **Prompts are read in chunks of 64 tokens**, and the output head runs only for the last one. On Qwen3.5-0.8B Q8_0 a prompt
+  of 1,024 tokens takes 12.9 s instead of 52.5 s (i7-9750H), with the same tokens.
+- **GGUF files over 2 GB are memory-mapped on the JVM**, one tensor at a time. Before, their weights went to the heap and
+  were repacked for every token: Qwen3.5-4B Q4_K_M goes from 1.7 s to 0.28 s per token. Mapped Q4_K weights use a kernel that
+  rounds activations to 8 bits, so where two tokens are almost equally likely the choice can differ from llama.cpp.
+- **`HYBRID` compilation leaves some attention layers uncompiled**: gated ones, and those whose query width differs from the
+  model width. The compiled path split their projections at the wrong size.
 - **Built against engine 1.0.0-beta01** (was 0.70.0). The engine renamed `MLP` to `Sequential`; the only use here was
   the shape inference registry. The modules that use the engine's shared storage, memory and tracing API opt in to
   `@InternalSkainetApi` and `@ExperimentalSkainetApi`, in one list in the root `build.gradle.kts`.
 
 ### Fixed
 
-- **A Qwen3.5 file is refused instead of run as Qwen3.** The loaders accepted the GGUF architecture `qwen35` and built
-  the standard Qwen3 network, which has no Gated DeltaNet layers. `DecoderGgufWeightLoader` now fails with a message
-  that says so, for `qwen35` and `qwen35moe`, also when the caller lists the architecture as accepted.
-  `QWEN_ARCHITECTURES` no longer contains `qwen35`, and the docs no longer list Qwen3.5 as supported.
+- **Qwen 3.5 files are tokenized with their own split pattern** (`tokenizer.ggml.pre` = `qwen35`). They were split like
+  GPT-2, which gave wrong ids for 12 of 28 test texts.
+- **`add_bos_token = false` is honoured**: no BOS token is put in front of the prompt when the file says so, or has none.
 - **`skainet-decode` runs a model whose tokenizer has no BOS token.** It prepended the id `-1` and failed in the
   embedding, for example on a Qwen3 GGUF without `tokenizer.ggml.bos_token_id`.
 

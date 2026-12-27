@@ -93,6 +93,7 @@ Honest status — see the project-status note at the top of this README.
 |---|---|
 | **Llama / Mistral** | Verified: `LlamaGoldenTokenParityTest` asserts **full greedy text equality against mainline llama.cpp** on Llama-3.2-1B-Instruct Q8_0, on the DSL path the CLIs ship; smoke rows exercise the same path. |
 | **Qwen 2 / 2.5 / 3** | Verified: `QwenGoldenTokenParityTest` asserts **full greedy text equality against mainline llama.cpp** for both family variants — Qwen2.5-0.5B-Instruct Q8_0 (attention projection biases) and Qwen3-1.7B Q8_0 (QK-norm); smoke rows for both. |
+| **Qwen 3.5 / 3.6** | Text generation for the dense models (gated attention + Gated DeltaNet), GGUF in the CLIs and `KLlamaJava`, sharded SafeTensors through the loader. `Qwen35GoldenTokenParityTest` asserts **greedy text equality against mainline llama.cpp** on Qwen3.5-0.8B Q8_0; Qwen3.6-27B Q4_K_M was compared by hand (three prompts, 64 tokens). No images, no mixture-of-experts variant, no StableHLO export. |
 | **Gemma 3 / 4** | Verified: `Gemma4ChatGoldenTokenTest` asserts golden-token parity against llama.cpp on Gemma-4 E2B GGUF; gemma3 (FunctionGemma) and gemma4 checkpoints run the same DSL lane (`gemmaNetwork()`), GGUF and SafeTensors. **Gemma 2 has no supported path** (the CLI refuses it loudly). |
 | **Gemma 3n** | Verified: `Gemma3nGoldenTokenParityTest` asserts **full greedy text equality against mainline llama.cpp** on gemma-3n-E2B-it Q4_K_M — the DSL lane (`gemma3nNetwork()`: AltUp × 4 streams, Laurel, activation sparsity, PLE, shared KV) with packed/MAPPED loading. Exports StableHLO for the IREE mobile path (`exportGemma3n`); see `docs/…/explanation/gemma3n.adoc`. |
 | **Apertus** | Verified: `ApertusGoldenTokenParityTest` asserts **full greedy text equality against mainline llama.cpp** on Apertus-8B-Instruct Q4_K_S — QK-norm, xIELU per-layer activations and the ungated FFN exercised end-to-end. |
@@ -425,7 +426,8 @@ reference example.
 | Family | Provider (`family`) | Mode | Tool-call wire format | Detected from |
 |---|---|---|---|---|
 | Llama 3.x | `llama3` | NATIVE | bare JSON (`{"name": ..., "parameters": ...}`), legacy `<function=...>` selectable | arch `llama`, `<\|start_header_id\|>` in template |
-| Qwen 2.5 / 3 | `qwen` | NATIVE | Hermes `<tool_call>` JSON | arch `qwen*`, `Qwen` in template |
+| Qwen 2.5 / 3 | `qwen` | NATIVE | Hermes `<tool_call>` JSON | arch `qwen*` except `qwen35`, `Qwen` in template |
+| Qwen 3.5 / 3.6 | `qwen35` | NATIVE | XML `<tool_call><function=…><parameter=…>` | arch `qwen35` |
 | Gemma 2 / 3 | `gemma` | NATIVE | `functionCall` JSON | arch `gemma*`, `<start_of_turn>` |
 | Gemma 4 | `gemma4` | NATIVE | Gemma 4 template format | arch `gemma4`, `<\|turn>` marker |
 | FunctionGemma | `functiongemma` | NATIVE | compact `<tool_N>(k="v")<end>` tokens | registered by `:llm-runtime:gemma-iree` |

@@ -85,9 +85,9 @@ Some architectures have components the DSL cannot express:
 
 These use `DecoderRuntime` directly.
 
-*Qwen3.5* is not supported yet. It interleaves Gated DeltaNet layers (linear attention with causal 1D
-convolution) with attention. Neither the DSL nor a hand-coded runtime in this repository implements them, and the
-weight loader refuses a `qwen35` file.
+*Qwen 3.5* needed new building blocks, not a hand-coded runtime. Three of every four layers are Gated DeltaNet
+(linear attention with a causal 1D convolution). `GatedDeltaNet` is a DSL module whose state update is a kernel over
+float arrays. It runs in `DIRECT` mode only: tracing it would lose the state, so `OPTIMIZED` mode refuses such a model.
 
 The goal is to extend the DSL to support these patterns over time.
 
@@ -133,7 +133,7 @@ The goal is to extend the DSL to support these patterns over time.
 |`gemma3nNetwork()`
 |DSL lane for GGUF (AltUp/Laurel/sparsity/PLE as DSL modules, parity-gated); legacy runtime remains for SafeTensors only
 
-|Qwen3.5
-|_none_
-|Not supported (Gated DeltaNet)
+|Qwen 3.5 / 3.6
+|`qwen35Network()`
+|Call of the shared `decoderTransformerNetwork()` with a kind per layer (gated attention, Gated DeltaNet)
 |===
