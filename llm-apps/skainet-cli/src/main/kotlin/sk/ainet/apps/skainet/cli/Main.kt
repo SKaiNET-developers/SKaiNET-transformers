@@ -6,6 +6,7 @@ import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
+import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.Tokenizer
 import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.decoderMemoryCost
@@ -473,6 +474,11 @@ fun main(args: Array<String>) {
         // The Tokenizer interface doesn't add special tokens, so that other callers can handle
         // chat templates themselves. Gemma 4 is trained with BOS at position 0; Qwen has none.
         val promptTokens = tokenizer.encodeWithBos(promptText, modelInfo.fields)
+        // Chunks are checked against single steps for the Llama and Qwen decoders only.
+        val prefill = when (modelInfo.identity.family) {
+            "gemma", "apertus", "bitnet" -> PrefillStrategy.Autoregressive
+            else -> PrefillStrategy.Batched()
+        }
 
         println("Generating ${cliArgs.steps} tokens with temperature=${cliArgs.temperature}...")
         println("---")
@@ -500,7 +506,10 @@ fun main(args: Array<String>) {
                 }
             } else {
                 // The prompt has its BOS token already, if the model takes one.
-                runtime.generate(prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1) { id ->
+                runtime.generate(
+                    prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1,
+                    prefillStrategy = prefill,
+                ) { id ->
                     print(tokenizer.decode(id))
                 }
             }

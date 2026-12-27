@@ -5,6 +5,7 @@ import sk.ainet.apps.kllama.LlamaLoadConfig
 import sk.ainet.models.llama.LlamaConfigParser
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
+import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.Tokenizer
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.models.llama.LlamaRuntime
@@ -580,7 +581,10 @@ fun main(args: Array<String>) {
 
         val elapsed = measureTime {
             // The prompt has its BOS token already, if the model takes one.
-            runtime.generate(prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1) { id ->
+            runtime.generate(
+                prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1,
+                prefillStrategy = PrefillStrategy.Batched(),
+            ) { id ->
                 print(tokenizer.decode(id))
             }
         }.inWholeMilliseconds

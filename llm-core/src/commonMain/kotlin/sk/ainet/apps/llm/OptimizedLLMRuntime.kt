@@ -13,9 +13,11 @@ import sk.ainet.lang.graph.recording
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.nn.Module
+import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.nn.transformer.LayerState
 import sk.ainet.lang.nn.transformer.LayerStateSnapshot
 import sk.ainet.lang.nn.transformer.RecurrentState
+import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.DataTensor
@@ -112,7 +114,7 @@ public class OptimizedLLMRuntime<T : DType>(
         modelVocabSize = info.vocabSize
         modelSeqLen = info.seqLen
         modelNLayers = info.nLayers
-        if (mode == OptimizedLLMMode.OPTIMIZED) requireTraceableState()
+        if (mode == OptimizedLLMMode.OPTIMIZED) requireTraceableState() else ChunkMatmulKernel.install()
     }
 
     // ---- Forward scope (#343): per-step activation slab on the DIRECT path ----
@@ -251,14 +253,18 @@ public class OptimizedLLMRuntime<T : DType>(
         val data = DenseFloatArrayTensorData<T>(shape, FloatArray(tokenIds.size) { tokenIds[it].toFloat() })
         val input: Tensor<T, Float> = DataTensor(data = data, dtype = dtype)
         val fctx = stepCtx()
-        val full = model.forward(input, fctx)
-        position += tokenIds.size
-
-        // Slice the last row [N-1, :] → [vocab]. Match the single-token
-        // contract so callers don't need to know whether they got a
-        // batched vs single-step result.
+        // Only the last row's logits are returned, so a network that ends in a plain projection
+        // runs it on that row alone: N rows of a large vocabulary cost more than several layers.
         val n = tokenIds.size
-        val lastRow = fctx.ops.narrow(full, 0, n - 1, 1)
+        val head = model.modules.lastOrNull() as? VoidDense<T, Float>
+        val lastRow = if (model is Sequential && head != null) {
+            var hidden: Tensor<T, Float> = input
+            for (module in model.modules.dropLast(1)) hidden = module.forward(hidden, fctx)
+            head.forward(fctx.ops.narrow(hidden, 0, n - 1, 1), fctx)
+        } else {
+            fctx.ops.narrow(model.forward(input, fctx), 0, n - 1, 1)
+        }
+        position += n
         return lastRow
     }
 

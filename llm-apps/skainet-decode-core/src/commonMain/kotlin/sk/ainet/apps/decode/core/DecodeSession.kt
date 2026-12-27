@@ -3,6 +3,7 @@ package sk.ainet.apps.decode.core
 import sk.ainet.apps.llm.GGUFModelInfo
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
+import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.sampleFromTensor
@@ -137,9 +138,13 @@ public class DecodeSession(
         onGenerationStart()
 
         // Prompt ingestion under one prefill span — logits of all but the last prompt token are
-        // discarded, so their forwards are pure ingestion.
+        // discarded, so their forwards are pure ingestion. BitNet reads its prompt token by token:
+        // its ternary kernels gain nothing from a chunk.
         sink.prefill(tokens = promptTokens.size - 1) {
-            for (p in 0 until promptTokens.size - 1) runtime.forward(promptTokens[p])
+            val chunk = if (family == "bitnet") 1 else PrefillStrategy.Batched().maxBatch
+            for (from in 0 until promptTokens.size - 1 step chunk) {
+                runtime.forwardBatched(promptTokens.copyOfRange(from, minOf(from + chunk, promptTokens.size - 1)))
+            }
         }
 
         val text = StringBuilder()

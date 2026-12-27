@@ -72,6 +72,8 @@ kotlin {
                 // against a real ExecutionContext (otherwise tensor ops are
                 // VoidOps stubs). Mirrors the wiring in `llm-inference/*`.
                 implementation(libs.skainet.backend.cpu)
+                // Native kernels: ChunkMatmulKernel runs only with the dense FP32 kernel they bring.
+                implementation(libs.skainet.backend.nativeCpu)
             }
         }
 
