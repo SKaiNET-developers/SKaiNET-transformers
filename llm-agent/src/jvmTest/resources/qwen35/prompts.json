@@ -1,0 +1,1462 @@
+[
+ {
+  "name": "qwen3.5-0.8b: user only",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": " Hi there \n"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>user\nHi there<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: user only",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": " Hi there \n"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>user\nHi there<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: system and history",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "Hi"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nold thought\n</think>\n\nHello!"
+   },
+   {
+    "role": "user",
+    "content": "Again"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\nHello!<|im_end|>\n<|im_start|>user\nAgain<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: system and history",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "Hi"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nold thought\n</think>\n\nHello!"
+   },
+   {
+    "role": "user",
+    "content": "Again"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\nHello!<|im_end|>\n<|im_start|>user\nAgain<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tools",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tools",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tools and system",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief.\n"
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tools and system",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief.\n"
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tool turn",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp/a b",
+        "days": 7
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "abc fix\ndef add"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp/a b\n</parameter>\n<parameter=days>\n7\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nabc fix\ndef add\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: tool turn",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp/a b",
+        "days": 7
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "abc fix\ndef add"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp/a b\n</parameter>\n<parameter=days>\n7\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nabc fix\ndef add\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: two calls with text and results",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "Looking.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp"
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": [
+         "a",
+         {
+          "b": 1
+         }
+        ],
+        "o": {
+         "k": "v",
+         "n": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "one"
+   },
+   {
+    "role": "tool",
+    "content": "two"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nboth done\n</think>\n\nDone."
+   },
+   {
+    "role": "user",
+    "content": "Thanks"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\nLooking.\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search>\n<parameter=q>\n[\"a\", {\"b\": 1}]\n</parameter>\n<parameter=o>\n{\"k\": \"v\", \"n\": [1, 2]}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\none\n</tool_response>\n<tool_response>\ntwo\n</tool_response><|im_end|>\n<|im_start|>assistant\nDone.<|im_end|>\n<|im_start|>user\nThanks<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: two calls with text and results",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "Looking.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp"
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": [
+         "a",
+         {
+          "b": 1
+         }
+        ],
+        "o": {
+         "k": "v",
+         "n": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "one"
+   },
+   {
+    "role": "tool",
+    "content": "two"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nboth done\n</think>\n\nDone."
+   },
+   {
+    "role": "user",
+    "content": "Thanks"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\nLooking.\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search>\n<parameter=q>\n[\"a\", {\"b\": 1}]\n</parameter>\n<parameter=o>\n{\"k\": \"v\", \"n\": [1, 2]}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\none\n</tool_response>\n<tool_response>\ntwo\n</tool_response><|im_end|>\n<|im_start|>assistant\nDone.<|im_end|>\n<|im_start|>user\nThanks<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: thinking kept after the question",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Q"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nneed a tool\n</think>\n\n",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": "x"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "r"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nQ<|im_end|>\n<|im_start|>assistant\n<think>\nneed a tool\n</think>\n\n<tool_call>\n<function=search>\n<parameter=q>\nx\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nr\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.5-0.8b: thinking kept after the question",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Q"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nneed a tool\n</think>\n\n",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": "x"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "r"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nQ<|im_end|>\n<|im_start|>assistant\n<think>\nneed a tool\n</think>\n\n<tool_call>\n<function=search>\n<parameter=q>\nx\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nr\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: user only",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": " Hi there \n"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>user\nHi there<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: user only",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": " Hi there \n"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>user\nHi there<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: system and history",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "Hi"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nold thought\n</think>\n\nHello!"
+   },
+   {
+    "role": "user",
+    "content": "Again"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\nHello!<|im_end|>\n<|im_start|>user\nAgain<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: system and history",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "Hi"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nold thought\n</think>\n\nHello!"
+   },
+   {
+    "role": "user",
+    "content": "Again"
+   }
+  ],
+  "tools": [],
+  "prompt": "<|im_start|>system\nBe brief.<|im_end|>\n<|im_start|>user\nHi<|im_end|>\n<|im_start|>assistant\nHello!<|im_end|>\n<|im_start|>user\nAgain<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: tools",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: tools",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: tools and system",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief.\n"
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: tools and system",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief.\n"
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: tool turn",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp/a b",
+        "days": 7
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "abc fix\ndef add"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp/a b\n</parameter>\n<parameter=days>\n7\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nabc fix\ndef add\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: tool turn",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be brief."
+   },
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp/a b",
+        "days": 7
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "abc fix\ndef add"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT>\n\nBe brief.<|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp/a b\n</parameter>\n<parameter=days>\n7\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nabc fix\ndef add\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: two calls with text and results",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "Looking.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp"
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": [
+         "a",
+         {
+          "b": 1
+         }
+        ],
+        "o": {
+         "k": "v",
+         "n": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "one"
+   },
+   {
+    "role": "tool",
+    "content": "two"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nboth done\n</think>\n\nDone."
+   },
+   {
+    "role": "user",
+    "content": "Thanks"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\nLooking.\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search>\n<parameter=q>\n[\"a\", {\"b\": 1}]\n</parameter>\n<parameter=o>\n{\"k\": \"v\", \"n\": [1, 2]}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\none\n</tool_response>\n<tool_response>\ntwo\n</tool_response><|im_end|>\n<|im_start|>assistant\nDone.<|im_end|>\n<|im_start|>user\nThanks<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: two calls with text and results",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "What changed?"
+   },
+   {
+    "role": "assistant",
+    "content": "Looking.",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "get_recent_commits",
+       "arguments": {
+        "repo_path": "/tmp"
+       }
+      }
+     },
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": [
+         "a",
+         {
+          "b": 1
+         }
+        ],
+        "o": {
+         "k": "v",
+         "n": [
+          1,
+          2
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "one"
+   },
+   {
+    "role": "tool",
+    "content": "two"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nboth done\n</think>\n\nDone."
+   },
+   {
+    "role": "user",
+    "content": "Thanks"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nWhat changed?<|im_end|>\n<|im_start|>assistant\nLooking.\n\n<tool_call>\n<function=get_recent_commits>\n<parameter=repo_path>\n/tmp\n</parameter>\n</function>\n</tool_call>\n<tool_call>\n<function=search>\n<parameter=q>\n[\"a\", {\"b\": 1}]\n</parameter>\n<parameter=o>\n{\"k\": \"v\", \"n\": [1, 2]}\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\none\n</tool_response>\n<tool_response>\ntwo\n</tool_response><|im_end|>\n<|im_start|>assistant\nDone.<|im_end|>\n<|im_start|>user\nThanks<|im_end|>\n<|im_start|>assistant\n<think>\n"
+ },
+ {
+  "name": "qwen3.6-27b: thinking kept after the question",
+  "thinking": false,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Q"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nneed a tool\n</think>\n\n",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": "x"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "r"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nQ<|im_end|>\n<|im_start|>assistant\n<think>\nneed a tool\n</think>\n\n<tool_call>\n<function=search>\n<parameter=q>\nx\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nr\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+ },
+ {
+  "name": "qwen3.6-27b: thinking kept after the question",
+  "thinking": true,
+  "messages": [
+   {
+    "role": "user",
+    "content": "Q"
+   },
+   {
+    "role": "assistant",
+    "content": "<think>\nneed a tool\n</think>\n\n",
+    "tool_calls": [
+     {
+      "type": "function",
+      "function": {
+       "name": "search",
+       "arguments": {
+        "q": "x"
+       }
+      }
+     }
+    ]
+   },
+   {
+    "role": "tool",
+    "content": "r"
+   }
+  ],
+  "tools": [
+   {
+    "type": "function",
+    "function": {
+     "name": "get_recent_commits",
+     "description": "Commits of a repository, newest first",
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "repo_path": {
+        "type": "string",
+        "description": "Path to the \"repo\""
+       },
+       "days": {
+        "type": "integer"
+       }
+      },
+      "required": [
+       "repo_path"
+      ]
+     }
+    }
+   },
+   {
+    "type": "function",
+    "function": {
+     "name": "search",
+     "description": "Größe & <tags>",
+     "parameters": {
+      "type": "object",
+      "properties": {}
+     }
+    }
+   }
+  ],
+  "prompt": "<|im_start|>system\n# Tools\n\nYou have access to the following functions:\n\n<tools>\n{\"type\": \"function\", \"function\": {\"name\": \"get_recent_commits\", \"description\": \"Commits of a repository, newest first\", \"parameters\": {\"type\": \"object\", \"properties\": {\"repo_path\": {\"type\": \"string\", \"description\": \"Path to the \\\"repo\\\"\"}, \"days\": {\"type\": \"integer\"}}, \"required\": [\"repo_path\"]}}}\n{\"type\": \"function\", \"function\": {\"name\": \"search\", \"description\": \"Größe & <tags>\", \"parameters\": {\"type\": \"object\", \"properties\": {}}}}\n</tools>\n\nIf you choose to call a function ONLY reply in the following format with NO suffix:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n<parameter=example_parameter_2>\nThis is the value for the second parameter\nthat can span\nmultiple lines\n</parameter>\n</function>\n</tool_call>\n\n<IMPORTANT>\nReminder:\n- Function calls MUST follow the specified format: an inner <function=...></function> block must be nested within <tool_call></tool_call> XML tags\n- Required parameters MUST be specified\n- You may provide optional reasoning for your function call in natural language BEFORE the function call, but NOT after\n- If there is no function call available, answer the question like normal with your current knowledge and do not tell the user about function calls\n</IMPORTANT><|im_end|>\n<|im_start|>user\nQ<|im_end|>\n<|im_start|>assistant\n<think>\nneed a tool\n</think>\n\n<tool_call>\n<function=search>\n<parameter=q>\nx\n</parameter>\n</function>\n</tool_call><|im_end|>\n<|im_start|>user\n<tool_response>\nr\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\n"
+ }
+]

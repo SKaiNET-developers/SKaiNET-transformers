@@ -5,7 +5,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Chat template for Qwen 3 / 3.5 family models with native tool calling, faithful to the
+ * Chat template for Qwen 3 family models with native tool calling, faithful to the
  * `chat_template` shipped in the official Qwen3 tokenizer configs (verified against
  * `Qwen/Qwen3-0.6B`). Qwen 2.5 instruct models use the same ChatML + Hermes-style contract.
  *
