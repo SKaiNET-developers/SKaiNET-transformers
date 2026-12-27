@@ -90,6 +90,8 @@ public fun <T : DType, V> buildRopeCosSin(
         val (c, s) = when (rope.mode) {
             RoPEMode.SPLIT_HALF -> rope.buildSplitHalfCosSin(position, rows)
             RoPEMode.INTERLEAVED -> rope.buildInterleavedCosSin(position, rows)
+            RoPEMode.SPLIT_HALF_CONTIGUOUS ->
+                throw UnsupportedOperationException("buildRopeCosSin: ${rope.mode} is not supported in KV-cache graphs")
         }
         val shape = Shape(rows, rope.headDim)
         return RopeTables(ctx.fromFloatArray(shape, dtype, c), ctx.fromFloatArray(shape, dtype, s))

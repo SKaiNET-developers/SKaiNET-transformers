@@ -33,7 +33,7 @@ public abstract class KVCache<T : DType, V>(
     public val nKVHeads: Int,
     public val headDim: Int,
     override val name: String = "KVCache"
-) : Module<T, V>() {
+) : Module<T, V>(), LayerState {
 
     override val modules: List<Module<T, V>> = emptyList()
 
@@ -55,7 +55,14 @@ public abstract class KVCache<T : DType, V>(
     ): Pair<Tensor<T, V>, Tensor<T, V>>
 
     /** Reset the cache (e.g. at start of new sequence). */
-    public abstract fun reset()
+    abstract override fun reset()
+
+    /** Supported by [AppendKVCache] and [PositionalKVCache]; the other variants throw. */
+    override fun snapshot(): LayerStateSnapshot =
+        throw UnsupportedOperationException("$name (${this::class.simpleName}): snapshot is not supported by this KV cache")
+
+    override fun restore(snapshot: LayerStateSnapshot): Unit =
+        throw UnsupportedOperationException("$name (${this::class.simpleName}): restore is not supported by this KV cache")
 
     /** Current number of cached positions. */
     public abstract val position: Int
@@ -154,6 +161,29 @@ public class AppendKVCache<T : DType, V>(
         cachedValues = null
         cachePosition = 0
     }
+
+    /** Shares the history tensors: an update replaces them and never writes into them. */
+    override fun snapshot(): LayerStateSnapshot = Snapshot(cachedKeys, cachedValues, cachePosition, nKVHeads, headDim)
+
+    override fun restore(snapshot: LayerStateSnapshot) {
+        require(snapshot is Snapshot<*, *> && snapshot.nKVHeads == nKVHeads && snapshot.headDim == headDim) {
+            "$name: the snapshot is not from an AppendKVCache with $nKVHeads heads of $headDim"
+        }
+        require(snapshot.position <= maxSeqLen) { "$name: the snapshot holds ${snapshot.position} positions, more than maxSeqLen=$maxSeqLen" }
+        @Suppress("UNCHECKED_CAST")
+        val saved = snapshot as Snapshot<T, V>
+        cachedKeys = saved.keys
+        cachedValues = saved.values
+        cachePosition = saved.position
+    }
+
+    private class Snapshot<T : DType, V>(
+        val keys: Tensor<T, V>?,
+        val values: Tensor<T, V>?,
+        val position: Int,
+        val nKVHeads: Int,
+        val headDim: Int,
+    ) : LayerStateSnapshot
 
     override val position: Int get() = cachePosition
 }
@@ -547,6 +577,46 @@ public class PositionalKVCache<T : DType, V>(
         chunkValues = null
         chunkEnd = -1
     }
+
+    /** Copies the rows in use, not the whole buffer. */
+    override fun snapshot(): LayerStateSnapshot {
+        // A ring fills its rows from 0 too, so the rows in use are a prefix in both modes.
+        val rows = minOf(pos, capacity)
+        return Snapshot(copyRows(keyBuf, rows, pack = true), copyRows(valueBuf, rows, pack = true), pos, rows, nKVHeads, headDim, if (ring) capacity else null)
+    }
+
+    override fun restore(snapshot: LayerStateSnapshot) {
+        require(
+            snapshot is Snapshot && snapshot.nKVHeads == nKVHeads && snapshot.headDim == headDim &&
+                snapshot.ringCapacity == (if (ring) capacity else null),
+        ) { "$name: the snapshot is not from a PositionalKVCache with $nKVHeads heads of $headDim and the same window" }
+        require(snapshot.rows <= capacity) { "$name: the snapshot holds ${snapshot.rows} positions, more than maxSeqLen=$maxSeqLen" }
+        reset()
+        copyRows(snapshot.keys, snapshot.rows, pack = false, into = keyBuf)
+        copyRows(snapshot.values, snapshot.rows, pack = false, into = valueBuf)
+        pos = snapshot.position
+    }
+
+    /** Copy the first [rows] rows of every head between a buffer of [capacity] rows per head and a packed array. */
+    private fun copyRows(from: FloatArray, rows: Int, pack: Boolean, into: FloatArray = FloatArray(nKVHeads * rows * headDim)): FloatArray {
+        val packed = rows * headDim
+        val full = capacity * headDim
+        for (h in 0 until nKVHeads) {
+            val src = h * (if (pack) full else packed)
+            from.copyInto(into, h * (if (pack) packed else full), src, src + packed)
+        }
+        return into
+    }
+
+    private class Snapshot(
+        val keys: FloatArray,
+        val values: FloatArray,
+        val position: Int,
+        val rows: Int,
+        val nKVHeads: Int,
+        val headDim: Int,
+        val ringCapacity: Int?,
+    ) : LayerStateSnapshot
 
     override val position: Int get() = pos
 }

@@ -130,7 +130,58 @@ public class MultiHeadAttention<T : DType, V>(
     // (void) projection/bias weights carry it instead of erasing to Object — so
     // the module can be traced to a graph (and StableHLO) before weights load.
     private val dtype: KClass<T>? = null,
+    /**
+     * Qwen 3.5: `q_proj` also produces a gate, and the attention output is scaled by its sigmoid
+     * before `o_proj`. `q_proj` then has `2 * qDim` outputs, laid out per head as
+     * `[query, gate]`. QK-norm and RoPE see the query only.
+     */
+    public val outputGate: Boolean,
 ) : Module<T, V>(), ModuleParameters<T, V>, PaddedBatchAware {
+
+    /** Attention without an output gate. */
+    // A separate constructor, not a default for `outputGate`, so the signature compiled callers use stays.
+    public constructor(
+        dim: Int,
+        nHeads: Int,
+        nKVHeads: Int = nHeads,
+        causal: Boolean = true,
+        qkNorm: Boolean = false,
+        qkNormUnitOffset: Boolean = false,
+        qkNormEps: Double = 1e-5,
+        attnSubNorm: Boolean = false,
+        attnSubNormEps: Double = 1e-5,
+        attentionScale: Float? = null,
+        vNormNoScale: Boolean = false,
+        bias: Boolean = false,
+        name: String = "MultiHeadAttention",
+        rope: RoPE<T, V>? = null,
+        kvCache: KVCache<T, V>? = null,
+        explicitHeadDim: Int? = null,
+        slidingWindow: Int? = null,
+        rightContext: Int = 0,
+        dtype: KClass<T>? = null,
+    ) : this(
+        dim = dim,
+        nHeads = nHeads,
+        nKVHeads = nKVHeads,
+        causal = causal,
+        qkNorm = qkNorm,
+        qkNormUnitOffset = qkNormUnitOffset,
+        qkNormEps = qkNormEps,
+        attnSubNorm = attnSubNorm,
+        attnSubNormEps = attnSubNormEps,
+        attentionScale = attentionScale,
+        vNormNoScale = vNormNoScale,
+        bias = bias,
+        name = name,
+        rope = rope,
+        kvCache = kvCache,
+        explicitHeadDim = explicitHeadDim,
+        slidingWindow = slidingWindow,
+        rightContext = rightContext,
+        dtype = dtype,
+        outputGate = false,
+    )
 
     /**
      * The layout of a flattened padded batch for the current forward (see [PaddedBatch]), or
@@ -142,6 +193,7 @@ public class MultiHeadAttention<T : DType, V>(
     override var paddedBatch: PaddedBatch? = null
 
     init {
+        require(!(outputGate && attnSubNorm)) { "MultiHeadAttention: outputGate and attnSubNorm cannot be combined" }
         require(rightContext >= 0) { "MultiHeadAttention: rightContext must be >= 0, got $rightContext" }
         if (slidingWindow != null) {
             require(slidingWindow > 0) {
@@ -163,6 +215,9 @@ public class MultiHeadAttention<T : DType, V>(
     public val headDim: Int = explicitHeadDim ?: (dim / nHeads)
     public val qDim: Int = headDim * nHeads
     public val kvDim: Int = headDim * nKVHeads
+
+    /** Outputs of `q_proj`: [qDim], or twice that with an [outputGate]. */
+    private val qProjDim: Int = if (outputGate) 2 * qDim else qDim
 
     // Weight parameters — placeholder tensors, replaced by WeightMapper
     @Suppress("UNCHECKED_CAST")
@@ -200,8 +255,8 @@ public class MultiHeadAttention<T : DType, V>(
     private val oWIdx = if (bias) 6 else 3
 
     override val params: List<ModuleParameter<T, V>> = buildList {
-        add(voidWeight("$name.q_proj.weight", qDim, dim))
-        if (bias) add(voidBias("$name.q_proj.bias", qDim))
+        add(voidWeight("$name.q_proj.weight", qProjDim, dim))
+        if (bias) add(voidBias("$name.q_proj.bias", qProjDim))
         add(voidWeight("$name.k_proj.weight", kvDim, dim))
         if (bias) add(voidBias("$name.k_proj.bias", kvDim))
         add(voidWeight("$name.v_proj.weight", kvDim, dim))
@@ -364,6 +419,15 @@ public class MultiHeadAttention<T : DType, V>(
             v = ops.add(v, params[vWIdx + 1].value)
         }
 
+        var gate: Tensor<T, V>? = null
+        if (outputGate) {
+            // [rows, nHeads, query | gate] → two [rows, qDim]; from here on `q` is an ordinary query.
+            val rows = q.volume / qProjDim
+            val perHead = ops.reshape(q, Shape(rows, nHeads, 2 * headDim))
+            gate = ops.sigmoid(ops.reshape(ops.narrow(perHead, 2, headDim, headDim), Shape(rows, qDim)))
+            q = ops.reshape(ops.narrow(perHead, 2, 0, headDim), Shape(rows, qDim))
+        }
+
         paddedBatch?.let { batch ->
             require(!isCrossAttention && crossMask == null) {
                 "MultiHeadAttention($name): a padded batch is a self-attention layout; cross-attention is not batched"
@@ -374,7 +438,7 @@ public class MultiHeadAttention<T : DType, V>(
                 "MultiHeadAttention($name): a padded batch of ${batch.batchSize}x${batch.seqLen} expects [${batch.rows}, dim] input, got ${qInput.shape}"
             }
             val (merged, kHeads, vHeads) = paddedBatchAttention(q, k, v, batch, scale, ctx)
-            return finishFused(merged, wO, ctx, mhaDump, kHeads, vHeads)
+            return finishFused(merged, gate, wO, ctx, mhaDump, kHeads, vHeads)
         }
 
         // Reshape to multi-head and put heads first.
@@ -466,7 +530,7 @@ public class MultiHeadAttention<T : DType, V>(
             val view = PhaseProfile.time("attn.kvcache") { cache.updateInPlace(k, vReshaped, ctx) }
             if (view != null) {
                 val merged = fusedAttention(q, qSeqLen, view, scale, ctx)
-                return finishFused(merged, wO, ctx, mhaDump, k, vReshaped)
+                return finishFused(merged, gate, wO, ctx, mhaDump, k, vReshaped)
             }
         }
 
@@ -482,7 +546,7 @@ public class MultiHeadAttention<T : DType, V>(
         if (eagerFusable) {
             val view = PhaseProfile.time("attn.fused_copy") { copiedView(fullK, fullV) }
             val merged = fusedAttention(q, qSeqLen, view, scale, ctx)
-            return finishFused(merged, wO, ctx, mhaDump, fullK, fullV)
+            return finishFused(merged, gate, wO, ctx, mhaDump, fullK, fullV)
         }
 
         // Grouped-query attention is native to SDPA (SKEEP-005 phase 2): K/V stay
@@ -537,6 +601,7 @@ public class MultiHeadAttention<T : DType, V>(
         var merged = ops.reshape(swappedBack, Shape(qSeqLen, qDim))
 
         // Output projection: merged @ wO^T (+ bias if enabled)
+        gate?.let { merged = ops.multiply(merged, it) }
         subNorm?.let { merged = it.forward(merged, ctx) }
         var output = linearProject(ops, merged, wO)
         if (bias) {
@@ -670,6 +735,7 @@ public class MultiHeadAttention<T : DType, V>(
 
     private fun finishFused(
         merged0: Tensor<T, V>,
+        gate: Tensor<T, V>?,
         wO: Tensor<T, V>,
         ctx: ExecutionContext,
         mhaDump: Boolean,
@@ -678,6 +744,7 @@ public class MultiHeadAttention<T : DType, V>(
     ): AttentionKV<T, V> {
         val ops = ctx.ops
         var merged = merged0
+        gate?.let { merged = ops.multiply(merged, it) }
         subNorm?.let { merged = it.forward(merged, ctx) }
         var output = PhaseProfile.time("attn.o_proj") { linearProject(ops, merged, wO) }
         if (bias) output = ops.add(output, params[oWIdx + 1].value)

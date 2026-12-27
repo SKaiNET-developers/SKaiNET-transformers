@@ -36,6 +36,8 @@ public class CpuAttentionBackend<T : DType>(
     private val ropeType: RopeType = when (weights.metadata.ropeMode) {
         sk.ainet.lang.nn.transformer.RoPEMode.SPLIT_HALF -> RopeType.HALF_SPLIT
         sk.ainet.lang.nn.transformer.RoPEMode.INTERLEAVED -> RopeType.INTERLEAVED
+        sk.ainet.lang.nn.transformer.RoPEMode.SPLIT_HALF_CONTIGUOUS ->
+            throw IllegalArgumentException("CpuAttentionBackend has no contiguous partial RoPE")
         null -> RopeType.forArchitecture(weights.metadata.architecture)
     }
 ) : AttentionBackend<T> {

@@ -29,7 +29,15 @@ public enum class RoPEMode {
      * Pairs: (x[0], x[1]), (x[2], x[3]), ...
      * Used by LLaMA, Mistral, and most GGUF models.
      */
-    INTERLEAVED
+    INTERLEAVED,
+
+    /**
+     * Split-half inside the rotated part only: with `r` rotated dims, pairs are
+     * `(x[i], x[i + r/2])` for `i < r/2`, frequencies are `base^(-2i/r)`, and `x[r..]` passes
+     * through. Used by Qwen 3.5. [SPLIT_HALF] differs under partial rotary: it pairs across the
+     * whole head. When the whole head is rotated the two are the same.
+     */
+    SPLIT_HALF_CONTIGUOUS
 }
 
 /**
@@ -61,7 +69,8 @@ public enum class RoPEScaling {
  * @param headDim dimension of each attention head (must be even)
  * @param maxSeqLen maximum sequence length for precomputed tables
  * @param base RoPE base frequency (default 10000.0; Gemma 4 uses 1e6 for global layers)
- * @param mode pairing strategy: [RoPEMode.INTERLEAVED] (LLaMA default) or [RoPEMode.SPLIT_HALF]
+ * @param mode pairing strategy: [RoPEMode.INTERLEAVED] (LLaMA default), [RoPEMode.SPLIT_HALF] or
+ *   [RoPEMode.SPLIT_HALF_CONTIGUOUS]
  * @param scaling frequency-scaling strategy; defaults to [RoPEScaling.NONE]
  * @param scalingFactor scaling factor for [RoPEScaling.PROPORTIONAL] (1.0 = identity; only
  *   values > 1 are meaningful for position extrapolation). Ignored when scaling is NONE.
@@ -120,7 +129,7 @@ public class RoPE<T : DType, V>(
         // partialRotaryFactor < 1. Positions beyond rotaryDim pass through
         // unchanged (handled by the rotate-then-concat/slice in applyRoPE*).
         val applyFactor = scaling == RoPEScaling.PROPORTIONAL && scalingFactor != 1.0f
-        val freqDenom = if (freqDenomRotaryDim) rotaryDim else headDim
+        val freqDenom = if (freqDenomRotaryDim || mode == RoPEMode.SPLIT_HALF_CONTIGUOUS) rotaryDim else headDim
         for (pos in 0 until maxSeqLen) {
             for (i in 0 until halfRotary) {
                 var freq = 1.0f / base.pow(2.0f * i / freqDenom)
@@ -155,7 +164,20 @@ public class RoPE<T : DType, V>(
         return when (mode) {
             RoPEMode.SPLIT_HALF -> applyRoPESplitHalf(input, position, ctx)
             RoPEMode.INTERLEAVED -> applyRoPEInterleaved(input, position, ctx)
+            RoPEMode.SPLIT_HALF_CONTIGUOUS -> applyRoPEContiguous(input, position, ctx)
         }
+    }
+
+    /** Rotate the leading [rotaryDim] dims as one split-half block and pass the rest through. */
+    private fun applyRoPEContiguous(input: Tensor<T, V>, position: Int, ctx: ExecutionContext): Tensor<T, V> {
+        val featureAxis = input.rank - 1
+        val lastDim = input.shape[featureAxis]
+        require(lastDim == headDim) { "RoPE input last dim ($lastDim) != headDim ($headDim)" }
+        if (rotaryDim == headDim) return applyRoPESplitHalfFull(input, position, ctx)
+        val ops = ctx.ops
+        val rotated = applyRoPESplitHalfFull(ops.narrow(input, featureAxis, 0, rotaryDim), position, ctx)
+        val rest = ops.narrow(input, featureAxis, rotaryDim, headDim - rotaryDim)
+        return ops.concat(listOf(rotated, rest), dim = featureAxis)
     }
 
     /**
@@ -423,6 +445,8 @@ public class RoPE<T : DType, V>(
             when (mode) {
                 RoPEMode.SPLIT_HALF -> applySplitHalfRotation(input, cosF, sinF, ctx)
                 RoPEMode.INTERLEAVED -> applyInterleavedRotation(input, cosF, sinF, ctx)
+                RoPEMode.SPLIT_HALF_CONTIGUOUS ->
+                    throw UnsupportedOperationException("$name: cos/sin as inputs are not supported for $mode")
             }
         }
     }

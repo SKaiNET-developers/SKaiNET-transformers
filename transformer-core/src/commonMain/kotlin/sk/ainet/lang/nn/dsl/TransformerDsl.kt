@@ -68,6 +68,13 @@ public interface ATTENTION<T : DType, V> : NetworkDslItem {
     public fun kvCache(cache: KVCache<T, V>)
     /** Build a pre-allocated [PositionalKVCache] in place — attention reads it without copies (SKEEP-005). */
     public fun positionalKvCache(maxSeqLen: Int, nKVHeads: Int, headDim: Int) {}
+    /**
+     * Scale the attention output by a sigmoid gate that `q_proj` produces next to the query
+     * (Qwen 3.5); see [MultiHeadAttention.outputGate].
+     */
+    public fun outputGate() {
+        throw UnsupportedOperationException("outputGate is not supported by this attention builder")
+    }
     /** How this layer splits its heads across the context schedule's tasks (SKEEP-005). */
     public fun schedulePolicy(policy: sk.ainet.lang.nn.transformer.schedule.AttentionSchedulePolicy) {}
 }
@@ -143,6 +150,12 @@ public class AttentionImpl<T : DType, V>(
         schedulePolicy = policy
     }
 
+    private var gated: Boolean = false
+
+    override fun outputGate() {
+        gated = true
+    }
+
     public fun create(): MultiHeadAttention<T, V> {
         // Pass explicit headDim when it differs from dim/nHeads (e.g. Voxtral: dim=3072, head_dim=128, nHeads=32)
         val needsExplicitHeadDim = explicitHeadDim != null && explicitHeadDim != dim / nHeads
@@ -165,7 +178,8 @@ public class AttentionImpl<T : DType, V>(
             explicitHeadDim = if (needsExplicitHeadDim) explicitHeadDim else null,
             slidingWindow = slidingWindow,
             rightContext = rightContext,
-            dtype = kClass
+            dtype = kClass,
+            outputGate = gated,
         ).also { mha -> schedulePolicy?.let { mha.schedulePolicy = it } }
     }
 }

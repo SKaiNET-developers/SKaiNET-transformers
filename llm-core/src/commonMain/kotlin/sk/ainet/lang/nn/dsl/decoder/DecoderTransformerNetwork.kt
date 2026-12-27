@@ -84,6 +84,63 @@ public inline fun <reified T : DType, V> decoderTransformerNetwork(
     @Suppress("UNUSED_PARAMETER") dtypePolicy: DTypePolicy = DTypePolicy.Any,
     /** Which KV cache each layer gets; [DecoderKVCacheKind.POSITIONAL] lets attention read it in place (SKEEP-005). */
     kvCacheKind: DecoderKVCacheKind = DecoderKVCacheKind.APPEND,
+): Module<T, V> = decoderTransformerNetwork(
+    metadata = metadata,
+    headDim = metadata.ropeDimensionCount ?: (metadata.embeddingLength / metadata.headCount),
+    ropeBase = ropeBase,
+    eps = eps,
+    qkNorm = qkNorm,
+    qkNormUnitOffset = qkNormUnitOffset,
+    attnBias = attnBias,
+    ropeMode = ropeMode,
+    maxInferenceLen = maxInferenceLen,
+    ffnKind = ffnKind,
+    attnSubNorm = attnSubNorm,
+    dtypePolicy = dtypePolicy,
+    kvCacheKind = kvCacheKind,
+)
+
+/** What a decoder layer uses to mix tokens. */
+public enum class DecoderLayerKind {
+    ATTENTION,
+
+    /** A recurrent layer that carries a fixed-size state instead of a KV cache. */
+    LINEAR_ATTENTION,
+}
+
+/**
+ * [decoderTransformerNetwork] for models with an explicit head size, gated attention or more than
+ * one kind of layer (Qwen 3.5). The other parameters mean the same as in the overload without
+ * [headDim].
+ *
+ * @param headDim size of one attention head, whatever part of it RoPE rotates
+ * @param partialRotaryFactor part of the head that RoPE rotates
+ * @param attnOutputGate scale the attention output by a sigmoid gate from `q_proj`
+ * @param layerKinds the kind of every layer; `null` means attention everywhere
+ * @param linearAttention adds the token mixer of a [DecoderLayerKind.LINEAR_ATTENTION] layer, given
+ *   the layer's index; norm, residual and FFN around it come from this builder
+ */
+public inline fun <reified T : DType, V> decoderTransformerNetwork(
+    metadata: DecoderModelMetadata,
+    headDim: Int,
+    ropeBase: Float = metadata.ropeFreqBase,
+    eps: Float = metadata.rmsNormEps,
+    qkNorm: Boolean = false,
+    qkNormUnitOffset: Boolean = false,
+    /** Q/K/V/O projection biases — real tensors in Qwen2/Qwen2.5 GGUFs (absent in LLaMA/Qwen3). */
+    attnBias: Boolean = false,
+    ropeMode: RoPEMode = RoPEMode.INTERLEAVED,
+    maxInferenceLen: Int = minOf(metadata.contextLength, 4096),
+    ffnKind: DecoderFfnKind = DecoderFfnKind.SWIGLU,
+    /** BitNet-style `attn_sub_norm` between the attention output and o_proj. */
+    attnSubNorm: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") dtypePolicy: DTypePolicy = DTypePolicy.Any,
+    /** Which KV cache each layer gets; [DecoderKVCacheKind.POSITIONAL] lets attention read it in place (SKEEP-005). */
+    kvCacheKind: DecoderKVCacheKind = DecoderKVCacheKind.APPEND,
+    partialRotaryFactor: Float = 1.0f,
+    attnOutputGate: Boolean = false,
+    layerKinds: List<DecoderLayerKind>? = null,
+    noinline linearAttention: (StageImpl<T, V>.(layer: Int) -> Unit)? = null,
 ): Module<T, V> {
     val dim = metadata.embeddingLength
     val nHeads = metadata.headCount
@@ -92,7 +149,13 @@ public inline fun <reified T : DType, V> decoderTransformerNetwork(
     val ffnDim = metadata.feedForwardLength
     val seqLen = maxInferenceLen
     val vocabSize = metadata.vocabSize
-    val headDim = metadata.ropeDimensionCount ?: (dim / nHeads)
+
+    require(layerKinds == null || layerKinds.size == nLayers) {
+        "decoderTransformerNetwork: ${layerKinds?.size} layer kinds for $nLayers layers"
+    }
+    require(linearAttention != null || layerKinds == null || DecoderLayerKind.LINEAR_ATTENTION !in layerKinds) {
+        "decoderTransformerNetwork: a LINEAR_ATTENTION layer needs the linearAttention builder"
+    }
 
     return sequential<T, V> {
         val dslImpl = this as NeuralNetworkDslImpl<T, V>
@@ -102,23 +165,29 @@ public inline fun <reified T : DType, V> decoderTransformerNetwork(
         for (layer in 0 until nLayers) {
             val stage = StageImpl<T, V>(nnCtx, "blk.$layer", T::class)
             stage.rmsNorm(dim, eps, id = "attn_norm")
-            stage.multiHeadAttention(
-                dim = dim,
-                nHeads = nHeads,
-                nKVHeads = nKVHeads,
-                causal = true,
-                qkNorm = qkNorm,
-                qkNormUnitOffset = qkNormUnitOffset,
-                qkNormEps = eps,
-                bias = attnBias,
-                attnSubNorm = attnSubNorm,
-                attnSubNormEps = eps,
-                id = "attn",
-            ) {
-                rope(headDim, seqLen, mode = ropeMode, base = ropeBase)
-                when (kvCacheKind) {
-                    DecoderKVCacheKind.APPEND -> kvCache(seqLen, nKVHeads, headDim)
-                    DecoderKVCacheKind.POSITIONAL -> positionalKvCache(seqLen, nKVHeads, headDim)
+            when (layerKinds?.get(layer) ?: DecoderLayerKind.ATTENTION) {
+                DecoderLayerKind.LINEAR_ATTENTION -> linearAttention!!.invoke(stage, layer)
+                DecoderLayerKind.ATTENTION -> {
+                    stage.multiHeadAttention(
+                        dim = dim,
+                        nHeads = nHeads,
+                        nKVHeads = nKVHeads,
+                        causal = true,
+                        qkNorm = qkNorm,
+                        qkNormUnitOffset = qkNormUnitOffset,
+                        qkNormEps = eps,
+                        bias = attnBias,
+                        attnSubNorm = attnSubNorm,
+                        attnSubNormEps = eps,
+                        id = "attn",
+                    ) {
+                        rope(headDim, seqLen, mode = ropeMode, base = ropeBase, partialRotaryFactor = partialRotaryFactor)
+                        if (attnOutputGate) outputGate()
+                        when (kvCacheKind) {
+                            DecoderKVCacheKind.APPEND -> kvCache(seqLen, nKVHeads, headDim)
+                            DecoderKVCacheKind.POSITIONAL -> positionalKvCache(seqLen, nKVHeads, headDim)
+                        }
+                    }
                 }
             }
             stage.residual()
