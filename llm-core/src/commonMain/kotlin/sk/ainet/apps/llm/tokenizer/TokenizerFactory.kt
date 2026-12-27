@@ -32,7 +32,8 @@ import sk.ainet.model.ModelFamilyRegistry
 public object TokenizerFactory {
 
     /** Create a tokenizer from a pre-parsed GGUF metadata field map (`GGUFModelInfo.fields`). */
-    public fun fromGgufFields(fields: Map<String, Any?>): Tokenizer = adapt(TextFrontEnds.fromGguf(fields))
+    public fun fromGgufFields(fields: Map<String, Any?>): Tokenizer =
+        adapt(if (Qwen35Tokenizer.matches(fields)) Qwen35Tokenizer.fromGgufFields(fields) else TextFrontEnds.fromGguf(fields))
 
     /** Open a [StreamingGGUFReader] over [source], parse the metadata and build via [fromGgufFields]. */
     public fun fromGgufSource(source: RandomAccessSource): Tokenizer =
