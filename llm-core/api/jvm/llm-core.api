@@ -193,6 +193,8 @@ public final class sk/ainet/apps/llm/OptimizedLLMRuntime : sk/ainet/apps/llm/Inf
 	public final fun getVocabSize ()I
 	public final fun loadWeights (Ljava/util/List;Lsk/ainet/io/weights/WeightNameResolver;)Lsk/ainet/io/weights/WeightMapper$MappingResult;
 	public fun reset ()V
+	public final fun restore (Lsk/ainet/apps/llm/RuntimeSnapshot;)V
+	public final fun snapshot ()Lsk/ainet/apps/llm/RuntimeSnapshot;
 }
 
 public final class sk/ainet/apps/llm/OptimizedLLMRuntime$Companion {
@@ -247,6 +249,10 @@ public final class sk/ainet/apps/llm/RopeUtilsKt {
 	public static synthetic fun ropeFrequency$default (IIIFILjava/lang/Object;)F
 	public static final fun ropeSin (IIIF)F
 	public static synthetic fun ropeSin$default (IIIFILjava/lang/Object;)F
+}
+
+public final class sk/ainet/apps/llm/RuntimeSnapshot {
+	public final fun getPosition ()I
 }
 
 public final class sk/ainet/apps/llm/SamplingUtilsKt {
@@ -441,6 +447,7 @@ public final class sk/ainet/apps/llm/families/TransformerNameMaps$Gguf {
 	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
 	public final fun getLlama ()Lsk/ainet/model/NameMap;
 	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+	public final fun getQwen35 ()Lsk/ainet/model/NameMap;
 }
 
 public final class sk/ainet/apps/llm/families/TransformerNameMaps$Hf {
@@ -448,6 +455,7 @@ public final class sk/ainet/apps/llm/families/TransformerNameMaps$Hf {
 	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
 	public final fun getLlama ()Lsk/ainet/model/NameMap;
 	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+	public final fun getQwen35 ()Lsk/ainet/model/NameMap;
 }
 
 public final class sk/ainet/apps/llm/families/TransformersFamilies {
@@ -531,6 +539,10 @@ public final class sk/ainet/apps/llm/tokenizer/GGUFTokenizer$Companion {
 	public static synthetic fun fromStreamingFields$default (Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer$Companion;Ljava/util/Map;ZILjava/lang/Object;)Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer;
 	public final fun fromTokenizerJson (Ljava/lang/String;Z)Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer;
 	public static synthetic fun fromTokenizerJson$default (Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer$Companion;Ljava/lang/String;ZILjava/lang/Object;)Lsk/ainet/apps/llm/tokenizer/GGUFTokenizer;
+}
+
+public final class sk/ainet/apps/llm/tokenizer/PromptTokensKt {
+	public static final fun encodeWithBos (Lsk/ainet/apps/llm/Tokenizer;Ljava/lang/String;Ljava/util/Map;)[I
 }
 
 public final class sk/ainet/apps/llm/tokenizer/SentencePieceSpecialTokens : sk/ainet/apps/llm/Tokenizer {
@@ -858,6 +870,14 @@ public final class sk/ainet/lang/nn/dsl/decoder/DecoderKvModel {
 	public final fun getModule ()Lsk/ainet/lang/nn/Module;
 }
 
+public final class sk/ainet/lang/nn/dsl/decoder/DecoderLayerKind : java/lang/Enum {
+	public static final field ATTENTION Lsk/ainet/lang/nn/dsl/decoder/DecoderLayerKind;
+	public static final field LINEAR_ATTENTION Lsk/ainet/lang/nn/dsl/decoder/DecoderLayerKind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lsk/ainet/lang/nn/dsl/decoder/DecoderLayerKind;
+	public static fun values ()[Lsk/ainet/lang/nn/dsl/decoder/DecoderLayerKind;
+}
+
 public abstract interface class sk/ainet/lang/nn/dsl/decoder/DecoderModelMetadata {
 	public abstract fun getBlockCount ()I
 	public abstract fun getBosTokenId ()I
@@ -905,6 +925,10 @@ public final class sk/ainet/lang/nn/dsl/decoder/DecoderTensorNames {
 	public final fun ffnGate (I)Ljava/lang/String;
 	public final fun ffnNorm (I)Ljava/lang/String;
 	public final fun ffnUp (I)Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/dsl/decoder/EmbeddingReadyKt {
+	public static final fun embeddingReady (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/nn/dsl/decoder/ExportedDecodeStep {
@@ -970,6 +994,11 @@ public final class sk/ainet/lang/nn/dsl/decoder/KvStepOutput {
 	public final fun getLogits ()Lsk/ainet/lang/tensor/Tensor;
 	public final fun getSelfK ()Ljava/util/List;
 	public final fun getSelfV ()Ljava/util/List;
+}
+
+public final class sk/ainet/lang/nn/dsl/decoder/LargeGgufLoaderKt {
+	public static final fun loadLargeGguf (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadLargeGguf$default (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class sk/ainet/lang/nn/dsl/decoder/RopeCosSin {

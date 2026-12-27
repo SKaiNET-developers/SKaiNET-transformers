@@ -115,6 +115,13 @@ public class HybridTransformerBlock<T : DType, V>(
             return diagnostics
         }
 
+        // Hybrid mode splits the projections itself and knows neither the gate nor a head size
+        // other than dim / nHeads.
+        if (attention.outputGate || attention.qDim != attention.dim) {
+            diagnostics.add("$name: not compiled — gated attention or an explicit head size runs on the direct path")
+            return diagnostics
+        }
+
         val dim = attention.dim
         val sampleInput = createSampleInput(dim, dtype, ctx)
 

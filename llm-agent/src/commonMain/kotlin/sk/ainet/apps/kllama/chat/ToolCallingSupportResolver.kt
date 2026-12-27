@@ -14,6 +14,9 @@ package sk.ainet.apps.kllama.chat
 public object ToolCallingSupportResolver {
 
     private val providers: MutableList<ToolCallingSupport> = mutableListOf(
+        // Qwen 3.5 must come BEFORE the generic Qwen provider, which claims
+        // every model of the "qwen" family.
+        Qwen35ToolCallingSupport(),
         QwenToolCallingSupport(),
         // Gemma 4 must come BEFORE the generic Gemma provider because
         // GemmaToolCallingSupport.supports() matches any arch starting

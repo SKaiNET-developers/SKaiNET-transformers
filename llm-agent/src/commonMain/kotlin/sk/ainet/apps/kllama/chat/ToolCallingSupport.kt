@@ -90,7 +90,26 @@ public class ChatMLToolCallingSupport : ToolCallingSupport {
         ToolCallingMode.NATIVE
 }
 
-/** Tool-calling support for Qwen 3 / 3.5 family. */
+/** Tool-calling support for Qwen 3.5 and 3.6, whose tool calls are tags instead of JSON. */
+public class Qwen35ToolCallingSupport : ToolCallingSupport {
+    override val family: String = "qwen35"
+
+    override fun supports(metadata: ModelMetadata): Boolean {
+        val arch = metadata.architecture?.lowercase()
+        // GGUF says qwen35, Hugging Face qwen3_5.
+        if (arch != null) return arch.startsWith("qwen35") || arch.startsWith("qwen3_5")
+        val tpl = metadata.chatTemplate ?: return false
+        return tpl.contains("<|im_start|>") && tpl.contains("<function=example_function_name>")
+    }
+
+    override fun createChatTemplate(): ChatTemplate = Qwen35ChatTemplate()
+
+    override fun parseToolCalls(content: String): List<ToolCall> = createChatTemplate().parseToolCalls(content)
+
+    override fun toolCallingMode(metadata: ModelMetadata): ToolCallingMode = ToolCallingMode.NATIVE
+}
+
+/** Tool-calling support for Qwen 2.5 and Qwen 3. */
 public class QwenToolCallingSupport : ToolCallingSupport {
     override val family: String = "qwen"
 

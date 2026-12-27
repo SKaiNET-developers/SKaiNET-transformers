@@ -259,3 +259,23 @@ Two things to know before comparing with it:
   kernels (`ffm-rowmajor-Q4_K`, `ffm-rowmajor-Q6_K`).
 * The number of kernel threads is set when the engine is built, so there is no result for one core. Pinning
   the process to fewer than four CPUs measures threads waiting for each other.
+
+== A model larger than the heap: Qwen3.6-27B
+
+Measured on 2026-12-27 on the same laptop, with engine 1.0.0-beta01. The fourth argument is the heap size.
+
+[source,bash]
+----
+scripts/decode-baseline.sh Qwen3.6-27B-Q4_K_M.gguf 64 1 4g
+----
+
+[cols="2,3"]
+|===
+|Model |`unsloth/Qwen3.6-27B-GGUF`, `Qwen3.6-27B-Q4_K_M.gguf`, SHA-256 `5ed60d0a...3fa638392a0`
+|Decode |0.63 tok/s (three prompts, 64 steps each, greedy). llama.cpp on the same CPU: 1.9 tok/s
+|Prefill |1.73 tok/s, for a prompt of 279 tokens
+|Peak resident memory |15.3 GiB file-backed (the mapped weights), plus 1.9 to 4.2 GiB with a 4 GB heap, growing with the prompt
+|===
+
+The numbers hold only while the weights stay in memory: about 28 GB were available. With a heap of 1.5 GB the
+279-token prompt ran out of memory.

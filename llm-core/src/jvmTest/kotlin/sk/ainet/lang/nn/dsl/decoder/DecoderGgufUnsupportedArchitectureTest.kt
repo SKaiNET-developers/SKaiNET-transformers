@@ -15,7 +15,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 
 /**
- * A `qwen35` file must be refused by name, not run through the standard Qwen3 network. The CLIs add
+ * This loader must refuse a `qwen35` file by name, not run it through the standard Qwen3 network. The CLIs add
  * the file's own architecture to the accepted set, so the refusal has to hold there as well.
  */
 class DecoderGgufUnsupportedArchitectureTest {
@@ -27,6 +27,7 @@ class DecoderGgufUnsupportedArchitectureTest {
             assertContains(message, "Unsupported architecture: $arch")
             assertContains(message, "Gated DeltaNet")
         }
+        assertContains(loadFailure("qwen35", accepted = emptySet()), "Qwen35NetworkLoader")
     }
 
     @Test

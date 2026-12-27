@@ -1,3 +1,90 @@
+public final class sk/ainet/models/qwen/Qwen35Metadata : sk/ainet/lang/nn/dsl/decoder/DecoderModelMetadata {
+	public static final field Companion Lsk/ainet/models/qwen/Qwen35Metadata$Companion;
+	public fun <init> (IIIIIIIIIFFIILjava/util/List;IIIILsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZZ)V
+	public final fun component1 ()I
+	public final fun component10 ()F
+	public final fun component11 ()F
+	public final fun component12 ()I
+	public final fun component13 ()I
+	public final fun component14 ()Ljava/util/List;
+	public final fun component15 ()I
+	public final fun component16 ()I
+	public final fun component17 ()I
+	public final fun component18 ()I
+	public final fun component19 ()Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public final fun component2 ()I
+	public final fun component20 ()Z
+	public final fun component21 ()Z
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()I
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()I
+	public final fun copy (IIIIIIIIIFFIILjava/util/List;IIIILsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZZ)Lsk/ainet/models/qwen/Qwen35Metadata;
+	public static synthetic fun copy$default (Lsk/ainet/models/qwen/Qwen35Metadata;IIIIIIIIIFFIILjava/util/List;IIIILsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;ZZILjava/lang/Object;)Lsk/ainet/models/qwen/Qwen35Metadata;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getBlockCount ()I
+	public fun getBosTokenId ()I
+	public fun getContextLength ()I
+	public final fun getDeltaConvKernel ()I
+	public final fun getDeltaHeadOrder ()Lsk/ainet/lang/nn/transformer/DeltaNetHeadOrder;
+	public final fun getDeltaKeyHeads ()I
+	public final fun getDeltaStateSize ()I
+	public final fun getDeltaValueHeads ()I
+	public fun getEmbeddingLength ()I
+	public fun getEosTokenId ()I
+	public fun getFeedForwardLength ()I
+	public fun getHeadCount ()I
+	public final fun getHeadDim ()I
+	public fun getKvHeadCount ()I
+	public final fun getLayerKinds ()Ljava/util/List;
+	public final fun getMergedProjections ()Z
+	public fun getRmsNormEps ()F
+	public fun getRopeDimensionCount ()Ljava/lang/Integer;
+	public fun getRopeFreqBase ()F
+	public final fun getTiedEmbeddings ()Z
+	public fun getVocabSize ()I
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class sk/ainet/models/qwen/Qwen35Metadata$Companion {
+	public final fun fromConfigJson (Ljava/lang/String;)Lsk/ainet/models/qwen/Qwen35Metadata;
+	public final fun fromGguf (Ljava/util/Map;Ljava/util/Map;)Lsk/ainet/models/qwen/Qwen35Metadata;
+}
+
+public final class sk/ainet/models/qwen/Qwen35MetadataKt {
+	public static final field QWEN35_ARCHITECTURE Ljava/lang/String;
+}
+
+public final class sk/ainet/models/qwen/Qwen35NetworkLoader {
+	public static final field INSTANCE Lsk/ainet/models/qwen/Qwen35NetworkLoader;
+	public final fun bind (Lsk/ainet/lang/nn/Module;Lsk/ainet/models/qwen/Qwen35Weights;)V
+}
+
+public final class sk/ainet/models/qwen/Qwen35WeightLoader {
+	public static final field INSTANCE Lsk/ainet/models/qwen/Qwen35WeightLoader;
+	public final fun checkSafeTensors (Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun loadGguf (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;Lsk/ainet/lang/memory/plan/WeightForm;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadGguf$default (Lsk/ainet/models/qwen/Qwen35WeightLoader;Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;Lsk/ainet/lang/memory/plan/WeightForm;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun loadSafeTensors (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class sk/ainet/models/qwen/Qwen35Weights {
+	public fun <init> (Lsk/ainet/models/qwen/Qwen35Metadata;Ljava/util/Map;)V
+	public final fun component1 ()Lsk/ainet/models/qwen/Qwen35Metadata;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Lsk/ainet/models/qwen/Qwen35Metadata;Ljava/util/Map;)Lsk/ainet/models/qwen/Qwen35Weights;
+	public static synthetic fun copy$default (Lsk/ainet/models/qwen/Qwen35Weights;Lsk/ainet/models/qwen/Qwen35Metadata;Ljava/util/Map;ILjava/lang/Object;)Lsk/ainet/models/qwen/Qwen35Weights;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMetadata ()Lsk/ainet/models/qwen/Qwen35Metadata;
+	public final fun getTensors ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class sk/ainet/models/qwen/QwenConfigParser {
 	public static final field INSTANCE Lsk/ainet/models/qwen/QwenConfigParser;
 	public final fun isTiedEmbeddings (Ljava/lang/String;)Z

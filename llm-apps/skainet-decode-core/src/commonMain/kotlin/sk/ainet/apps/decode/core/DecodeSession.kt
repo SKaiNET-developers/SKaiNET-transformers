@@ -3,10 +3,12 @@ package sk.ainet.apps.decode.core
 import sk.ainet.apps.llm.GGUFModelInfo
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
+import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.sampleFromTensor
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
+import sk.ainet.apps.llm.tokenizer.encodeWithBos
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
@@ -24,6 +26,8 @@ import sk.ainet.lang.types.FP32
 import sk.ainet.models.bitnet.BitNetWeightLoader
 import sk.ainet.lang.nn.dsl.decoder.DecoderGgufWeightLoader
 import sk.ainet.models.llama.LlamaNetworkLoader
+import sk.ainet.models.qwen.QWEN35_ARCHITECTURE
+import sk.ainet.models.qwen.Qwen35NetworkLoader
 import sk.ainet.models.qwen.QwenNetworkLoader
 
 /** What one [DecodeSession.run] measured: the metrics, the generated text, and trace-ring health. */
@@ -108,8 +112,10 @@ public class DecodeSession(
         val tokenizer = TokenizerFactory.fromGgufFields(modelInfo.fields)
 
         val family = modelInfo.identity.family
-        val (module, bos) = when (family) {
-            "bitnet" -> {
+        val (module, bos) = when {
+            modelInfo.architecture == QWEN35_ARCHITECTURE ->
+                Qwen35NetworkLoader.fromGguf<FP32, Float>(ctx, sourceProvider) to -1
+            family == "bitnet" -> {
                 val loaded = BitNetWeightLoader.loadWithMetadata(ctx, sourceProvider)
                 loaded.model to loaded.metadata.bosTokenId
             }
@@ -127,18 +133,18 @@ public class DecodeSession(
         }
         val runtime = OptimizedLLMRuntime(module, ctx, OptimizedLLMMode.DIRECT, FP32::class, bos = bos)
 
-        val raw = tokenizer.encode(prompt)
-        // A tokenizer without a BOS token (Qwen) reports a negative id; there is nothing to prepend.
-        val promptTokens =
-            if (tokenizer.bosTokenId < 0 || (raw.isNotEmpty() && raw[0] == tokenizer.bosTokenId)) raw
-            else intArrayOf(tokenizer.bosTokenId) + raw
+        val promptTokens = tokenizer.encodeWithBos(prompt, modelInfo.fields)
 
         onGenerationStart()
 
         // Prompt ingestion under one prefill span — logits of all but the last prompt token are
-        // discarded, so their forwards are pure ingestion.
+        // discarded, so their forwards are pure ingestion. BitNet reads its prompt token by token:
+        // its ternary kernels gain nothing from a chunk.
         sink.prefill(tokens = promptTokens.size - 1) {
-            for (p in 0 until promptTokens.size - 1) runtime.forward(promptTokens[p])
+            val chunk = if (family == "bitnet") 1 else PrefillStrategy.Batched().maxBatch
+            for (from in 0 until promptTokens.size - 1 step chunk) {
+                runtime.forwardBatched(promptTokens.copyOfRange(from, minOf(from + chunk, promptTokens.size - 1)))
+            }
         }
 
         val text = StringBuilder()

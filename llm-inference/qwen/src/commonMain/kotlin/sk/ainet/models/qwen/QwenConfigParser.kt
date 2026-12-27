@@ -61,7 +61,7 @@ public object QwenConfigParser {
 
     // ========== Lightweight JSON parsing ==========
 
-    private fun parseJsonObject(json: String): Map<String, String> {
+    internal fun parseJsonObject(json: String): Map<String, String> {
         if (!json.startsWith("{") || !json.endsWith("}")) {
             error("config.json: expected JSON object")
         }

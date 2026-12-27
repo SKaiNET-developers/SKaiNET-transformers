@@ -13,11 +13,22 @@ import sk.ainet.lang.graph.recording
 import sk.ainet.lang.graph.DefaultExecutionTape
 import sk.ainet.lang.graph.exec.ComputeGraphExecutor
 import sk.ainet.lang.nn.Module
+import sk.ainet.lang.nn.topology.Sequential
+import sk.ainet.lang.nn.transformer.LayerState
+import sk.ainet.lang.nn.transformer.LayerStateSnapshot
+import sk.ainet.lang.nn.transformer.RecurrentState
+import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.DType
+
+/** A saved [OptimizedLLMRuntime] state; see [OptimizedLLMRuntime.snapshot]. */
+public class RuntimeSnapshot internal constructor(
+    public val position: Int,
+    internal val layers: List<LayerStateSnapshot>,
+)
 
 /**
  * Unified, optimized LLM runtime that replaces per-architecture runtimes
@@ -42,7 +53,7 @@ import sk.ainet.lang.types.DType
  * @param ctx Execution context providing tensor operations
  * @param mode Execution mode: [OptimizedLLMMode.DIRECT] or [OptimizedLLMMode.OPTIMIZED]
  * @param dtype KClass for the DType (needed to create tensors)
- * @param bos Beginning-of-sequence token ID
+ * @param bos Beginning-of-sequence token ID that [generate] puts in front of a prompt; negative for a model without one
  * @param random Random generator for sampling
  */
 public class OptimizedLLMRuntime<T : DType>(
@@ -103,6 +114,7 @@ public class OptimizedLLMRuntime<T : DType>(
         modelVocabSize = info.vocabSize
         modelSeqLen = info.seqLen
         modelNLayers = info.nLayers
+        if (mode == OptimizedLLMMode.OPTIMIZED) requireTraceableState() else ChunkMatmulKernel.install()
     }
 
     // ---- Forward scope (#343): per-step activation slab on the DIRECT path ----
@@ -241,14 +253,18 @@ public class OptimizedLLMRuntime<T : DType>(
         val data = DenseFloatArrayTensorData<T>(shape, FloatArray(tokenIds.size) { tokenIds[it].toFloat() })
         val input: Tensor<T, Float> = DataTensor(data = data, dtype = dtype)
         val fctx = stepCtx()
-        val full = model.forward(input, fctx)
-        position += tokenIds.size
-
-        // Slice the last row [N-1, :] → [vocab]. Match the single-token
-        // contract so callers don't need to know whether they got a
-        // batched vs single-step result.
+        // Only the last row's logits are returned, so a network that ends in a plain projection
+        // runs it on that row alone: N rows of a large vocabulary cost more than several layers.
         val n = tokenIds.size
-        val lastRow = fctx.ops.narrow(full, 0, n - 1, 1)
+        val head = model.modules.lastOrNull() as? VoidDense<T, Float>
+        val lastRow = if (model is Sequential && head != null) {
+            var hidden: Tensor<T, Float> = input
+            for (module in model.modules.dropLast(1)) hidden = module.forward(hidden, fctx)
+            head.forward(fctx.ops.narrow(hidden, 0, n - 1, 1), fctx)
+        } else {
+            fctx.ops.narrow(model.forward(input, fctx), 0, n - 1, 1)
+        }
+        position += n
         return lastRow
     }
 
@@ -257,6 +273,35 @@ public class OptimizedLLMRuntime<T : DType>(
         resetModuleState(model)
         position = 0
         stepScope?.reset()
+    }
+
+    /**
+     * Everything needed to continue from this point later: [position] and the state of every
+     * layer. Take it between forward calls, for example after a shared prompt prefix.
+     *
+     * @throws UnsupportedOperationException in OPTIMIZED mode, or when a layer's state cannot be copied
+     */
+    public fun snapshot(): RuntimeSnapshot {
+        requireModuleState("snapshot")
+        return RuntimeSnapshot(position, layerStates().map { it.snapshot() })
+    }
+
+    /** Continue from [snapshot], taken from this runtime or from one over the same architecture. */
+    public fun restore(snapshot: RuntimeSnapshot) {
+        requireModuleState("restore")
+        val states = layerStates()
+        require(states.size == snapshot.layers.size) {
+            "restore: the snapshot has ${snapshot.layers.size} layer states, the model has ${states.size}"
+        }
+        require(snapshot.position <= seqLen) { "restore: snapshot position ${snapshot.position} exceeds seqLen=$seqLen" }
+        states.forEachIndexed { i, state -> state.restore(snapshot.layers[i]) }
+        position = snapshot.position
+    }
+
+    private fun requireModuleState(what: String) {
+        if (mode == OptimizedLLMMode.OPTIMIZED) {
+            throw UnsupportedOperationException("$what: OPTIMIZED mode runs a compiled graph, which keeps no layer state")
+        }
     }
 
     // ---- Convenience generation ----
@@ -290,6 +335,7 @@ public class OptimizedLLMRuntime<T : DType>(
      */
     public fun compileDiagnostic(dummyTokenId: Int = bos): List<Pair<String, Float>> {
         // First get the DIRECT reference
+        requireTraceableState()
         val directInput = createTokenTensor(dummyTokenId)
         val directLogits = model.forward(directInput, ctx).data.copyToFloatArray()
         // Reset state after DIRECT forward
@@ -373,6 +419,7 @@ public class OptimizedLLMRuntime<T : DType>(
         dummyTokenId: Int = bos,
         pipeline: sk.ainet.compile.opt.GraphOptimizationPipeline
     ): List<String> {
+        requireTraceableState()
         val diagnostics = mutableListOf<String>()
 
         // 1. Create a tape-recording context that traces operations with
@@ -449,6 +496,7 @@ public class OptimizedLLMRuntime<T : DType>(
      * @return Diagnostics
      */
     public fun compileUnoptimized(dummyTokenId: Int = bos): List<String> {
+        requireTraceableState()
         val diagnostics = mutableListOf<String>()
 
         val tapingCtx = ctx.recording()
@@ -585,8 +633,26 @@ public class OptimizedLLMRuntime<T : DType>(
         for (child in module.modules) {
             resetModuleState(child)
         }
-        if (module is sk.ainet.lang.nn.transformer.KVCache<*, *>) {
+        if (module is LayerState) {
             module.reset()
+        }
+    }
+
+    /** Every layer state in module order. */
+    private fun layerStates(): List<LayerState> {
+        val found = mutableListOf<LayerState>()
+        fun visit(module: Module<*, *>) {
+            if (module is LayerState) found += module
+            module.modules.forEach(::visit)
+        }
+        visit(model)
+        return found
+    }
+
+    /** A traced graph holds one step and drops what the layers carry over, which breaks a recurrent layer. */
+    private fun requireTraceableState() {
+        require(layerStates().none { it is RecurrentState<*, *> }) {
+            "This model has recurrent layers, whose state a compiled graph would lose. Use DIRECT or HYBRID mode."
         }
     }
 

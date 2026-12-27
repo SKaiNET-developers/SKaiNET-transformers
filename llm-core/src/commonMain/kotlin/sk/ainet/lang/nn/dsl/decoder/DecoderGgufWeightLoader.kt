@@ -17,7 +17,6 @@ import sk.ainet.lang.memory.plan.EncodingRequest
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightResidency
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
-import sk.ainet.lang.nn.quant.PackedRowDequantTensorData
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.data.Bf16DenseTensorData
@@ -32,7 +31,7 @@ import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
 
-/** Architectures whose Gated DeltaNet layers the shared decoder network cannot express. */
+/** Architectures with Gated DeltaNet layers, which this loader does not know. */
 private val GATED_DELTANET_ARCHITECTURES: Set<String> = setOf("qwen35", "qwen35moe")
 
 public data class GgufDecoderMetadata(
@@ -397,7 +396,7 @@ public class DecoderGgufWeightLoader private constructor(
             weightForm = defaultForm,
         )
         var tokenEmbedding: Tensor<T, V>? = null
-        engineLoader.load(ctx, dtype) { name: String, tensor: Tensor<T, V> ->
+        val deliver = { name: String, tensor: Tensor<T, V> ->
             // The token embedding rides the default form like every other
             // tensor (mapped keep-packed), then gets rewrapped as a
             // row-dequant source so `Embedding` reads it row-by-row — a
@@ -412,6 +411,10 @@ public class DecoderGgufWeightLoader private constructor(
             if (name == DecoderTensorNames.TOKEN_EMBEDDINGS) tokenEmbedding = delivered
             if (name in wanted) onTensorLoaded(name, delivered)
         }
+        // A caller's own form is the engine's to honour.
+        if (weightForm != null || !loadLargeGguf(ctx, dtype, randomAccessProvider, onTensorLoaded = deliver)) {
+            engineLoader.load(ctx, dtype, deliver)
+        }
         if (tiedEmbeddings) {
             onTensorLoaded(
                 DecoderTensorNames.OUTPUT_WEIGHT,
@@ -421,36 +424,6 @@ public class DecoderGgufWeightLoader private constructor(
 
         return metadata
     }
-
-    /**
-     * The token-embedding tensor in a form `Embedding.gather` can read:
-     * packed deliveries are rewrapped as a [PackedRowDequantTensorData]
-     * row-dequant source; a packed table whose rows do not lie on block
-     * boundaries (no canonical GGUF quantization produces one, but the type
-     * system allows it) is dequantized outright rather than left where
-     * element access would return raw quantization codes. Dense deliveries
-     * pass through untouched.
-     */
-    @Suppress("UNCHECKED_CAST")
-    private fun <T : DType, V> embeddingReady(
-        ctx: ExecutionContext,
-        dtype: KClass<T>,
-        tensor: Tensor<T, V>,
-    ): Tensor<T, V> {
-        val data = tensor.data
-        if (data !is PackedBlockStorage) return tensor
-        val wrapped = PackedRowDequantTensorData.wrapIfRowDequantable(data as TensorData<FP32, Float>)
-        return if (wrapped !== data) {
-            ctx.fromData(wrapped as TensorData<T, V>, dtype)
-        } else {
-            ctx.fromFloatArray<T, V>(tensor.shape, dtype, data.toFloatArray())
-        }
-    }
-
-
-
-
-
 
     private fun validateStreamingTensorShape(name: String, tensor: StreamingTensorInfo, metadata: GgufDecoderMetadata) {
         val dims = tensor.shape.map { it.toInt() }
@@ -574,8 +547,9 @@ public class DecoderGgufWeightLoader private constructor(
         // Before the accepted set: callers such as the CLIs add the file's own architecture to it.
         require(metadata.architecture !in GATED_DELTANET_ARCHITECTURES) {
             "Unsupported architecture: ${metadata.architecture}. Qwen3.5 and Qwen3.6 interleave Gated DeltaNet " +
-                "layers with attention, and this loader builds a standard attention-only decoder, so the " +
-                "output would be wrong. Supported Qwen generations: Qwen2, Qwen2.5 and Qwen3."
+                "layers with attention, and this loader reads attention-only decoders. " +
+                if (metadata.architecture == "qwen35") "Load the file with Qwen35NetworkLoader (llm-inference:qwen)."
+                else "The mixture-of-experts variant is not supported."
         }
         require(metadata.architecture in acceptedArchitectures) {
             "Unsupported architecture: ${metadata.architecture}. Accepted: $acceptedArchitectures"

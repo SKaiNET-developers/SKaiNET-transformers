@@ -41,6 +41,9 @@ kotlin {
                 // the actual packed-quant matmul dispatch. Production code in
                 // this module stays lang-core-only.
                 implementation(libs.skainet.backend.cpu)
+                // Test-only: reads the reference cases in resources/ts-201.
+                implementation(libs.skainet.io.core)
+                implementation(libs.skainet.io.gguf)
             }
         }
     }

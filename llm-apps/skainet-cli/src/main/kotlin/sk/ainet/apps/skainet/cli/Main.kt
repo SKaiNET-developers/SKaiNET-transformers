@@ -6,6 +6,7 @@ import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.families.TransformersFamilies
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
+import sk.ainet.apps.llm.PrefillStrategy
 import sk.ainet.apps.llm.Tokenizer
 import sk.ainet.apps.llm.UnifiedModelLoader
 import sk.ainet.apps.llm.decoderMemoryCost
@@ -17,6 +18,7 @@ import sk.ainet.models.gemma3n.Gemma3nWeightLoader
 import sk.ainet.apps.llm.backend.BackendRegistry
 import sk.ainet.apps.llm.backend.bestAvailable
 import sk.ainet.apps.llm.tokenizer.TokenizerFactory
+import sk.ainet.apps.llm.tokenizer.encodeWithBos
 import sk.ainet.apps.kllama.chat.ModelMetadata
 import sk.ainet.backend.api.kernel.KernelDispatch
 import sk.ainet.context.CpuExecutionContext
@@ -41,6 +43,9 @@ import sk.ainet.models.bitnet.BitNetTwoStageDecode
 import sk.ainet.models.bitnet.bitnetPlanesHead
 import sk.ainet.models.bitnet.generateTwoStage
 import sk.ainet.lang.tensor.data.BitNetPlanesTensorData
+import sk.ainet.models.qwen.QWEN35_ARCHITECTURE
+import sk.ainet.models.qwen.Qwen35NetworkLoader
+import sk.ainet.models.qwen.Qwen35WeightLoader
 import sk.ainet.models.qwen.QwenNetworkLoader
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -375,6 +380,18 @@ fun main(args: Array<String>) {
                 dtype = FP32::class,
                 bos = loaded.metadata.bosTokenId,
             )
+        } else if (modelInfo.architecture == QWEN35_ARCHITECTURE) {
+            println("Loading GGUF model from $modelPath (Qwen 3.5, keep-packed, mapped)...")
+            val weights = Qwen35WeightLoader.loadGguf<FP32, Float>(ctx, FP32::class, { JvmRandomAccessSource.open(modelPath.toString()) })
+            val context = minOf(cliArgs.contextLength ?: 4096, weights.metadata.contextLength)
+            println("Context length: $context (model maximum: ${weights.metadata.contextLength})")
+            OptimizedLLMRuntime(
+                model = Qwen35NetworkLoader.fromWeights(weights, maxInferenceLen = context),
+                ctx = ctx,
+                mode = OptimizedLLMMode.DIRECT,
+                dtype = FP32::class,
+                bos = -1,
+            )
         } else {
             // LLaMA / Qwen / Mistral DSL path. DecoderGgufWeightLoader
             // streams the GGUF through the engine loader, keeping quantized
@@ -454,17 +471,14 @@ fun main(args: Array<String>) {
 
         // Standard generation mode
         val promptText = cliArgs.prompt ?: error("Prompt is required for standard generation mode.")
-        // Tokenize and prepend BOS — Gemma 4's GGUF sets
-        // `tokenizer.ggml.add_bos_token = true` and the model is trained to
-        // expect BOS at position 0. The Tokenizer interface intentionally
-        // doesn't auto-prepend special tokens (so other callers can handle
-        // chat templates / system prefixes themselves), so the CLI does it
-        // here. Most other modern decoder GGUFs also want this; the only
-        // ones that don't would set add_bos_token=false. (We currently don't
-        // surface that flag — until a non-BOS GGUF comes up, prepending
-        // unconditionally is the right default.)
-        val rawTokens = tokenizer.encode(promptText)
-        val promptTokens = intArrayOf(tokenizer.bosTokenId) + rawTokens
+        // The Tokenizer interface doesn't add special tokens, so that other callers can handle
+        // chat templates themselves. Gemma 4 is trained with BOS at position 0; Qwen has none.
+        val promptTokens = tokenizer.encodeWithBos(promptText, modelInfo.fields)
+        // Chunks are checked against single steps for the Llama and Qwen decoders only.
+        val prefill = when (modelInfo.identity.family) {
+            "gemma", "apertus", "bitnet" -> PrefillStrategy.Autoregressive
+            else -> PrefillStrategy.Batched()
+        }
 
         println("Generating ${cliArgs.steps} tokens with temperature=${cliArgs.temperature}...")
         println("---")
@@ -491,7 +505,11 @@ fun main(args: Array<String>) {
                     print(tokenizer.decode(id))
                 }
             } else {
-                runtime.generate(prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature) { id ->
+                // The prompt has its BOS token already, if the model takes one.
+                runtime.generate(
+                    prompt = promptTokens, steps = cliArgs.steps, temperature = cliArgs.temperature, bosToken = -1,
+                    prefillStrategy = prefill,
+                ) { id ->
                     print(tokenizer.decode(id))
                 }
             }

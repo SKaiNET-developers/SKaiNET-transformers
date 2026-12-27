@@ -1,5 +1,6 @@
 # models
 *.gguf
+!transformer-core/src/jvmTest/resources/ts-201/*.gguf
 *.onnx
 model-371/
 
