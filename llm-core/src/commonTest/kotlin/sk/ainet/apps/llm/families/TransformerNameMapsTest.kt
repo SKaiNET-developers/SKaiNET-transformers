@@ -51,6 +51,27 @@ class TransformerNameMapsTest {
     @Test fun gemma3GgufMapsEveryTensor() = checkFamily(TransformerNameMaps.Gguf.gemma3, gemma3_1b())
 
     @Test
+    fun qwen35MapsEveryTensorInBothFormats() {
+        val gguf = TransformerNameMaps.Gguf.qwen35
+        val hf = TransformerNameMaps.Hf.qwen35
+        val pairs = mapOf(
+            "attn_norm.weight" to "input_layernorm.weight", "post_attention_norm.weight" to "post_attention_layernorm.weight",
+            "ffn_gate.weight" to "mlp.gate_proj.weight", "attn_q.weight" to "self_attn.q_proj.weight",
+            "attn_q_norm.weight" to "self_attn.q_norm.weight", "attn_output.weight" to "self_attn.o_proj.weight",
+            "attn_qkv.weight" to "linear_attn.in_proj_qkv.weight", "attn_gate.weight" to "linear_attn.in_proj_z.weight",
+            "ssm_alpha.weight" to "linear_attn.in_proj_a.weight", "ssm_beta.weight" to "linear_attn.in_proj_b.weight",
+            "ssm_conv1d.weight" to "linear_attn.conv1d.weight", "ssm_a" to "linear_attn.A_log", "ssm_dt.bias" to "linear_attn.dt_bias",
+            "ssm_norm.weight" to "linear_attn.norm.weight", "ssm_out.weight" to "linear_attn.out_proj.weight",
+        ).entries.associate { (g, h) -> "blk.12.$g" to "model.language_model.layers.12.$h" } +
+            mapOf("token_embd.weight" to "model.language_model.embed_tokens.weight", "output_norm.weight" to "model.language_model.norm.weight")
+        checkFamily(gguf, pairs.keys.toList() + "blk.0.attn_qkv_gate.weight" + "blk.0.ssm_beta_alpha.weight")
+        checkFamily(hf, pairs.values.toList())
+        for ((g, h) in pairs) assertEquals(g, gguf.toCheckpointName(hf.toTensorId(h)!!))
+        assertEquals("model.layers[12].linear_attn.decay", gguf.toTensorId("blk.12.ssm_a")!!.canonical)
+        assertEquals(listOf("blk.0.other", "blk.x.ssm_a"), gguf.unmapped(listOf("blk.0.other", "blk.x.ssm_a")))
+    }
+
+    @Test
     fun canonicalIdsAreFamilyNeutral() {
         val m = TransformerNameMaps.Gguf.llama
         assertEquals("model.layers[3].attn.q_proj.weight", m.toTensorId("blk.3.attn_q.weight")!!.canonical)

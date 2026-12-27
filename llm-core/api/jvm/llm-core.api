@@ -447,6 +447,7 @@ public final class sk/ainet/apps/llm/families/TransformerNameMaps$Gguf {
 	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
 	public final fun getLlama ()Lsk/ainet/model/NameMap;
 	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+	public final fun getQwen35 ()Lsk/ainet/model/NameMap;
 }
 
 public final class sk/ainet/apps/llm/families/TransformerNameMaps$Hf {
@@ -454,6 +455,7 @@ public final class sk/ainet/apps/llm/families/TransformerNameMaps$Hf {
 	public final fun getGemma3 ()Lsk/ainet/model/NameMap;
 	public final fun getLlama ()Lsk/ainet/model/NameMap;
 	public final fun getQwen2 ()Lsk/ainet/model/NameMap;
+	public final fun getQwen35 ()Lsk/ainet/model/NameMap;
 }
 
 public final class sk/ainet/apps/llm/families/TransformersFamilies {
@@ -919,6 +921,10 @@ public final class sk/ainet/lang/nn/dsl/decoder/DecoderTensorNames {
 	public final fun ffnGate (I)Ljava/lang/String;
 	public final fun ffnNorm (I)Ljava/lang/String;
 	public final fun ffnUp (I)Ljava/lang/String;
+}
+
+public final class sk/ainet/lang/nn/dsl/decoder/EmbeddingReadyKt {
+	public static final fun embeddingReady (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lsk/ainet/lang/tensor/Tensor;)Lsk/ainet/lang/tensor/Tensor;
 }
 
 public final class sk/ainet/lang/nn/dsl/decoder/ExportedDecodeStep {

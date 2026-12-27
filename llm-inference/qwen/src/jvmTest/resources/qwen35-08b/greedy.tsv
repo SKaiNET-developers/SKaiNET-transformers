@@ -1,0 +1,7 @@
+# Greedy continuations of Qwen3.5-0.8B Q8_0, 32 tokens, from llama.cpp (commit 3c13a6e3, CPU).
+# llama-server /completion with temperature 0 and top_k 1; the unsloth and ggml-org files give the same tokens.
+# The prompts keep the best token at least 0.2 nats ahead of the next one at every step. No BOS is added.
+# prompt <tab> prompt ids <tab> generated ids
+The first ten prime numbers are	760,1118,5600,9944,4947,513	220,17,11,220,18,11,220,20,11,220,22,11,220,16,16,11,220,16,18,11,220,16,22,11,220,16,24,11,220,17,18,11
+The capital of France is	760,6511,314,9338,369	11751,13,198,760,6511,314,9338,369,11751,13,198,760,6511,314,9338,369,11751,13,198,760,6511,314,9338,369,11751,13,198,760,6511,314,9338,369
+The days of the week are Monday,	760,2756,314,279,1936,513,6796,11	7348,11,7670,11,7548,11,6394,11,7483,11,321,7043,13,198,760,2756,314,279,1936,513,6796,11,7348,11,7670,11,7548,11,6394,11,7483,11
