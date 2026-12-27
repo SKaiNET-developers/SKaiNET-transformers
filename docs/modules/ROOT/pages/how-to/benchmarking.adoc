@@ -232,3 +232,30 @@ If a backend is not available or fails to initialize, it is automatically skippe
 * Large FP32 model loads are memory-heavy.
 * Docker or otherwise memory-constrained environments may fail even when the benchmark is correct.
 * A normal host machine with more RAM is the preferred environment for real throughput measurements.
+
+== Q4_K baseline: Qwen3-1.7B
+
+The reference for comparing other weight formats with Q4_K. Measured on 2026-12-26 with engine
+1.0.0-beta01.
+
+[source,bash]
+----
+scripts/decode-baseline.sh Qwen3-1.7B-Q4_K_M.gguf
+----
+
+[cols="2,3"]
+|===
+|Model |`unsloth/Qwen3-1.7B-GGUF`, `Qwen3-1.7B-Q4_K_M.gguf`, SHA-256 `b139949c...91fa181897`
+|Hardware |Intel Core i7-9750H (6 cores, AVX2, no AVX-512 or VNNI), 32 GB RAM, Linux 6.8, OpenJDK 21.0.13
+|Threads |4, fixed in the native kernels
+|Decode |8.87 to 8.90 tok/s (three runs of 64 steps, greedy)
+|Prefill |6.25 to 6.52 tok/s, for a prompt of 5 tokens: too short to be a prefill benchmark
+|Peak resident memory |1,594 to 1,602 MiB, of which 1,074 MiB is file-backed, mostly the mapped model
+|===
+
+Two things to know before comparing with it:
+
+* `Q4_K_M` is a mix. About 85 % of the matrix products run on Q4_K and the rest on Q6_K, all on the native
+  kernels (`ffm-rowmajor-Q4_K`, `ffm-rowmajor-Q6_K`).
+* The number of kernel threads is set when the engine is built, so there is no result for one core. Pinning
+  the process to fewer than four CPUs measures threads waiting for each other.

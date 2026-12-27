@@ -23,6 +23,44 @@ plugins {
     alias(libs.plugins.skainet.npmPins)
 }
 
+// Core 1.0.0-beta01 marks the API its own modules share (storage, memory planning, tracing) as
+// internal, and TensorEncoding and the tracing/tracker types as experimental. The loaders and
+// runtimes here are built on both, so the modules that use them opt in as a whole. A module that
+// is not listed gets the compiler warning, which is the signal to decide whether it should be.
+val internalSkainetApiUsers = setOf(
+    ":llm-apps:skainet-cli",
+    ":llm-apps:skainet-decode",
+    ":llm-apps:skainet-decode-core",
+    ":llm-core",
+    ":llm-inference:apertus",
+    ":llm-inference:bert",
+    ":llm-inference:bitnet",
+    ":llm-inference:functiongemma",
+    ":llm-inference:gemma",
+    ":llm-inference:gemma3n",
+    ":llm-inference:laya",
+    ":llm-inference:lfm2",
+    ":llm-inference:llama",
+    ":llm-inference:qwen",
+    ":llm-inference:smollm2",
+    ":llm-inference:t5",
+    ":llm-inference:vec2text",
+    ":llm-inference:voxtral",
+    ":llm-performance",
+    ":llm-providers",
+    ":llm-runtime:kgemma",
+    ":llm-runtime:kgemma3n",
+    ":llm-runtime:kllama",
+    ":transformer-core",
+)
+val experimentalSkainetApiUsers = setOf(
+    ":llm-apps:skainet-decode-core",
+    ":llm-inference:bitnet",
+    ":llm-inference:laya",
+    ":llm-inference:lfm2",
+    ":transformer-core",
+)
+
 // Require JDK 21+ for bytecode target; JDK 25 recommended (set via jenv local 25.0).
 // Produces Java 21 bytecode via --release / jvmTarget for backward compatibility.
 subprojects {
@@ -30,9 +68,15 @@ subprojects {
         "This project requires JDK 21+, but found ${JavaVersion.current()}"
     }
 
+    val skainetOptIns = buildList {
+        if (path in internalSkainetApiUsers) add("sk.ainet.InternalSkainetApi")
+        if (path in experimentalSkainetApiUsers) add("sk.ainet.ExperimentalSkainetApi")
+    }
+
     // Kotlin Multiplatform projects – set jvmTarget on every JVM-like target
     plugins.withId("org.jetbrains.kotlin.multiplatform") {
         extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension::class.java)?.apply {
+            compilerOptions { optIn.addAll(skainetOptIns) }
             targets.withType(org.jetbrains.kotlin.gradle.targets.jvm.KotlinJvmTarget::class.java) {
                 compilerOptions {
                     jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
@@ -44,6 +88,7 @@ subprojects {
     plugins.withId("org.jetbrains.kotlin.jvm") {
         extensions.findByType(org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension::class.java)?.apply {
             compilerOptions {
+                optIn.addAll(skainetOptIns)
                 jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
             }
         }

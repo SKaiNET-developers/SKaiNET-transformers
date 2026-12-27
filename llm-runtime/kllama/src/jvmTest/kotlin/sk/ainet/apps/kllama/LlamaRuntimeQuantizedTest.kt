@@ -12,7 +12,8 @@ import sk.ainet.models.llama.LlamaRuntimeWeights
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.data.Q8_0BlockTensorData
 import sk.ainet.lang.tensor.data.Q4_KBlockTensorData
-import sk.ainet.lang.tensor.ops.QuantizedMatmul
+import sk.ainet.lang.tensor.Tensor
+import sk.ainet.lang.tensor.data.TensorData
 import sk.ainet.lang.types.FP32
 import sk.ainet.context.DataOnlyExecutionContext
 
@@ -28,6 +29,11 @@ class LlamaRuntimeQuantizedTest {
 
     private val ctx = CpuExecutionContext()
     private val dataCtx = DataOnlyExecutionContext()
+
+    /** A packed weight as a tensor, so that `ops.matmul` picks the kernel from its encoding. */
+    @Suppress("UNCHECKED_CAST")
+    private fun packed(data: TensorData<*, *>): Tensor<FP32, Float> =
+        ctx.fromData(data as TensorData<FP32, Float>, FP32::class)
 
     // ========== Q8_0 Helper Functions ==========
 
@@ -128,7 +134,7 @@ class LlamaRuntimeQuantizedTest {
         val weightBytes = createQ8_0Weights(inputDim, outputDim)
         val weights = Q8_0BlockTensorData.fromRawBytes(Shape(inputDim, outputDim), weightBytes)
 
-        val output = QuantizedMatmul.matmulQ8_0(input, weights, dataCtx)
+        val output = ctx.ops.matmul(input, packed(weights))
 
         assertEquals(2, output.shape.rank)
         assertEquals(batchSize, output.shape.dimensions[0])
@@ -148,7 +154,7 @@ class LlamaRuntimeQuantizedTest {
         val weightBytes = createQ8_0Weights(inputDim, outputDim) { _, _ -> 1 }
         val weights = Q8_0BlockTensorData.fromRawBytes(Shape(inputDim, outputDim), weightBytes)
 
-        val output = QuantizedMatmul.matmulQ8_0(input, weights, dataCtx)
+        val output = ctx.ops.matmul(input, packed(weights))
 
         // Expected: sum of (1.0 * 1) * 1.0 for 32 elements = 32.0
         for (col in 0 until outputDim) {
@@ -174,7 +180,7 @@ class LlamaRuntimeQuantizedTest {
         val weightBytes = createQ8_0Weights(inputDim, outputDim)
         val weights = Q8_0BlockTensorData.fromRawBytes(Shape(inputDim, outputDim), weightBytes)
 
-        val output = QuantizedMatmul.matmulQ8_0(input, weights, dataCtx)
+        val output = ctx.ops.matmul(input, packed(weights))
 
         // Each batch should have output = inputDim * batchValue * 1 * 1.0
         for (batch in 0 until batchSize) {
@@ -553,21 +559,10 @@ class LlamaRuntimeQuantizedTest {
         val weightBytes = createQ4_KWeights(inputDim, outputDim)
         val weights = Q4_KBlockTensorData.fromRawBytes(Shape(inputDim, outputDim), weightBytes)
 
-        val output = QuantizedMatmul.matmulQ4_K(input, weights, dataCtx)
+        val output = ctx.ops.matmul(input, packed(weights))
 
         assertEquals(2, output.shape.rank)
         assertEquals(batchSize, output.shape.dimensions[0])
         assertEquals(outputDim, output.shape.dimensions[1])
-    }
-
-    @Test
-    fun `QuantizedMatmul type detection works correctly`() {
-        // Create a minimal FP32 tensor for type checking
-        val tensor = dataCtx.fromFloatArray<FP32, Float>(Shape(1), FP32::class, floatArrayOf(0f))
-
-        // Test type detection helpers
-        assertTrue(!QuantizedMatmul.isQ8_0Weight(tensor), "FP32 tensor should not be Q8_0")
-        assertTrue(!QuantizedMatmul.isQ4_KWeight(tensor), "FP32 tensor should not be Q4_K")
-        assertTrue(!QuantizedMatmul.isQuantizedWeight(tensor), "FP32 tensor should not be quantized")
     }
 }

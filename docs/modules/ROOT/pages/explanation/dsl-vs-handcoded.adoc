@@ -81,10 +81,14 @@ If the architecture uses standard building blocks (MHA, RMSNorm, FFN), the DSL a
 
 Some architectures have components the DSL cannot express:
 
-* *Qwen3.5 DeltaNet* -- hybrid DeltaNet (linear attention + SSM) layers with causal 1D convolution
 * *Voxtral* -- ODE flow matching for audio codec
 
 These use `DecoderRuntime` directly.
+
+*Qwen3.5* is not supported yet. It interleaves Gated DeltaNet layers (linear attention with causal 1D
+convolution) with attention. Neither the DSL nor a hand-coded runtime in this repository implements them, and the
+weight loader refuses a `qwen35` file.
+
 The goal is to extend the DSL to support these patterns over time.
 
 == Current Status
@@ -131,5 +135,5 @@ The goal is to extend the DSL to support these patterns over time.
 
 |Qwen3.5
 |_none_
-|Hand-coded (DeltaNet)
+|Not supported (Gated DeltaNet)
 |===

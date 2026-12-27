@@ -30,7 +30,7 @@ headers record the exact oracle build and commands.
 |`llamaNetwork()`
 
 |Qwen
-|Qwen2, Qwen2.5, Qwen3, Qwen3.5
+|Qwen2, Qwen2.5, Qwen3 (Qwen3.5 is refused: its Gated DeltaNet layers are not implemented)
 |mainline llama.cpp — full greedy text equality on both variants (Qwen2.5-0.5B-Instruct Q8_0 with attention biases; Qwen3-1.7B Q8_0 with QK-norm)
 |Yes
 |`qwenNetwork()`

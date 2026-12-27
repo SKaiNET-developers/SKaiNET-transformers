@@ -8,7 +8,7 @@ import sk.ainet.lang.nn.normalization.RMSNormalization
 import sk.ainet.lang.nn.transformer.MultiHeadAttention
 import sk.ainet.lang.nn.transformer.ResidualAdd
 import sk.ainet.lang.nn.transformer.SwiGLUFFN
-import sk.ainet.lang.nn.topology.MLP
+import sk.ainet.lang.nn.topology.Sequential
 import kotlin.reflect.KClass
 
 /**
@@ -149,7 +149,7 @@ public object ShapeInferenceRegistry {
             }
         }
 
-        register(MLP::class, containerRule)
+        register(Sequential::class, containerRule)
         register(TransformerBlock::class, containerRule)
         register(HybridTransformerBlock::class, containerRule)
     }

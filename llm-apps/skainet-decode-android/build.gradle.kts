@@ -47,6 +47,8 @@ android {
     kotlin {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_11)
+            // The root build sets this for the Kotlin plugins; an Android application has none.
+            optIn.add("sk.ainet.InternalSkainetApi")
         }
     }
 }

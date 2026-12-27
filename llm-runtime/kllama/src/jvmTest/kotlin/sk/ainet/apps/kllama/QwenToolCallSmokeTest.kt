@@ -147,7 +147,7 @@ class QwenToolCallSmokeTest {
             try {
                 val loader = DecoderGgufWeightLoader(
                     randomAccessProvider = { JvmRandomAccessSource.open(path.toString()) },
-                    acceptedArchitectures = setOf("qwen2", "qwen3", "qwen35"),
+                    acceptedArchitectures = setOf("qwen2", "qwen3"),
                 )
                 println("Loading Qwen GGUF from $path (DSL streaming mode, keep-packed)...")
                 val weights = loader.loadToMapStreaming<FP32, Float>(ctx)

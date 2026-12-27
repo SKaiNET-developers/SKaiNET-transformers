@@ -128,8 +128,10 @@ public class DecodeSession(
         val runtime = OptimizedLLMRuntime(module, ctx, OptimizedLLMMode.DIRECT, FP32::class, bos = bos)
 
         val raw = tokenizer.encode(prompt)
+        // A tokenizer without a BOS token (Qwen) reports a negative id; there is nothing to prepend.
         val promptTokens =
-            if (raw.isNotEmpty() && raw[0] == tokenizer.bosTokenId) raw else intArrayOf(tokenizer.bosTokenId) + raw
+            if (tokenizer.bosTokenId < 0 || (raw.isNotEmpty() && raw[0] == tokenizer.bosTokenId)) raw
+            else intArrayOf(tokenizer.bosTokenId) + raw
 
         onGenerationStart()
 

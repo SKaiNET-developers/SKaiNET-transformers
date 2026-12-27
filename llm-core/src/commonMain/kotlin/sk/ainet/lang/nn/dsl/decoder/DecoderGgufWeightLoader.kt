@@ -32,6 +32,9 @@ import sk.ainet.lang.types.FP16
 import sk.ainet.lang.types.FP32
 import kotlin.reflect.KClass
 
+/** Architectures whose Gated DeltaNet layers the shared decoder network cannot express. */
+private val GATED_DELTANET_ARCHITECTURES: Set<String> = setOf("qwen35", "qwen35moe")
+
 public data class GgufDecoderMetadata(
     val architecture: String,
     override val embeddingLength: Int,
@@ -568,6 +571,12 @@ public class DecoderGgufWeightLoader private constructor(
     }
 
     private fun validateMetadata(metadata: GgufDecoderMetadata) {
+        // Before the accepted set: callers such as the CLIs add the file's own architecture to it.
+        require(metadata.architecture !in GATED_DELTANET_ARCHITECTURES) {
+            "Unsupported architecture: ${metadata.architecture}. Qwen3.5 and Qwen3.6 interleave Gated DeltaNet " +
+                "layers with attention, and this loader builds a standard attention-only decoder, so the " +
+                "output would be wrong. Supported Qwen generations: Qwen2, Qwen2.5 and Qwen3."
+        }
         require(metadata.architecture in acceptedArchitectures) {
             "Unsupported architecture: ${metadata.architecture}. Accepted: $acceptedArchitectures"
         }
