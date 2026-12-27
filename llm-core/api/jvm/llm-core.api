@@ -996,6 +996,11 @@ public final class sk/ainet/lang/nn/dsl/decoder/KvStepOutput {
 	public final fun getSelfV ()Ljava/util/List;
 }
 
+public final class sk/ainet/lang/nn/dsl/decoder/LargeGgufLoaderKt {
+	public static final fun loadLargeGguf (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun loadLargeGguf$default (Lsk/ainet/context/ExecutionContext;Lkotlin/reflect/KClass;Lkotlin/jvm/functions/Function0;JLkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class sk/ainet/lang/nn/dsl/decoder/RopeCosSin {
 	public fun <init> (Lsk/ainet/lang/nn/dsl/decoder/RopeTables;Lsk/ainet/lang/nn/dsl/decoder/RopeTables;)V
 	public synthetic fun <init> (Lsk/ainet/lang/nn/dsl/decoder/RopeTables;Lsk/ainet/lang/nn/dsl/decoder/RopeTables;ILkotlin/jvm/internal/DefaultConstructorMarker;)V

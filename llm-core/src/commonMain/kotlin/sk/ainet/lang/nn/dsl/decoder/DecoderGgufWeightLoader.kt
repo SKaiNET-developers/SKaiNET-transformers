@@ -396,7 +396,7 @@ public class DecoderGgufWeightLoader private constructor(
             weightForm = defaultForm,
         )
         var tokenEmbedding: Tensor<T, V>? = null
-        engineLoader.load(ctx, dtype) { name: String, tensor: Tensor<T, V> ->
+        val deliver = { name: String, tensor: Tensor<T, V> ->
             // The token embedding rides the default form like every other
             // tensor (mapped keep-packed), then gets rewrapped as a
             // row-dequant source so `Embedding` reads it row-by-row — a
@@ -410,6 +410,10 @@ public class DecoderGgufWeightLoader private constructor(
                 else tensor
             if (name == DecoderTensorNames.TOKEN_EMBEDDINGS) tokenEmbedding = delivered
             if (name in wanted) onTensorLoaded(name, delivered)
+        }
+        // A caller's own form is the engine's to honour.
+        if (weightForm != null || !loadLargeGguf(ctx, dtype, randomAccessProvider, onTensorLoaded = deliver)) {
+            engineLoader.load(ctx, dtype, deliver)
         }
         if (tiedEmbeddings) {
             onTensorLoaded(

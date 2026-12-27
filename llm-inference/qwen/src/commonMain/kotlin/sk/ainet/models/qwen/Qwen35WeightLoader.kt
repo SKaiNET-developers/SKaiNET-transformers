@@ -11,6 +11,7 @@ import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.memory.plan.WeightResidency
 import sk.ainet.lang.memory.plan.WeightShapeOrientation
 import sk.ainet.lang.nn.dsl.decoder.embeddingReady
+import sk.ainet.lang.nn.dsl.decoder.loadLargeGguf
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.DType
@@ -47,12 +48,14 @@ public object Qwen35WeightLoader {
             }
         }
         val tensors = linkedMapOf<String, Tensor<T, V>>()
-        StreamingGgufParametersLoader(randomAccessProvider, weightForm = weightForm ?: mapped)
-            .load(ctx, dtype) { name: String, tensor: Tensor<T, V> ->
-                if (!skippedInGguf(name, metadata)) {
-                    tensors[name] = if (name == TOKEN_EMBEDDING) embeddingReady(ctx, dtype, tensor) else tensor
-                }
+        val deliver = { name: String, tensor: Tensor<T, V> ->
+            if (!skippedInGguf(name, metadata)) {
+                tensors[name] = if (name == TOKEN_EMBEDDING) embeddingReady(ctx, dtype, tensor) else tensor
             }
+        }
+        if (weightForm != null || !loadLargeGguf(ctx, dtype, randomAccessProvider, onTensorLoaded = deliver)) {
+            StreamingGgufParametersLoader(randomAccessProvider, weightForm = weightForm ?: mapped).load(ctx, dtype, deliver)
+        }
         return Qwen35Weights(metadata, tensors)
     }
 
