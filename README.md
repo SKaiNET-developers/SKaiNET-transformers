@@ -116,7 +116,9 @@ Honest status — see the project-status note at the top of this README.
 
 ## Current release
 
-The current release is **0.70.0**, against **SKaiNET 0.70.0**: the library moves to engine 0.70.0, which names its execution contexts by role and removes the operations from the tensor. A caller has to rename the contexts it creates (`DirectCpuExecutionContext` is `CpuExecutionContext`, `DefaultNeuralNetworkExecutionContext` is `DefinitionContext`, a tracing context is `RecordingExecutionContext.symbolic()`), and `EmbeddingTransform.project` takes the context. A Gemma module exported with this version takes its RMS-norm weights as `[N]` arguments and needs parameters exported with this version.
+The current release is **0.71.0**, against **SKaiNET 1.0.0-beta01**: Qwen 3.5 and the dense Qwen 3.6 models generate text, from 0.8B to 27B, with their chat template and tool calls, and their layers can be exported to StableHLO. A backend that keeps its tensors in its own storage can take over eager self-attention, the KV caches and the interleaved RoPE of a loaded model (`attentionPath`, `BackendAttentionOps`, `Module.replaceKVCaches`). On Android, `IreeModuleRunner.runAll` runs a compiled module with several tensors in and out. Prompts are read in chunks of 64 tokens, and GGUF files over 2 GB are memory-mapped on the JVM. The engine is a beta: a consumer has to accept `sk.ainet` 1.0.0-beta01, and this release keeps the 0.x line although the engine is at 1.0 (see the changelog).
+
+It builds on **0.70.0**, against **SKaiNET 0.70.0**: the library moves to engine 0.70.0, which names its execution contexts by role and removes the operations from the tensor. A caller has to rename the contexts it creates (`DirectCpuExecutionContext` is `CpuExecutionContext`, `DefaultNeuralNetworkExecutionContext` is `DefinitionContext`, a tracing context is `RecordingExecutionContext.symbolic()`), and `EmbeddingTransform.project` takes the context. A Gemma module exported with this version takes its RMS-norm weights as `[N]` arguments and needs parameters exported with this version.
 
 It builds on **0.69.0**, against **SKaiNET 0.69.0**: the library moves to engine 0.69.0 and Kotlin 2.5.0, and the exported modules keep their `i32` token output although the engine's `argMax` now returns `Int64` (#586). Nothing else in this library's own code changed. A Kotlin/Native consumer needs a Kotlin compiler of version 2.5.0 or later.
 
@@ -310,7 +312,7 @@ The recommended way to consume is via the BOM. It pins every published `skainet-
 
 ```kotlin
 dependencies {
-    implementation(platform("sk.ainet.transformers:skainet-transformers-bom:0.70.0"))
+    implementation(platform("sk.ainet.transformers:skainet-transformers-bom:0.71.0"))
 
     // Versions resolved from the BOM:
     implementation("sk.ainet.transformers:skainet-transformers-core")

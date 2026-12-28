@@ -11,7 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to 27B.
+## [0.71.0] — 2026-12-28
+
+Against engine **1.0.0-beta01**. Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to 27B.
+A backend that keeps its tensors in its own storage can take over attention, the KV caches and the interleaved RoPE of
+a loaded model.
+
+This release keeps the 0.x line although the engine it is built against is at 1.0: the rule above ("at least the
+engine's `X.Y`") is set aside while the engine is in beta. A consumer has to use engine 1.0.0-beta01.
 
 ### Added
 
