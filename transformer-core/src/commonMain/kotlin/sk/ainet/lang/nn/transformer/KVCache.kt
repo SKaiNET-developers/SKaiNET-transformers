@@ -147,12 +147,18 @@ public class AppendKVCache<T : DType, V>(
         return fullK to fullV
     }
 
-    /** Best effort: the detached history is heap-backed under a forward scope, so attention can read it in place. */
+    /**
+     * The detached history is heap-backed under a forward scope, so attention reads it in place.
+     * Without a scope and with tensors that are not heap arrays it is copied out for this read:
+     * once the step is appended this must not return `null`, or the caller appends it again.
+     */
     override fun updateInPlace(newKey: Tensor<T, V>, newValue: Tensor<T, V>, ctx: ExecutionContext): KVBufferView? {
         if (ctx.isRecording) return null
         update(newKey, newValue, ctx)
-        val kBuf = (cachedKeys?.data as? FloatArrayTensorData<*>)?.buffer ?: return null
-        val vBuf = (cachedValues?.data as? FloatArrayTensorData<*>)?.buffer ?: return null
+        val keys = cachedKeys ?: return null
+        val values = cachedValues ?: return null
+        val kBuf = (keys.data as? FloatArrayTensorData<*>)?.buffer ?: keys.data.copyToFloatArray()
+        val vBuf = (values.data as? FloatArrayTensorData<*>)?.buffer ?: values.data.copyToFloatArray()
         return KVBufferView.contiguous(kBuf, vBuf, cachePosition, headDim)
     }
 

@@ -34,6 +34,12 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
   new `LayerState`; cache types that cannot do it throw a clear error.
 - **`scripts/decode-baseline.sh` takes a heap size** as its fourth argument, for models that need more than 4 GB.
 
+- **A layer can send eager self-attention to the backend's own op** (#597). `MultiHeadAttention.attentionPath` chooses
+  between the host kernels and `ops.scaledDotProductAttention`; the default, `AUTO`, picks the op for ops that implement
+  the new marker `BackendAttentionOps`, and the host kernels otherwise, as before. `Module.setAttentionPath` and
+  `Module.replaceKVCaches` set the path and swap the KV caches of every attention layer of a loaded model, for a cache
+  that keeps the history in the backend's storage.
+
 ### Changed
 
 - **Prompts are read in chunks of 64 tokens**, and the output head runs only for the last one. On Qwen3.5-0.8B Q8_0 a prompt
@@ -51,6 +57,8 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
 
 ### Fixed
 
+- **`AppendKVCache` appended a step twice** when it was read in place without a forward scope and its tensors were not
+  heap arrays: it had appended the step and then reported that it could not serve the read (#597).
 - **`DecodeStepExport.exportPorts` returns exactly the results the step names.** A result that the step also reads itself,
   such as a new state, was missing from the module without an error, and a value nothing reads was an extra result.
 - **Qwen 3.5 files are tokenized with their own split pattern** (`tokenizer.ggml.pre` = `qwen35`). They were split like
