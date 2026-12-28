@@ -223,6 +223,100 @@ JNIEXPORT jfloatArray JNICALL JNIFN(nativeRun)(JNIEnv* env, jobject thiz,
   return result;
 }
 
+/*
+ * Every input in order (float32, `shapes[i]` its dims), every output back: returns float[][] with one array per
+ * result, and writes [rank, d0, d1, ...] of result i into outShapes[i] (each of length >= 1 + MAX_RANK). NULL when the
+ * function produces more results than outShapes holds, a result is not float32 of rank <= MAX_RANK, or IREE fails.
+ */
+JNIEXPORT jobjectArray JNICALL JNIFN(nativeRunAll)(JNIEnv* env, jobject thiz,
+    jlong handle, jobjectArray jins, jobjectArray jshapes, jobjectArray joutShapes) {
+  Runner* r = (Runner*)(intptr_t)handle; if (!r) return NULL;
+  jsize n = (*env)->GetArrayLength(env, jins);
+  if (n != (*env)->GetArrayLength(env, jshapes)) return NULL;
+  jsize cap = (*env)->GetArrayLength(env, joutShapes);
+
+  iree_runtime_call_t c;
+  iree_status_t st = iree_runtime_call_initialize_by_name(r->sess, iree_make_cstring_view(r->fn_name), &c);
+  if (!iree_status_is_ok(st)) { log_and_ignore("nativeRunAll: call_initialize_by_name", st); return NULL; }
+  for (jsize k = 0; k < n && iree_status_is_ok(st); ++k) {
+    jfloatArray jin = (jfloatArray)(*env)->GetObjectArrayElement(env, jins, k);
+    jintArray jshape = (jintArray)(*env)->GetObjectArrayElement(env, jshapes, k);
+    jsize rank = (*env)->GetArrayLength(env, jshape);
+    iree_hal_dim_t dims[MAX_RANK];
+    iree_host_size_t count = 1;
+    if (rank <= 0 || rank > MAX_RANK) st = iree_status_from_code(IREE_STATUS_INVALID_ARGUMENT);
+    else {
+      jint* sh = (*env)->GetIntArrayElements(env, jshape, 0);
+      for (int i = 0; i < rank; ++i) { dims[i] = (iree_hal_dim_t)sh[i]; count *= (iree_host_size_t)sh[i]; }
+      (*env)->ReleaseIntArrayElements(env, jshape, sh, JNI_ABORT);
+      if (count != (iree_host_size_t)(*env)->GetArrayLength(env, jin)) st = iree_status_from_code(IREE_STATUS_INVALID_ARGUMENT);
+    }
+    if (iree_status_is_ok(st)) {
+      jfloat* src = (*env)->GetPrimitiveArrayCritical(env, jin, 0);
+      iree_hal_buffer_view_t* in = NULL;
+      st = src ? iree_hal_buffer_view_allocate_buffer_copy(
+          r->dev, iree_runtime_session_device_allocator(r->sess), (iree_host_size_t)rank, dims,
+          IREE_HAL_ELEMENT_TYPE_FLOAT_32, IREE_HAL_ENCODING_TYPE_DENSE_ROW_MAJOR,
+          (iree_hal_buffer_params_t){ .type = IREE_HAL_MEMORY_TYPE_DEVICE_LOCAL,
+            .access = IREE_HAL_MEMORY_ACCESS_ALL, .usage = IREE_HAL_BUFFER_USAGE_DEFAULT },
+          iree_make_const_byte_span(src, count * sizeof(float)), &in)
+          : iree_status_from_code(IREE_STATUS_RESOURCE_EXHAUSTED);
+      if (src) (*env)->ReleasePrimitiveArrayCritical(env, jin, src, JNI_ABORT);
+      if (iree_status_is_ok(st)) st = iree_runtime_call_inputs_push_back_buffer_view(&c, in);
+      if (in) iree_hal_buffer_view_release(in);
+    }
+    (*env)->DeleteLocalRef(env, jin);
+    (*env)->DeleteLocalRef(env, jshape);
+  }
+  if (iree_status_is_ok(st)) st = iree_runtime_call_invoke(&c, 0);
+  if (!iree_status_is_ok(st)) { log_and_ignore("nativeRunAll: inputs / invoke", st); iree_runtime_call_deinitialize(&c); return NULL; }
+
+  iree_vm_list_t* outs = iree_runtime_call_outputs(&c);
+  iree_host_size_t m = iree_vm_list_size(outs);
+  jobjectArray result = NULL;
+  if ((jsize)m > cap) {
+    __android_log_print(ANDROID_LOG_ERROR, TAG, "nativeRunAll: '%s' returned %zu results, room for %d", r->fn_name, (size_t)m, (int)cap);
+  } else {
+    result = (*env)->NewObjectArray(env, (jsize)m, (*env)->FindClass(env, "[F"), NULL);
+    for (iree_host_size_t k = 0; result && k < m; ++k) {
+      iree_hal_buffer_view_t* out = NULL;
+      st = iree_runtime_call_outputs_pop_front_buffer_view(&c, &out);
+      iree_host_size_t outRank = iree_status_is_ok(st) ? iree_hal_buffer_view_shape_rank(out) : 0;
+      if (iree_status_is_ok(st) && (iree_hal_buffer_view_element_type(out) != IREE_HAL_ELEMENT_TYPE_FLOAT_32 || outRank > MAX_RANK)) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "nativeRunAll: result %zu is not float32 of rank <= %d", (size_t)k, MAX_RANK);
+        st = iree_status_from_code(IREE_STATUS_INVALID_ARGUMENT);
+      }
+      jfloatArray arr = NULL;
+      if (iree_status_is_ok(st)) {
+        jint shape[1 + MAX_RANK] = { (jint)outRank };
+        iree_host_size_t outCount = 1;
+        for (iree_host_size_t i = 0; i < outRank; ++i) {
+          iree_hal_dim_t d = iree_hal_buffer_view_shape_dim(out, i);
+          shape[1 + i] = (jint)d; outCount *= (iree_host_size_t)d;
+        }
+        arr = (*env)->NewFloatArray(env, (jsize)outCount);
+        jfloat* dst = arr ? (*env)->GetPrimitiveArrayCritical(env, arr, 0) : NULL;
+        st = dst ? iree_hal_device_transfer_d2h(r->dev, iree_hal_buffer_view_buffer(out), 0, dst, outCount * sizeof(float),
+                                                IREE_HAL_TRANSFER_BUFFER_FLAG_DEFAULT, iree_infinite_timeout())
+                 : iree_status_from_code(IREE_STATUS_RESOURCE_EXHAUSTED);
+        if (dst) (*env)->ReleasePrimitiveArrayCritical(env, arr, dst, 0);
+        if (iree_status_is_ok(st)) {
+          jintArray js = (jintArray)(*env)->GetObjectArrayElement(env, joutShapes, (jsize)k);
+          if ((*env)->GetArrayLength(env, js) >= (jsize)(1 + outRank)) (*env)->SetIntArrayRegion(env, js, 0, (jsize)(1 + outRank), shape);
+          else st = iree_status_from_code(IREE_STATUS_INVALID_ARGUMENT);
+          (*env)->DeleteLocalRef(env, js);
+        }
+      }
+      if (out) iree_hal_buffer_view_release(out);
+      if (!iree_status_is_ok(st)) { log_and_ignore("nativeRunAll: output", st); result = NULL; break; }
+      (*env)->SetObjectArrayElement(env, result, (jsize)k, arr);
+      (*env)->DeleteLocalRef(env, arr);
+    }
+  }
+  iree_runtime_call_deinitialize(&c);
+  return result;
+}
+
 JNIEXPORT void JNICALL JNIFN(nativeDestroy)(JNIEnv* env, jobject thiz, jlong handle) {
   runner_free((Runner*)(intptr_t)handle);
 }
