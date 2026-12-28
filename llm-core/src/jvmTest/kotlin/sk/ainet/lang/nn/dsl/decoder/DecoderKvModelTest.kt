@@ -239,6 +239,23 @@ class DecoderKvModelTest {
         assertTrue(aliased.isFailure, "two results on one tensor must be rejected")
     }
 
+    @Test fun exportPortsReturnsExactlyTheNamedResults() {
+        val step = DecodeStepExport.exportPorts<FP32, Float>(listOf("x" to Shape(1, 4), "memory" to Shape(1, 4)), FP32::class) { p, ectx ->
+            val memory = ectx.ops.add(p.getValue("memory"), p.getValue("x"))
+            ectx.ops.exp(p.getValue("x")) // nothing uses this
+            // The new memory is a result and is read by the other result.
+            linkedMapOf("y" to ectx.ops.multiply(memory, p.getValue("x")), "memory" to memory)
+        }
+        assertEquals(listOf("memory", "y"), step.outputs.map { it.role }.sorted())
+        assertTrue("stablehlo.exponential" !in step.mlir, step.mlir)
+        val unknown = runCatching {
+            DecodeStepExport.exportPorts<FP32, Float>(listOf("x" to Shape(1, 4), "memory" to Shape(1, 4)), FP32::class) { p, ectx ->
+                linkedMapOf("y" to ectx.ops.add(p.getValue("x"), p.getValue("x")), "memory" to p.getValue("memory"))
+            }
+        }
+        assertTrue("[memory]" in unknown.exceptionOrNull()?.message.orEmpty(), "no operation touches it: ${unknown.exceptionOrNull()}")
+    }
+
     private fun assertLogitsClose(expected: FloatArray, actual: FloatArray, label: String) {
         assertEquals(expected.size, actual.size, "$label: size mismatch")
         for (i in expected.indices) {

@@ -1,9 +1,11 @@
 package sk.ainet.lang.nn.dsl.decoder
 
 import sk.ainet.compile.hlo.toStableHlo
+import sk.ainet.compile.opt.prunedToOutputs
 import sk.ainet.compile.opt.passes.BlockQuantMatmulFusionPass
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.graph.DefaultExecutionTape
+import sk.ainet.lang.graph.OutputDesignatedGraph
 import sk.ainet.lang.graph.RecordingExecutionContext
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
@@ -111,7 +113,8 @@ public object DecodeStepExport {
     /**
      * Trace a step over arbitrary named ports and export it like [export]: one graph input per entry
      * of [inputs] (bound to the trace, in this order), one result per entry [step] returns, each
-     * named by its key in [ExportedDecodeStep.inputs] / [ExportedDecodeStep.outputs]. For a decoder
+     * named by its key in [ExportedDecodeStep.inputs] / [ExportedDecodeStep.outputs]. Operations no result
+     * depends on are left out, and so are inputs only they read. For a decoder
      * whose state is more than K/V (a convolution history, a fixed-capacity cache with its masks).
      */
     public fun <T : DType, V> exportPorts(
@@ -156,7 +159,14 @@ public object DecodeStepExport {
         } else {
             emptyList()
         }
-        val module = toStableHlo(graph, functionName)
+        // By default the results of a graph are the values nothing reads. A state that the step also reads
+        // after computing it would be missing, and a leftover value would be an extra result.
+        val producers = outRoles.keys.associateWith { id -> graph.nodes.firstOrNull { node -> node.outputs.any { it.name == id } } }
+        val missing = producers.filterValues { it == null }.keys.map(outRoles::getValue)
+        require(missing.isEmpty()) { "DecodeStepExport: no operation of the step computes the results $missing" }
+        val results = producers.values.mapTo(HashSet()) { it!!.id }
+        // Named again: pruning forgets the outputs when it removes something.
+        val module = toStableHlo(OutputDesignatedGraph(graph.prunedToOutputs(results), results), functionName)
         return ExportedDecodeStep(
             mlir = module.content,
             inputs = module.inputSpecs.map { DecodeStepPort(roles[it.name] ?: "?", it.shape) },

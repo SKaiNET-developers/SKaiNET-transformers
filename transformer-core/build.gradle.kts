@@ -44,6 +44,8 @@ kotlin {
                 // Test-only: reads the reference cases in resources/ts-201.
                 implementation(libs.skainet.io.core)
                 implementation(libs.skainet.io.gguf)
+                // Test-only: a recording context, to run the layers the way an export traces them.
+                implementation(libs.skainet.compile.dag)
             }
         }
     }
