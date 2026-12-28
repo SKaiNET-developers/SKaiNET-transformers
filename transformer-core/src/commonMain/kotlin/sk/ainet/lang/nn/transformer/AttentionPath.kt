@@ -58,12 +58,23 @@ public fun Module<*, *>.setAttentionPath(path: AttentionPath): Int {
  * Call it before the first forward pass: the history of the old cache is not carried over.
  * @return the number of caches replaced
  */
-public fun <T : DType, V> Module<T, V>.replaceKVCaches(factory: (KVCache<T, V>) -> KVCache<T, V>): Int {
+public fun <T : DType, V> Module<T, V>.replaceKVCaches(factory: (KVCache<T, V>) -> KVCache<T, V>): Int =
+    replaceKVCaches { _, old -> factory(old) }
+
+/**
+ * [replaceKVCaches] with the layer the cache belongs to, for a cache that depends on more than
+ * the old cache tells: the layer's `slidingWindow`, for one that keeps or returns only the
+ * positions inside it.
+ * @return the number of caches replaced
+ */
+public fun <T : DType, V> Module<T, V>.replaceKVCaches(
+    factory: (layer: MultiHeadAttention<T, V>, old: KVCache<T, V>) -> KVCache<T, V>,
+): Int {
     var count = 0
     if (this is MultiHeadAttention<T, V>) {
         val old = kvCache
         if (old != null) {
-            kvCache = factory(old)
+            kvCache = factory(this, old)
             count++
         }
     }
