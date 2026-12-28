@@ -8,8 +8,77 @@ import kotlin.math.exp
  * as long as each task brings its own [scores] scratch. The loop and rounding order is exactly
  * the pre-schedule `fusedDecodeAttention` (decode) and the engine's `scaledDotProductAttention`
  * (prefill): a scheduled forward is bit-identical to a sequential one.
+ *
+ * [scoreKeys] and [addValues] interleave independent sums, which changes the order of the work and
+ * not the order inside any one sum, so they have the bits of the plain loops.
  */
 internal object ScalarHeadAttentionKernel {
+
+    /**
+     * `scores[ki] = (q · K[ki]) * scale` for the keys `[from, to)`, key `ki` at
+     * `k[base + ki * stride]`; returns the largest of them and [max]. Four keys at a time: a
+     * strictly ordered float sum waits for its last addition at every step, and four of them
+     * share that wait.
+     */
+    private fun scoreKeys(
+        q: FloatArray, qOff: Int,
+        k: FloatArray, base: Int, stride: Int,
+        from: Int, to: Int, headDim: Int, scale: Float,
+        scores: FloatArray, max: Float,
+    ): Float {
+        var maxV = max
+        var ki = from
+        while (ki + 4 <= to) {
+            val k0 = base + ki * stride
+            val k1 = k0 + stride
+            val k2 = k1 + stride
+            val k3 = k2 + stride
+            var d0 = 0f
+            var d1 = 0f
+            var d2 = 0f
+            var d3 = 0f
+            for (d in 0 until headDim) {
+                val x = q[qOff + d]
+                d0 += x * k[k0 + d]
+                d1 += x * k[k1 + d]
+                d2 += x * k[k2 + d]
+                d3 += x * k[k3 + d]
+            }
+            scores[ki] = d0 * scale
+            scores[ki + 1] = d1 * scale
+            scores[ki + 2] = d2 * scale
+            scores[ki + 3] = d3 * scale
+            for (i in ki until ki + 4) if (scores[i] > maxV) maxV = scores[i]
+            ki += 4
+        }
+        while (ki < to) {
+            val kOff = base + ki * stride
+            var dot = 0f
+            for (d in 0 until headDim) dot += q[qOff + d] * k[kOff + d]
+            val s = dot * scale
+            scores[ki] = s
+            if (s > maxV) maxV = s
+            ki++
+        }
+        return maxV
+    }
+
+    /**
+     * `out[outOff + d] += scores[ki] * V[ki][d]` for the keys `[from, to)` in ascending order.
+     * Row by row, so that V is read in memory order and the inner loop vectorises.
+     */
+    private fun addValues(
+        v: FloatArray, base: Int, stride: Int,
+        from: Int, to: Int, headDim: Int,
+        scores: FloatArray,
+        out: FloatArray, outOff: Int,
+    ) {
+        for (ki in from until to) {
+            val weight = scores[ki]
+            val vOff = base + ki * stride
+            for (d in 0 until headDim) out[outOff + d] += weight * v[vOff + d]
+        }
+    }
 
     /**
      * Decode: one query row `q[qOff until qOff + headDim]` against KV group [g] of [kv]. Writes
@@ -30,17 +99,7 @@ internal object ScalarHeadAttentionKernel {
         val seqKV = kv.length
         val rs = kv.rowStride
         val base = g * kv.headStride
-        val k = kv.keys
-        val v = kv.values
-        var maxV = Float.NEGATIVE_INFINITY
-        for (ki in 0 until seqKV) {
-            val kOff = base + ki * rs
-            var dot = 0f
-            for (d in 0 until headDim) dot += q[qOff + d] * k[kOff + d]
-            val s = dot * scale
-            scores[ki] = s
-            if (s > maxV) maxV = s
-        }
+        val maxV = scoreKeys(q, qOff, kv.keys, base, rs, 0, seqKV, headDim, scale, scores, Float.NEGATIVE_INFINITY)
         var sum = 0f
         for (ki in 0 until seqKV) {
             val e = exp(scores[ki] - maxV)
@@ -48,11 +107,9 @@ internal object ScalarHeadAttentionKernel {
             sum += e
         }
         val inv = if (sum > 0f) 1f / sum else 0f
-        for (d in 0 until headDim) {
-            var acc = 0f
-            for (ki in 0 until seqKV) acc += scores[ki] * v[base + ki * rs + d]
-            out[outOff + d] = acc * inv
-        }
+        out.fill(0f, outOff, outOff + headDim)
+        addValues(kv.values, base, rs, 0, seqKV, headDim, scores, out, outOff)
+        for (d in 0 until headDim) out[outOff + d] *= inv
     }
 
     /**
@@ -116,22 +173,8 @@ internal object ScalarHeadAttentionKernel {
             }
             // `[lo, mid)` is in the first run, `[mid, hi)` in the second.
             val mid = minOf(hi, maxOf(lo, wrapAt))
-            var maxV = Float.NEGATIVE_INFINITY
-            var run = 0
-            while (run < 2) {
-                val runBase = if (run == 0) base0 else base1
-                val from = if (run == 0) lo else mid
-                val to = if (run == 0) mid else hi
-                for (ki in from until to) {
-                    val kOff = runBase + ki * rs
-                    var dot = 0f
-                    for (d in 0 until headDim) dot += q[qOff + d] * k[kOff + d]
-                    val s = dot * scale
-                    scores[ki] = s
-                    if (s > maxV) maxV = s
-                }
-                run++
-            }
+            var maxV = scoreKeys(q, qOff, k, base0, rs, lo, mid, headDim, scale, scores, Float.NEGATIVE_INFINITY)
+            maxV = scoreKeys(q, qOff, k, base1, rs, mid, hi, headDim, scale, scores, maxV)
             var sumExp = 0f
             for (ki in lo until hi) {
                 val e = exp(scores[ki] - maxV)
@@ -139,12 +182,9 @@ internal object ScalarHeadAttentionKernel {
                 sumExp += e
             }
             if (sumExp > 0f) for (ki in lo until hi) scores[ki] /= sumExp
-            for (d in 0 until headDim) {
-                var sum = 0f
-                for (ki in lo until mid) sum += scores[ki] * v[base0 + ki * rs + d]
-                for (ki in mid until hi) sum += scores[ki] * v[base1 + ki * rs + d]
-                out[oOff + d] = sum
-            }
+            out.fill(0f, oOff, oOff + headDim)
+            addValues(v, base0, rs, lo, mid, headDim, scores, out, oOff)
+            addValues(v, base1, rs, mid, hi, headDim, scores, out, oOff)
         }
     }
 }
