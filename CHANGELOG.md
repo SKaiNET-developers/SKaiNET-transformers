@@ -38,6 +38,8 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
 
 - **Prompts are read in chunks of 64 tokens**, and the output head runs only for the last one. On Qwen3.5-0.8B Q8_0 a prompt
   of 1,024 tokens takes 12.9 s instead of 52.5 s (i7-9750H), with the same tokens.
+- **Attention on the CPU reads its cache in memory order** (`transformer-core`). The loops over keys and values are
+  rearranged so that the JVM can vectorise them; on the JVM the results keep every bit.
 - **GGUF files over 2 GB are memory-mapped on the JVM**, one tensor at a time. Before, their weights went to the heap and
   were repacked for every token: Qwen3.5-4B Q4_K_M goes from 1.7 s to 0.28 s per token. Mapped Q4_K weights use a kernel that
   rounds activations to 8 bits, so where two tokens are almost equally likely the choice can differ from llama.cpp.
