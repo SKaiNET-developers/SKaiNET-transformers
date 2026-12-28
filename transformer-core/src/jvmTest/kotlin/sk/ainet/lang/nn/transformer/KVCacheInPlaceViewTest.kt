@@ -63,13 +63,15 @@ class KVCacheInPlaceViewTest {
     }
 
     @Test
-    fun appendCacheOffersAViewOnlyWhenItsHistoryIsHeapBacked() {
+    fun appendCacheCopiesAHistoryThatIsNotHeapBacked() {
         val heap = AppendKVCache<FP32, Float>(16, nKV, headDim)
         assertNotNull(heap.updateInPlace(kv(ctx, 3, 1), kv(ctx, 3, 2), ctx), "dense heap factory: the history is a FloatArray")
         val segCtx = CpuExecutionContext(tensorDataFactory = MemorySegmentTensorDataFactory())
         val seg = AppendKVCache<FP32, Float>(16, nKV, headDim)
-        assertNull(seg.updateInPlace(kv(segCtx, 3, 1), kv(segCtx, 3, 2), segCtx), "segment-backed history: fall back to the copy")
-        assertEquals(3, seg.position, "the fallback still advanced the cache")
+        // The step is appended by then, so `null` would make the caller append it a second time (#597).
+        val view = assertNotNull(seg.updateInPlace(kv(segCtx, 3, 1), kv(segCtx, 3, 2), segCtx), "segment-backed history: copied for the read")
+        assertEquals(3, seg.position, "appended once")
+        assertViewMatchesCopy(view, AppendKVCache<FP32, Float>(16, nKV, headDim).update(kv(segCtx, 3, 1), kv(segCtx, 3, 2), segCtx))
     }
 
     @Test

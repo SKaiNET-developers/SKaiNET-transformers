@@ -288,8 +288,19 @@ public class MultiHeadAttention<T : DType, V>(
     /** Explicit schedule for this layer; `null` (default) reads `ctx.schedule`. */
     public var schedule: Schedule? = null
 
-    /** Test seam: `false` forces the general `ops.scaledDotProductAttention` path for parity checks. */
-    internal var useFusedPaths: Boolean = true
+    /**
+     * Where eager self-attention is computed. The default follows the context's ops: the host
+     * kernels, or `ops.scaledDotProductAttention` for [BackendAttentionOps]. A deployment knob,
+     * not a model property.
+     */
+    public var attentionPath: AttentionPath = AttentionPath.AUTO
+
+    /** Test seam over [attentionPath]: `false` forces `ops.scaledDotProductAttention` for parity checks. */
+    internal var useFusedPaths: Boolean
+        get() = attentionPath != AttentionPath.BACKEND_OP
+        set(value) {
+            attentionPath = if (value) AttentionPath.HOST_KERNEL else AttentionPath.BACKEND_OP
+        }
 
     /** Coordinator-owned per-task `scores` scratch, one slot per schedule unit (grown on demand, never allocated through the context). */
     private var scoresScratch: Array<FloatArray> = emptyArray()
@@ -524,7 +535,12 @@ public class MultiHeadAttention<T : DType, V>(
                     "which needs slidingWindow <= $held on this layer (slidingWindow=$w)"
             }
         }
-        val eagerFusable = useFusedPaths && !isCrossAttention && !ctx.isRecording && crossMask == null
+        val hostKernel = when (attentionPath) {
+            AttentionPath.HOST_KERNEL -> true
+            AttentionPath.BACKEND_OP -> false
+            AttentionPath.AUTO -> ops !is BackendAttentionOps
+        }
+        val eagerFusable = hostKernel && !isCrossAttention && !ctx.isRecording && crossMask == null
         if (eagerFusable && !wantKV && cache != null) {
             // In place: the cache writes this step's K/V and hands back a view over its own buffers.
             val view = PhaseProfile.time("attn.kvcache") { cache.updateInPlace(k, vReshaped, ctx) }
