@@ -118,6 +118,25 @@ class AttentionPathTest {
         assertEquals(3, made[0].position)
     }
 
+    @Test
+    fun aCacheCanBeMadeFromItsLayer() {
+        val windowed = MultiHeadAttention<FP32, Float>(
+            dim = dim, nHeads = heads, nKVHeads = kvHeads, slidingWindow = 4, kvCache = AppendKVCache(32, kvHeads, headDim),
+        )
+        val plain = attention()
+        val block = object : sk.ainet.lang.nn.Module<FP32, Float>() {
+            override val name = "pair"
+            override val modules = listOf<sk.ainet.lang.nn.Module<FP32, Float>>(windowed, plain)
+            override fun onForward(input: Tensor<FP32, Float>, ctx: ExecutionContext) = input
+        }
+        val replaced = block.replaceKVCaches { layer, old ->
+            PositionalKVCache(old.maxSeqLen, old.nKVHeads, old.headDim, window = layer.slidingWindow)
+        }
+        assertEquals(2, replaced)
+        assertEquals(4, (windowed.kvCache as PositionalKVCache).window)
+        assertEquals(null, (plain.kvCache as PositionalKVCache).window)
+    }
+
     /** Data that is not a heap float array, as a backend with its own storage hands over. */
     private class Foreign(val inner: TensorData<FP32, Float>) : TensorData<FP32, Float> by inner
 
