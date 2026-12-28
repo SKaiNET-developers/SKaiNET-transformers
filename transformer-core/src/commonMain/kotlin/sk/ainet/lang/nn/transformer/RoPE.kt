@@ -305,6 +305,9 @@ public class RoPE<T : DType, V>(
             // use the op-based rotation to stay wired to the projection weights.
             return applyRoPEInterleavedOps(input, position, ctx)
         }
+        // Ops whose tensors are not heap arrays: the same op-based rotation, so that the
+        // queries and keys of every layer are not read back and uploaded again at every step.
+        if (ctx.ops is BackendAttentionOps) return applyRoPEInterleavedOps(input, position, ctx)
         val data = input.data.copyToFloatArray()
         val lastDim = input.shape[input.rank - 1]
         require(lastDim == headDim) { "RoPE input last dim ($lastDim) != headDim ($headDim)" }

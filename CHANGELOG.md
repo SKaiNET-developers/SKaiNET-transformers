@@ -39,6 +39,8 @@ Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to
   the new marker `BackendAttentionOps`, and the host kernels otherwise, as before. `Module.setAttentionPath` and
   `Module.replaceKVCaches` set the path and swap the KV caches of every attention layer of a loaded model, for a cache
   that keeps the history in the backend's storage.
+- **Interleaved RoPE stays in the backend** for `BackendAttentionOps`: the rotation of a Llama-style GGUF model runs as
+  tensor ops there instead of on a float array, which read the queries and keys of every layer back at every token.
 
 ### Changed
 

@@ -137,3 +137,35 @@ class AttentionPathTest {
         assertEquals(2, cache.position)
     }
 }
+
+/** Interleaved RoPE under [BackendAttentionOps]: tensor ops, and the values of the array rotation. */
+class InterleavedRoPEBackendOpsTest {
+    private val cpu = CpuExecutionContext()
+
+    /** Ops that are marked as a backend's and count what the op-based rotation needs. */
+    private class MarkedOps(private val base: TensorOps) : TensorOps by base, BackendAttentionOps {
+        var concats = 0
+        override fun <T : DType, V> concat(tensors: List<Tensor<T, V>>, dim: Int): Tensor<T, V> {
+            concats++
+            return base.concat(tensors, dim)
+        }
+    }
+
+    private class WithOps(base: ExecutionContext, override val ops: TensorOps) : ExecutionContext by base
+
+    @Test
+    fun theOpRotationEqualsTheArrayRotation() {
+        for (partial in listOf(1.0f, 0.5f)) for (position in listOf(0, 7)) {
+            val rope = RoPE<FP32, Float>(headDim = 16, maxSeqLen = 32, mode = RoPEMode.INTERLEAVED, partialRotaryFactor = partial)
+            val x = FloatArray(4 * 3 * 16) { kotlin.math.sin(it * 0.37f) }
+            val onArrays = rope.forward(cpu.fromFloatArray(Shape(4, 3, 16), FP32::class, x), position, cpu).data.copyToFloatArray()
+
+            val ops = MarkedOps(cpu.ops)
+            val ctx = WithOps(cpu, ops)
+            val withOps = rope.forward(ctx.fromFloatArray(Shape(4, 3, 16), FP32::class, x), position, ctx).data.copyToFloatArray()
+            assertTrue(ops.concats > 0, "the op-based rotation ran")
+            assertEquals(onArrays.size, withOps.size)
+            for (i in onArrays.indices) assertEquals(onArrays[i], withOps[i], 1e-6f, "partial=$partial position=$position element $i")
+        }
+    }
+}

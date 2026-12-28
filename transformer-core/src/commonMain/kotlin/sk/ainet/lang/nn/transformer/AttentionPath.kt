@@ -30,7 +30,8 @@ public enum class AttentionPath {
  * Marker for [sk.ainet.lang.tensor.ops.TensorOps] whose tensors are not heap float arrays and
  * that implement `scaledDotProductAttention` themselves. With such ops a [MultiHeadAttention]
  * left on [AttentionPath.AUTO] calls that op instead of reading Q, K and V back for the host
- * kernels — in the way `RMSNormalization` asks for `FusedRmsNormOps`.
+ * kernels — in the way `RMSNormalization` asks for `FusedRmsNormOps`. For the same reason an
+ * interleaved [RoPE] rotates with tensor ops under such ops instead of on a float array.
  */
 public interface BackendAttentionOps
 
