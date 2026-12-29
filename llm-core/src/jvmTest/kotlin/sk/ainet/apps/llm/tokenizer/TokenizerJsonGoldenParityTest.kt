@@ -3,6 +3,7 @@ package sk.ainet.apps.llm.tokenizer
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.*
 import sk.ainet.apps.llm.Tokenizer
@@ -20,6 +21,27 @@ import sk.ainet.frontend.UnsupportedFrontEndException
 class TokenizerJsonGoldenParityTest {
     private val factory = "TokenizerFactory.fromTokenizerJsonString"
     private val legacy = "GGUFTokenizer.fromTokenizerJson"
+
+    // The pinned MiniLM file uses right padding to 128 with ID 0. No input
+    // in the current corpus ends in a literal [PAD]. Keep full-array parity
+    // strict while checking the actual non-padding tokens on marked cases.
+    private fun onlyMissingMiniLmPadding(expected: IntArray, actual: IntArray): Boolean {
+        val contentLength = expected.indexOfLast { it != 0 } + 1
+        return expected.size == 128 && contentLength < expected.size &&
+            actual.contentEquals(expected.copyOf(contentLength))
+    }
+
+    @Test
+    fun miniLmMarkerOnlyAllowsMissingRightPadding() {
+        val content = intArrayOf(123, 456)
+        val padded = content.copyOf(128)
+        assertTrue(onlyMissingMiniLmPadding(padded, content))
+        assertTrue(onlyMissingMiniLmPadding(IntArray(128), intArrayOf()))
+        assertFalse(onlyMissingMiniLmPadding(padded, intArrayOf(123, 457)))
+        assertFalse(onlyMissingMiniLmPadding(padded, intArrayOf(123)))
+        assertFalse(onlyMissingMiniLmPadding(padded, content.copyOf(3)))
+        assertFalse(onlyMissingMiniLmPadding(padded, padded))
+    }
 
     @Test
     fun replay() {
@@ -76,6 +98,11 @@ class TokenizerJsonGoldenParityTest {
                     when {
                         same && issue != null -> failures += "$label now passes, remove expectedToFail $issue"
                         same -> matched++
+                        issue != null && family == "minilm" && entry == factory -> {
+                            if (onlyMissingMiniLmPadding(expected, actual)) known++
+                            else failures += "$label differs beyond padding: expected=${row["ids"]} " +
+                                "tokens=${row["tokens"]} actual=${actual.contentToString()}"
+                        }
                         issue != null -> known++
                         else -> failures += "$label expected=${row["ids"]} tokens=${row["tokens"]} actual=${actual.contentToString()}"
                     }

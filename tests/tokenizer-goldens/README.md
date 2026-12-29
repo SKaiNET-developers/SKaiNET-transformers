@@ -81,3 +81,9 @@ are marked. A newly matching case fails until its marker is removed.
 The generator carries forward annotations from the checked-in JSON only when
 the source hash, text, IDs and token strings still match. Edit the markers
 in the checked-in JSON directly. Do not change reference IDs to fit Kotlin.
+
+The MiniLM factory markers accept only the observed omission of right padding
+(ID 0 to a length of 128). A changed content ID, truncation or partial padding
+fails even with a marker. An exact match still triggers marker removal. These
+checks describe the current corpus, which has no literal trailing `[PAD]` input.
+They leave the production padding decision open.
