@@ -1,0 +1,460 @@
+{
+  "repo": "onnx-community/Llama-3.2-1B-Instruct-q4f16",
+  "revision": "1089a6ec8011cc0acc4eacd544ced5cd4f524ab0",
+  "path": "tokenizer.json",
+  "sha256": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4",
+  "tokenizers_version": "0.23.3",
+  "vocab_size_with_added": 128256,
+  "cases": [
+    {
+      "text": "Bitte die doppelte Rechnung prüfen.",
+      "ids": [
+        87919,
+        2815,
+        294,
+        67622,
+        668,
+        1050,
+        2174,
+        2234,
+        550,
+        2448,
+        31453,
+        13
+      ],
+      "tokens": [
+        "Bitte",
+        "Ġdie",
+        "Ġd",
+        "oppel",
+        "te",
+        "ĠRe",
+        "chn",
+        "ung",
+        "Ġpr",
+        "Ã¼",
+        "fen",
+        "."
+      ]
+    },
+    {
+      "text": "Which department handles this request?",
+      "ids": [
+        23956,
+        9476,
+        13777,
+        420,
+        1715,
+        30
+      ],
+      "tokens": [
+        "Which",
+        "Ġdepartment",
+        "Ġhandles",
+        "Ġthis",
+        "Ġrequest",
+        "?"
+      ]
+    },
+    {
+      "text": "Straße, Übergrößen und Ärger – naïve café façade 😀👍🏽 é",
+      "ids": [
+        77414,
+        24352,
+        11,
+        50471,
+        911,
+        3029,
+        27922,
+        2073,
+        49786,
+        81,
+        1414,
+        1389,
+        95980,
+        588,
+        53050,
+        95972,
+        1037,
+        91416,
+        9468,
+        239,
+        235,
+        9468,
+        237,
+        121,
+        384,
+        54939
+      ],
+      "tokens": [
+        "Stra",
+        "ÃŁe",
+        ",",
+        "ĠÃľber",
+        "gr",
+        "Ã¶",
+        "ÃŁen",
+        "Ġund",
+        "ĠÃĦ",
+        "r",
+        "ger",
+        "ĠâĢĵ",
+        "ĠnaÃ¯",
+        "ve",
+        "ĠcafÃ©",
+        "ĠfaÃ§",
+        "ade",
+        "ĠðŁĺĢ",
+        "ðŁ",
+        "ĳ",
+        "į",
+        "ðŁ",
+        "ı",
+        "½",
+        "Ġe",
+        "Ìģ"
+      ]
+    },
+    {
+      "text": "false: No duplicate is mentioned",
+      "ids": [
+        3934,
+        25,
+        2360,
+        23329,
+        374,
+        9932
+      ],
+      "tokens": [
+        "false",
+        ":",
+        "ĠNo",
+        "Ġduplicate",
+        "Ġis",
+        "Ġmentioned"
+      ]
+    },
+    {
+      "text": "   leading spaces and 12345 numbers, hyphen-ated words don't",
+      "ids": [
+        256,
+        6522,
+        12908,
+        323,
+        220,
+        4513,
+        1774,
+        5219,
+        11,
+        6409,
+        15112,
+        12,
+        660,
+        4339,
+        1541,
+        956
+      ],
+      "tokens": [
+        "ĠĠ",
+        "Ġleading",
+        "Ġspaces",
+        "Ġand",
+        "Ġ",
+        "123",
+        "45",
+        "Ġnumbers",
+        ",",
+        "Ġhy",
+        "phen",
+        "-",
+        "ated",
+        "Ġwords",
+        "Ġdon",
+        "'t"
+      ]
+    },
+    {
+      "text": "<bos>",
+      "ids": [
+        34277,
+        437,
+        29
+      ],
+      "tokens": [
+        "<b",
+        "os",
+        ">"
+      ]
+    },
+    {
+      "text": "<|im_start|>",
+      "ids": [
+        27,
+        91,
+        318,
+        5011,
+        91,
+        29
+      ],
+      "tokens": [
+        "<",
+        "|",
+        "im",
+        "_start",
+        "|",
+        ">"
+      ]
+    },
+    {
+      "text": "a\tb",
+      "ids": [
+        64,
+        2282
+      ],
+      "tokens": [
+        "a",
+        "ĉb"
+      ]
+    },
+    {
+      "text": "a\nb",
+      "ids": [
+        64,
+        198,
+        65
+      ],
+      "tokens": [
+        "a",
+        "Ċ",
+        "b"
+      ]
+    },
+    {
+      "text": "                        ",
+      "ids": [
+        5218
+      ],
+      "tokens": [
+        "ĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠĠ"
+      ]
+    },
+    {
+      "text": "你好世界",
+      "ids": [
+        57668,
+        53901,
+        102616
+      ],
+      "tokens": [
+        "ä½ł",
+        "å¥½",
+        "ä¸ĸçķĮ"
+      ]
+    },
+    {
+      "text": "مرحبا بالعالم",
+      "ids": [
+        101244,
+        30925,
+        103645,
+        100700,
+        24102,
+        101952
+      ],
+      "tokens": [
+        "ÙħØ±",
+        "ØŃ",
+        "Ø¨Ø§",
+        "ĠØ¨Ø§ÙĦ",
+        "Ø¹",
+        "Ø§ÙĦÙħ"
+      ]
+    },
+    {
+      "text": "👍🏽",
+      "ids": [
+        9468,
+        239,
+        235,
+        9468,
+        237,
+        121
+      ],
+      "tokens": [
+        "ðŁ",
+        "ĳ",
+        "į",
+        "ðŁ",
+        "ı",
+        "½"
+      ]
+    },
+    {
+      "text": "café",
+      "ids": [
+        936,
+        59958
+      ],
+      "tokens": [
+        "ca",
+        "fÃ©"
+      ]
+    },
+    {
+      "text": "café",
+      "ids": [
+        936,
+        1897,
+        54939
+      ],
+      "tokens": [
+        "ca",
+        "fe",
+        "Ìģ"
+      ]
+    },
+    {
+      "text": "01234567890123456789",
+      "ids": [
+        11531,
+        12901,
+        17458,
+        19319,
+        11727,
+        19282,
+        4578
+      ],
+      "tokens": [
+        "012",
+        "345",
+        "678",
+        "901",
+        "234",
+        "567",
+        "89"
+      ]
+    },
+    {
+      "text": "",
+      "ids": [],
+      "tokens": []
+    },
+    {
+      "text": " ",
+      "ids": [
+        220
+      ],
+      "tokens": [
+        "Ġ"
+      ]
+    },
+    {
+      "text": "Čo robíš dnes?",
+      "ids": [
+        102290,
+        78,
+        10773,
+        107948,
+        108766,
+        30
+      ],
+      "tokens": [
+        "ÄĮ",
+        "o",
+        "Ġrob",
+        "ÃŃÅ¡",
+        "Ġdnes",
+        "?"
+      ]
+    },
+    {
+      "text": "<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nCutting Knowledge Date: December 2023\nToday Date: 01 Jan 2025\n\n<|eot_id|><|start_header_id|>user<|end_header_id|>\n\nWhich department handles this request?<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n",
+      "ids": [
+        128000,
+        128006,
+        9125,
+        128007,
+        271,
+        38766,
+        1303,
+        33025,
+        2696,
+        25,
+        6790,
+        220,
+        2366,
+        18,
+        198,
+        15724,
+        2696,
+        25,
+        220,
+        1721,
+        4448,
+        220,
+        2366,
+        20,
+        271,
+        128009,
+        128006,
+        882,
+        128007,
+        271,
+        23956,
+        9476,
+        13777,
+        420,
+        1715,
+        30,
+        128009,
+        128006,
+        78191,
+        128007,
+        271
+      ],
+      "tokens": [
+        "<|begin_of_text|>",
+        "<|start_header_id|>",
+        "system",
+        "<|end_header_id|>",
+        "ĊĊ",
+        "Cut",
+        "ting",
+        "ĠKnowledge",
+        "ĠDate",
+        ":",
+        "ĠDecember",
+        "Ġ",
+        "202",
+        "3",
+        "Ċ",
+        "Today",
+        "ĠDate",
+        ":",
+        "Ġ",
+        "01",
+        "ĠJan",
+        "Ġ",
+        "202",
+        "5",
+        "ĊĊ",
+        "<|eot_id|>",
+        "<|start_header_id|>",
+        "user",
+        "<|end_header_id|>",
+        "ĊĊ",
+        "Which",
+        "Ġdepartment",
+        "Ġhandles",
+        "Ġthis",
+        "Ġrequest",
+        "?",
+        "<|eot_id|>",
+        "<|start_header_id|>",
+        "assistant",
+        "<|end_header_id|>",
+        "ĊĊ"
+      ]
+    }
+  ]
+}
