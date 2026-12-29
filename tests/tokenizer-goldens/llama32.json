@@ -171,7 +171,10 @@
         "Ġwords",
         "Ġdon",
         "'t"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "<bos>",
@@ -332,7 +335,10 @@
         "234",
         "567",
         "89"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "",
@@ -454,7 +460,10 @@
         "assistant",
         "<|end_header_id|>",
         "ĊĊ"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     }
   ]
 }

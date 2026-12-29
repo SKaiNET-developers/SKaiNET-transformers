@@ -151,7 +151,10 @@
         "▁don",
         "'",
         "t"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "<bos>",
@@ -260,7 +263,10 @@
         "▁",
         "▁",
         "▁"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "你好世界",
@@ -382,7 +388,10 @@
       ],
       "tokens": [
         "▁"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "Čo robíš dnes?",

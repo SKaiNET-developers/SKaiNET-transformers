@@ -1,3 +1,11 @@
+import groovy.json.JsonSlurper
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import java.security.MessageDigest
+import java.time.Duration
+
 plugins {
     alias(libs.plugins.skainet.multiplatform)
     alias(libs.plugins.androidMultiplatformLibrary)
@@ -97,4 +105,49 @@ kotlin {
         val wasmJsMain by getting { dependsOn(registryBasedMain) }
         val wasmWasiMain by getting { dependsOn(registryBasedMain) }
     }
+}
+
+val tokenizerGoldens = rootProject.file("tests/tokenizer-goldens")
+val tokenizerFixtures = layout.buildDirectory.dir("test-fixtures/tokenizer-goldens")
+
+val downloadTokenizerGoldenFixtures by tasks.registering {
+    group = "verification"
+    description = "Fetch and verify only the pinned Hugging Face tokenizer JSON files"
+    val output = tokenizerFixtures.get().asFile
+    val goldens = tokenizerGoldens
+    inputs.dir(goldens)
+    outputs.dir(output)
+    outputs.upToDateWhen { false } // Recheck local hashes even when timestamps have not changed.
+    doLast {
+        fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256")
+            .digest(bytes).joinToString("") { "%02x".format(it) }
+        val client = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(30)).build()
+        goldens.listFiles().orEmpty().filter { it.extension == "json" }.sorted().forEach { file ->
+            val meta = JsonSlurper().parse(file) as Map<*, *>
+            val target = output.resolve("${file.nameWithoutExtension}/tokenizer.json")
+            if (target.isFile && sha(target.readBytes()) == meta["sha256"]) return@forEach
+            val url = "https://huggingface.co/${meta["repo"]}/resolve/${meta["revision"]}/${meta["path"]}"
+            val request = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofMinutes(2))
+            System.getenv("HF_TOKEN")?.takeIf { it.isNotBlank() }?.let {
+                request.header("Authorization", "Bearer $it")
+            }
+            val response = client.send(request.build(), HttpResponse.BodyHandlers.ofByteArray())
+            check(response.statusCode() == 200) { "$url returned HTTP ${response.statusCode()}" }
+            val bytes = response.body()
+            check(sha(bytes) == meta["sha256"]) { "SHA-256 mismatch for $url" }
+            target.parentFile.mkdirs()
+            target.writeBytes(bytes)
+        }
+    }
+}
+
+tasks.withType<Test>().matching { it.name == "jvmTest" }.configureEach {
+    mustRunAfter(downloadTokenizerGoldenFixtures)
+    val fixtures = providers.environmentVariable("TOKENIZER_GOLDEN_FIXTURES_DIR")
+        .orNull?.let { file(it) } ?: tokenizerFixtures.get().asFile
+    inputs.files(fileTree(tokenizerGoldens) { include("*.json") })
+    inputs.files(fileTree(fixtures) { include("*/tokenizer.json") })
+    systemProperty("tokenizer.goldens", tokenizerGoldens.absolutePath)
+    systemProperty("tokenizer.fixtures", fixtures.absolutePath)
 }

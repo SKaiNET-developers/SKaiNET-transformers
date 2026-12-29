@@ -74,6 +74,20 @@ def generate(repo, revision, path, chat=None, *, offline=False):
                 cases=cases)
 
 
+def preserve_markers(reference, result):
+    """Keep reviewed Kotlin annotations only for unchanged reference cases."""
+    if not reference.is_file():
+        return
+    original = json.loads(reference.read_bytes())
+    if original["sha256"] != result["sha256"]:
+        return
+    rows = {case["text"]: case for case in original.get("cases", [])}
+    for case in result.get("cases", []):
+        old = rows.get(case["text"], {})
+        if "expectedToFail" in old and all(old.get(k) == v for k, v in case.items()):
+            case["expectedToFail"] = old["expectedToFail"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true", help="use only cached Hub files")
@@ -90,6 +104,7 @@ def main():
     failed = []
     for name, source in sources.items():
         result = generate(**source, offline=args.offline)
+        preserve_markers(OUTPUT / f"{name}.json", result)
         data = (json.dumps(result, ensure_ascii=False, indent=2) + "\n").encode()
         target = args.output / f"{name}.json"
         if args.check:

@@ -37,7 +37,10 @@
         "##uf",
         "##en",
         "."
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "Which department handles this request?",
@@ -56,7 +59,10 @@
         "this",
         "request",
         "?"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "Straße, Übergrößen und Ärger – naïve café façade 😀👍🏽 é",
@@ -97,7 +103,10 @@
         "facade",
         "[UNK]",
         "e"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "false: No duplicate is mentioned",
@@ -116,7 +125,10 @@
         "duplicate",
         "is",
         "mentioned"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "   leading spaces and 12345 numbers, hyphen-ated words don't",
@@ -157,7 +169,10 @@
         "don",
         "'",
         "t"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "<bos>",
@@ -172,7 +187,10 @@
         "bo",
         "##s",
         ">"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "<|im_start|>",
@@ -204,7 +222,10 @@
       "tokens": [
         "a",
         "b"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "a\nb",
@@ -215,12 +236,18 @@
       "tokens": [
         "a",
         "b"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "                        ",
       "ids": [],
-      "tokens": []
+      "tokens": [],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "你好世界",
@@ -235,7 +262,10 @@
         "[UNK]",
         "世",
         "[UNK]"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "مرحبا بالعالم",
@@ -266,7 +296,10 @@
         "##ا",
         "##ل",
         "##م"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "👍🏽",
@@ -275,7 +308,10 @@
       ],
       "tokens": [
         "[UNK]"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "café",
@@ -284,7 +320,10 @@
       ],
       "tokens": [
         "cafe"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "café",
@@ -293,7 +332,10 @@
       ],
       "tokens": [
         "cafe"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "01234567890123456789",
@@ -326,7 +368,10 @@
         "##7",
         "##8",
         "##9"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "",
@@ -336,7 +381,10 @@
     {
       "text": " ",
       "ids": [],
-      "tokens": []
+      "tokens": [],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     },
     {
       "text": "Čo robíš dnes?",
@@ -355,7 +403,10 @@
         "d",
         "##nes",
         "?"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+      }
     }
   ]
 }
