@@ -11,6 +11,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+Needs an engine with `ResidentTensorOps` (SKaiNET SKEEP-015), which is newer than 1.0.0-beta01.
+
+### Added
+
+- **`ResidentKVCache`**: a KV cache whose history stays in the backend's own storage. It asks the backend, through
+  the engine's `ResidentTensorOps`, for two tensors that belong to no step, writes each step into them and hands
+  attention a part of them, so a backend that keeps its tensors elsewhere reads nothing back and uploads nothing per
+  layer and step. The buffers double up to `maxSeqLen`; with the layer's sliding window the cache returns only the
+  positions a step can reach. `reset()` keeps the buffers for the next sequence, `close()` gives them back.
+- **`Module.useResidentKVCaches()`** replaces the caches of a loaded model that own their history by resident ones,
+  each with the window of its layer. Caches that other layers read are left as they are.
+- **`Module.evaluateResidentState(ctx)`** runs what a deferring backend has pending for those caches, all layers in
+  one call. `OptimizedLLMRuntime` calls it after every step on the module tree, so a prompt fed token by token does
+  not get slower with every token.
+
+On the CPU backends the history is already in host memory; a resident cache is not expected to be faster there, and
+the default caches stay the default.
+
 ## [0.71.0] — 2026-12-28
 
 Against engine **1.0.0-beta01**. Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to 27B.
