@@ -20,6 +20,10 @@ Needs an engine with `ResidentTensorOps` (SKaiNET SKEEP-015), which is newer tha
   attention a part of them, so a backend that keeps its tensors elsewhere reads nothing back and uploads nothing per
   layer and step. The buffers double up to `maxSeqLen`; with the layer's sliding window the cache returns only the
   positions a step can reach. `reset()` keeps the buffers for the next sequence, `close()` gives them back.
+  `snapshot()` copies the history into tensors of its own in the backend and `restore()` writes it back, both
+  without a read-back; the snapshot holds those tensors until it is closed.
+- **`RuntimeSnapshot` is an `AutoCloseable`**: `close()` gives back what the layer states keep in the backend. For
+  the caches that keep their history on the host it does nothing.
 - **`Module.useResidentKVCaches()`** replaces the caches of a loaded model that own their history by resident ones,
   each with the window of its layer. Caches that other layers read are left as they are.
 - **`Module.evaluateResidentState(ctx)`** runs what a deferring backend has pending for those caches, all layers in

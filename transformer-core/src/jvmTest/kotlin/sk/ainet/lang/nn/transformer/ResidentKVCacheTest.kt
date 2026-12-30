@@ -168,6 +168,69 @@ class ResidentKVCacheTest {
         assertFailsWith<IllegalArgumentException> { cache.update(kv(1, 1), ctx.fromFloatArray(Shape(nKV, 2, headDim), FP32::class, FloatArray(nKV * 2 * headDim)), ctx) }
     }
 
+    // ---- Snapshot and restore ----
+
+    @Test
+    fun aSnapshotIsIndependentAndRestoresAnyNumberOfTimes() {
+        val (on, ops) = counting()
+        val reference = AppendKVCache<FP32, Float>(32, nKV, headDim)
+        val cache = ResidentKVCache<FP32, Float>(32, nKV, headDim, initialCapacity = 2)
+        fun step(seed: Int, len: Int = 1): Pair<FloatArray, FloatArray> {
+            val (expectK, expectV) = reference.update(kv(len, seed), kv(len, seed + 100), ctx)
+            val (k, v) = cache.update(kv(len, seed, on), kv(len, seed + 100, on), on)
+            assertContentEquals(expectK.data.copyToFloatArray(), k.data.copyToFloatArray(), "seed $seed keys")
+            assertContentEquals(expectV.data.copyToFloatArray(), v.data.copyToFloatArray(), "seed $seed values")
+            return k.data.copyToFloatArray() to v.data.copyToFloatArray()
+        }
+        step(1, 3)
+        val saved = cache.snapshot()
+        val savedReference = reference.snapshot()
+        val first = (10 until 16).map { step(it) }  // grows the buffers past the snapshot
+        val allocatedBeforeRestore = ops.allocated
+
+        repeat(2) { round ->
+            cache.restore(saved)
+            reference.restore(savedReference)
+            assertEquals(3, cache.position, "round $round")
+            val again = (10 until 16).map { step(it) }
+            first.zip(again).forEachIndexed { i, (a, b) ->
+                assertContentEquals(a.first, b.first, "round $round step $i keys")
+                assertContentEquals(a.second, b.second, "round $round step $i values")
+            }
+        }
+        assertEquals(allocatedBeforeRestore, ops.allocated, "a restore into buffers that are large enough allocates nothing")
+
+        val released = ops.released
+        (saved as AutoCloseable).close()
+        saved.close()
+        assertEquals(released + 2, ops.released, "close gives the two tensors of the snapshot back, once")
+        assertFailsWith<IllegalStateException> { cache.restore(saved) }
+    }
+
+    @Test
+    fun aSnapshotRestoresIntoAnotherCacheOfTheSameShape() {
+        val cache = ResidentKVCache<FP32, Float>(32, nKV, headDim, initialCapacity = 2)
+        cache.update(kv(5, 1), kv(5, 2), ctx)
+        val saved = cache.snapshot()
+
+        val other = ResidentKVCache<FP32, Float>(32, nKV, headDim, window = 4, initialCapacity = 2)
+        other.restore(saved)
+        assertEquals(5, other.position)
+        val (expectK, expectV) = cache.update(kv(1, 3), kv(1, 4), ctx)
+        val (k, v) = other.update(kv(1, 3), kv(1, 4), ctx)
+        assertContentEquals(newest(expectK, 4), k.data.copyToFloatArray(), "the window of the restoring cache applies")
+        assertContentEquals(newest(expectV, 4), v.data.copyToFloatArray())
+
+        val empty = ResidentKVCache<FP32, Float>(32, nKV, headDim).snapshot()
+        other.restore(empty)
+        assertEquals(0, other.position)
+
+        assertFailsWith<IllegalArgumentException> { ResidentKVCache<FP32, Float>(32, nKV, headDim + 1).restore(saved) }
+        assertFailsWith<IllegalArgumentException> { ResidentKVCache<FP32, Float>(4, nKV, headDim).restore(saved) }
+        assertFailsWith<IllegalArgumentException> { cache.restore(AppendKVCache<FP32, Float>(32, nKV, headDim).snapshot()) }
+        assertFailsWith<IllegalArgumentException> { AppendKVCache<FP32, Float>(32, nKV, headDim).restore(saved) }
+    }
+
     // ---- In an attention layer ----
 
     private val dim = 16

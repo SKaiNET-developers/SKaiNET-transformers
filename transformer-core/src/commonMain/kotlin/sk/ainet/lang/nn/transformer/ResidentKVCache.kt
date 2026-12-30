@@ -5,7 +5,9 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.ops.ResidentTensorOps
+import sk.ainet.lang.tensor.ops.TensorOps
 import sk.ainet.lang.types.DType
+import kotlin.reflect.KClass
 
 /**
  * A KV cache whose history stays in the backend's own storage.
@@ -33,6 +35,10 @@ import sk.ainet.lang.types.DType
  * that step: call [evaluateResidentState] on the model once per step. `OptimizedLLMRuntime`
  * does.
  *
+ * [snapshot] copies the history into tensors of its own in the backend; nothing is read back.
+ * Those tensors live until the snapshot is closed (it is an [AutoCloseable]), so close a
+ * snapshot that is no longer needed.
+ *
  * The tensors [update] returns are for the step that asked: do not keep them past the next
  * [update], [reset] or [close]. One sequence at a time, on one thread.
  *
@@ -57,6 +63,7 @@ public class ResidentKVCache<T : DType, V>(
     private var keys: Tensor<T, V>? = null
     private var values: Tensor<T, V>? = null
     private var owner: ResidentTensorOps? = null
+    private var ownerOps: TensorOps? = null
     private var held = 0
 
     /** Positions the buffers can hold before they grow; 0 before the first [update]. */
@@ -102,8 +109,9 @@ public class ResidentKVCache<T : DType, V>(
         val current = owner
         check(current == null || current === resident) { "$name: the buffers belong to another backend; call close() before changing it" }
         owner = resident
+        ownerOps = ops
 
-        ensureCapacity(held + n, ctx, resident, newKey)
+        ensureCapacity(held + n, ops, resident, newKey.dtype)
         val k = resident.writeSlice(keys!!, newKey, dim = 1, start = held).also { keys = it }
         val v = resident.writeSlice(values!!, newValue, dim = 1, start = held).also { values = it }
         held += n
@@ -114,20 +122,20 @@ public class ResidentKVCache<T : DType, V>(
         return ops.narrow(k, 1, held - kept, kept) to ops.narrow(v, 1, held - kept, kept)
     }
 
-    private fun ensureCapacity(needed: Int, ctx: ExecutionContext, resident: ResidentTensorOps, like: Tensor<T, V>) {
+    private fun ensureCapacity(needed: Int, ops: TensorOps, resident: ResidentTensorOps, dtype: KClass<T>) {
         if (needed <= capacity) return
         var grown = if (capacity == 0) initialCapacity else capacity
         while (grown < needed) grown = minOf(grown.toLong() * 2, maxSeqLen.toLong()).toInt()
         val shape = Shape(nKVHeads, grown, headDim)
-        keys = grow(keys, shape, ctx, resident, like)
-        values = grow(values, shape, ctx, resident, like)
+        keys = grow(keys, shape, ops, resident, dtype)
+        values = grow(values, shape, ops, resident, dtype)
         capacity = grown
     }
 
-    private fun grow(old: Tensor<T, V>?, shape: Shape, ctx: ExecutionContext, resident: ResidentTensorOps, like: Tensor<T, V>): Tensor<T, V> {
-        val fresh = resident.allocateResident<T, V>(shape, like.dtype)
+    private fun grow(old: Tensor<T, V>?, shape: Shape, ops: TensorOps, resident: ResidentTensorOps, dtype: KClass<T>): Tensor<T, V> {
+        val fresh = resident.allocateResident<T, V>(shape, dtype)
         if (old == null) return fresh
-        val moved = if (held == 0) fresh else resident.writeSlice(fresh, ctx.ops.narrow(old, 1, 0, held), dim = 1, start = 0)
+        val moved = if (held == 0) fresh else resident.writeSlice(fresh, ops.narrow(old, 1, 0, held), dim = 1, start = 0)
         resident.release(old)
         return moved
     }
@@ -142,6 +150,81 @@ public class ResidentKVCache<T : DType, V>(
         tracedValues = null
     }
 
+    /**
+     * Copies the history into two tensors of its own in the backend, `[nKVHeads, position,
+     * headDim]`; nothing is read back. They live until the snapshot is closed: the snapshot is an
+     * [AutoCloseable], and `RuntimeSnapshot.close()` closes it with the others.
+     *
+     * @throws UnsupportedOperationException while recording
+     */
+    override fun snapshot(): LayerStateSnapshot {
+        if (tracedKeys != null) throw UnsupportedOperationException("$name: snapshot is not supported while recording")
+        val k = keys
+        val v = values
+        val resident = owner
+        val ops = ownerOps
+        if (held == 0 || k == null || v == null || resident == null || ops == null) {
+            return Snapshot<T, V>(null, null, 0, nKVHeads, headDim, null, null)
+        }
+        val shape = Shape(nKVHeads, held, headDim)
+        val savedK = resident.writeSlice(resident.allocateResident<T, V>(shape, k.dtype), ops.narrow(k, 1, 0, held), dim = 1, start = 0)
+        val savedV = resident.writeSlice(resident.allocateResident<T, V>(shape, v.dtype), ops.narrow(v, 1, 0, held), dim = 1, start = 0)
+        // A backend that defers work would otherwise keep the copy hanging on the live buffers.
+        resident.evaluate(listOf(savedK, savedV))
+        return Snapshot(savedK, savedV, held, nKVHeads, headDim, resident, ops)
+    }
+
+    /**
+     * Continues from [snapshot], taken from this cache or from a [ResidentKVCache] with the same
+     * heads on the same backend. The snapshot stays valid and can be restored again.
+     */
+    override fun restore(snapshot: LayerStateSnapshot) {
+        require(snapshot is Snapshot<*, *> && snapshot.nKVHeads == nKVHeads && snapshot.headDim == headDim) {
+            "$name: the snapshot is not from a ResidentKVCache with $nKVHeads heads of $headDim"
+        }
+        require(snapshot.position <= maxSeqLen) { "$name: the snapshot holds ${snapshot.position} positions, more than maxSeqLen=$maxSeqLen" }
+        @Suppress("UNCHECKED_CAST")
+        val saved = snapshot as Snapshot<T, V>
+        reset()
+        val savedK = saved.keys ?: return
+        val savedV = saved.values ?: return
+        val resident = saved.resident!!
+        val ops = saved.ops!!
+        val current = owner
+        require(current == null || current === resident) { "$name: the snapshot was taken on another backend" }
+        owner = resident
+        ownerOps = ops
+        ensureCapacity(saved.position, ops, resident, savedK.dtype)
+        keys = resident.writeSlice(keys!!, savedK, dim = 1, start = 0)
+        values = resident.writeSlice(values!!, savedV, dim = 1, start = 0)
+        held = saved.position
+        resident.evaluate(listOf(keys!!, values!!))
+    }
+
+    private class Snapshot<T : DType, V>(
+        keys: Tensor<T, V>?,
+        values: Tensor<T, V>?,
+        val position: Int,
+        val nKVHeads: Int,
+        val headDim: Int,
+        val resident: ResidentTensorOps?,
+        val ops: TensorOps?,
+    ) : LayerStateSnapshot, AutoCloseable {
+        private var closed = false
+        private val savedKeys = keys
+        private val savedValues = values
+
+        val keys: Tensor<T, V>? get() = savedKeys.also { check(!closed) { "the snapshot is closed" } }
+        val values: Tensor<T, V>? get() = savedValues.also { check(!closed) { "the snapshot is closed" } }
+
+        override fun close() {
+            if (closed) return
+            closed = true
+            savedKeys?.let { resident?.release(it) }
+            savedValues?.let { resident?.release(it) }
+        }
+    }
+
     /** Gives the buffers back to the backend. The cache can be used again; it then allocates anew. */
     public fun close() {
         val resident = owner
@@ -152,6 +235,7 @@ public class ResidentKVCache<T : DType, V>(
         keys = null
         values = null
         owner = null
+        ownerOps = null
         capacity = 0
         reset()
     }

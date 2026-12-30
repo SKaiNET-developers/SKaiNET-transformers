@@ -510,6 +510,8 @@ public final class sk/ainet/lang/nn/transformer/ResidentKVCache : sk/ainet/lang/
 	public fun getPosition ()I
 	public final fun getWindow ()Ljava/lang/Integer;
 	public fun reset ()V
+	public fun restore (Lsk/ainet/lang/nn/transformer/LayerStateSnapshot;)V
+	public fun snapshot ()Lsk/ainet/lang/nn/transformer/LayerStateSnapshot;
 	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lkotlin/Pair;
 }
 

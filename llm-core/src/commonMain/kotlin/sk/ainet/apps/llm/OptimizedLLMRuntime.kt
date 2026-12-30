@@ -25,11 +25,20 @@ import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.DType
 
-/** A saved [OptimizedLLMRuntime] state; see [OptimizedLLMRuntime.snapshot]. */
+/**
+ * A saved [OptimizedLLMRuntime] state; see [OptimizedLLMRuntime.snapshot].
+ *
+ * A layer state that lives in the backend's own storage keeps its copy there until [close];
+ * for the other kinds [close] does nothing. A closed snapshot cannot be restored.
+ */
 public class RuntimeSnapshot internal constructor(
     public val position: Int,
     internal val layers: List<LayerStateSnapshot>,
-)
+) : AutoCloseable {
+    override fun close() {
+        for (layer in layers) (layer as? AutoCloseable)?.close()
+    }
+}
 
 /**
  * Unified, optimized LLM runtime that replaces per-architecture runtimes
