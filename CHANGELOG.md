@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Needs an engine with `ResidentTensorOps` (SKaiNET SKEEP-015), which is newer than 1.0.0-beta01.
+Built against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `ResidentTensorOps` (SKaiNET SKEEP-015).
 
 ### Added
 
