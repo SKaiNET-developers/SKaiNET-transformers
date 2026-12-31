@@ -107,7 +107,7 @@ public class ResidentKVCache<T : DType, V>(
             ?: error("$name: needs a backend with resident tensors (ResidentTensorOps), got ${ops::class.simpleName}")
         require(held + n <= maxSeqLen) { "$name: $held + $n positions exceed maxSeqLen=$maxSeqLen" }
         val current = owner
-        check(current == null || current === resident) { "$name: the buffers belong to another backend; call close() before changing it" }
+        check(current == null || sameBackend(current, resident)) { "$name: the buffers belong to another backend; call close() before changing it" }
         owner = resident
         ownerOps = ops
 
@@ -121,6 +121,14 @@ public class ResidentKVCache<T : DType, V>(
         if (kept == capacity) return k to v
         return ops.narrow(k, 1, held - kept, kept) to ops.narrow(v, 1, held - kept, kept)
     }
+
+    /**
+     * One backend can hand out several ops objects: a context rebuilt around a step scope has
+     * its own, so every runtime computes through a different one. They share the storage when
+     * they are of the same class and keep resident tensors in the same domain.
+     */
+    private fun sameBackend(a: ResidentTensorOps, b: ResidentTensorOps): Boolean =
+        a === b || (a::class == b::class && a.residentDomain == b.residentDomain)
 
     private fun ensureCapacity(needed: Int, ops: TensorOps, resident: ResidentTensorOps, dtype: KClass<T>) {
         if (needed <= capacity) return
@@ -176,7 +184,8 @@ public class ResidentKVCache<T : DType, V>(
 
     /**
      * Continues from [snapshot], taken from this cache or from a [ResidentKVCache] with the same
-     * heads on the same backend. The snapshot stays valid and can be restored again.
+     * heads on the same backend, in this runtime or in another one. The snapshot stays valid and
+     * can be restored again.
      */
     override fun restore(snapshot: LayerStateSnapshot) {
         require(snapshot is Snapshot<*, *> && snapshot.nKVHeads == nKVHeads && snapshot.headDim == headDim) {
@@ -188,10 +197,11 @@ public class ResidentKVCache<T : DType, V>(
         reset()
         val savedK = saved.keys ?: return
         val savedV = saved.values ?: return
-        val resident = saved.resident!!
-        val ops = saved.ops!!
         val current = owner
-        require(current == null || current === resident) { "$name: the snapshot was taken on another backend" }
+        require(current == null || sameBackend(current, saved.resident!!)) { "$name: the snapshot was taken on another backend" }
+        // A cache that was used keeps computing through its own ops object.
+        val resident = current ?: saved.resident!!
+        val ops = ownerOps ?: saved.ops!!
         owner = resident
         ownerOps = ops
         ensureCapacity(saved.position, ops, resident, savedK.dtype)

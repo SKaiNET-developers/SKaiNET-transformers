@@ -133,6 +133,35 @@ class StateManagementTest {
         }
     }
 
+    @Test
+    fun `DIRECT - a snapshot with resident KV caches continues in another runtime`() {
+        fun residentRuntime(): OptimizedLLMRuntime<FP32> {
+            val model = LlamaNetworkLoader.fromWeights<FP32, Float>(DecoderGgufWeights(metadata, buildWeights()))
+            assertEquals(1, model.useResidentKVCaches())
+            return OptimizedLLMRuntime(model, ctx, OptimizedLLMMode.DIRECT, FP32::class)
+        }
+        val prompt = intArrayOf(3, 1, 4, 1, 5)
+        val next = listOf(9, 2, 6)
+
+        val first = residentRuntime()
+        first.forwardBatched(prompt)
+        val saved = first.snapshot()
+        val expected = next.map { first.forward(it).data.copyToFloatArray() }
+
+        // One that was never used, and one that already ran another sequence.
+        val fresh = residentRuntime()
+        val used = residentRuntime().also { it.forward(7); it.forward(8) }
+        for ((what, runtime) in listOf("fresh" to fresh, "used" to used)) {
+            runtime.restore(saved)
+            assertEquals(prompt.size, runtime.position, what)
+            next.forEachIndexed { i, token ->
+                val diff = maxAbsDiff(expected[i], runtime.forward(token).data.copyToFloatArray())
+                assertTrue(diff < 1e-6f, "$what runtime, step $i: maxDiff=$diff")
+            }
+        }
+        saved.close()
+    }
+
     // ---- Helpers ----
 
     private fun maxAbsDiff(a: FloatArray, b: FloatArray): Float {

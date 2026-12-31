@@ -11,6 +11,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A snapshot with resident KV caches continues in another runtime** (#611). `ResidentKVCache` told backends apart
+  by the identity of the ops object, and every `OptimizedLLMRuntime` computes through an ops object of its own. A
+  snapshot restored into a second runtime therefore failed at the next step ("the buffers belong to another
+  backend"), and a runtime that had already been used refused the restore. Two ops objects now count as one backend
+  when they are of the same class and keep resident tensors in the same memory domain.
+
 ## [0.72.0] — 2026-12-31
 
 Against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `ResidentTensorOps` (SKaiNET SKEEP-015).
