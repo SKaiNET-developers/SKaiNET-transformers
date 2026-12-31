@@ -11,7 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-Built against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `ResidentTensorOps` (SKaiNET SKEEP-015).
+## [0.72.0] — 2026-12-31
+
+Against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `ResidentTensorOps` (SKaiNET SKEEP-015).
+Headline: **a KV cache can keep its history in the backend's own storage.** `ResidentKVCache` is built on the engine's
+resident tensors, so a backend that keeps its tensors elsewhere reads nothing back and uploads nothing per layer and
+step, and no backend needs a cache class of its own. Nothing breaks against 0.71.0. A consumer has to use engine
+1.0.0-beta02; the 0.x line is kept while the engine is in beta.
 
 ### Added
 
@@ -32,6 +38,11 @@ Built against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `Reside
 
 On the CPU backends the history is already in host memory; a resident cache is not expected to be faster there, and
 the default caches stay the default.
+
+- **Reference encodings for ten tokenizer files** (`tests/tokenizer-goldens`, `scripts/tokenizer_goldens.py`; #476):
+  196 cases from the Hugging Face `tokenizers` library for BERT base, MiniLM, Gemma 4, the two Laya tokenizers,
+  LFM2.5, Llama 3.2, Qwen2.5, Qwen3 and SmolLM2, each with the hash of the tokenizer file and the pinned revision.
+  No tokenizer file is in the repository. The Kotlin test that replays them is not in this release.
 
 ## [0.71.0] — 2026-12-28
 
