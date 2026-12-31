@@ -251,7 +251,8 @@ public final class sk/ainet/apps/llm/RopeUtilsKt {
 	public static synthetic fun ropeSin$default (IIIFILjava/lang/Object;)F
 }
 
-public final class sk/ainet/apps/llm/RuntimeSnapshot {
+public final class sk/ainet/apps/llm/RuntimeSnapshot : java/lang/AutoCloseable {
+	public fun close ()V
 	public final fun getPosition ()I
 }
 

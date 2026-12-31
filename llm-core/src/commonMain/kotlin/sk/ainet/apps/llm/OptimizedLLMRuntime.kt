@@ -16,6 +16,7 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.topology.Sequential
 import sk.ainet.lang.nn.transformer.LayerState
 import sk.ainet.lang.nn.transformer.LayerStateSnapshot
+import sk.ainet.lang.nn.transformer.evaluateResidentState
 import sk.ainet.lang.nn.transformer.RecurrentState
 import sk.ainet.lang.nn.transformer.VoidDense
 import sk.ainet.lang.tensor.Shape
@@ -24,11 +25,20 @@ import sk.ainet.lang.tensor.DataTensor
 import sk.ainet.lang.tensor.data.DenseFloatArrayTensorData
 import sk.ainet.lang.types.DType
 
-/** A saved [OptimizedLLMRuntime] state; see [OptimizedLLMRuntime.snapshot]. */
+/**
+ * A saved [OptimizedLLMRuntime] state; see [OptimizedLLMRuntime.snapshot].
+ *
+ * A layer state that lives in the backend's own storage keeps its copy there until [close];
+ * for the other kinds [close] does nothing. A closed snapshot cannot be restored.
+ */
 public class RuntimeSnapshot internal constructor(
     public val position: Int,
     internal val layers: List<LayerStateSnapshot>,
-)
+) : AutoCloseable {
+    override fun close() {
+        for (layer in layers) (layer as? AutoCloseable)?.close()
+    }
+}
 
 /**
  * Unified, optimized LLM runtime that replaces per-architecture runtimes
@@ -152,6 +162,15 @@ public class OptimizedLLMRuntime<T : DType>(
         return sk.ainet.context.ScopedExecutionContext(ctx, s).also { stepScopeCtx = it }
     }
 
+    /**
+     * After a step on the module tree: a backend that defers work runs the cache writes of the
+     * step here, so a step whose result nobody reads does not hang on the step before it. For
+     * caches that keep their history in the backend; with the others there is nothing to do.
+     */
+    private fun endStep(stepCtx: ExecutionContext) {
+        model.evaluateResidentState(stepCtx)
+    }
+
     // ---- InferenceRuntime implementation ----
 
     /**
@@ -171,7 +190,8 @@ public class OptimizedLLMRuntime<T : DType>(
                 // DIRECT runs inside the per-step forward scope (#343):
                 // stepCtx() recycles the previous step's activations first.
                 val input = createTokenTensor(tokenId)
-                model.forward(input, stepCtx())
+                val stepCtx = stepCtx()
+                model.forward(input, stepCtx).also { endStep(stepCtx) }
             }
             OptimizedLLMMode.OPTIMIZED -> {
                 executeOptimized(tokenId)
@@ -217,6 +237,7 @@ public class OptimizedLLMRuntime<T : DType>(
         for (i in 0 until trunk.size - 1) {
             hidden = trunk[i].forward(hidden, stepCtx)
         }
+        endStep(stepCtx)
         position++
         return hidden
     }
@@ -264,6 +285,7 @@ public class OptimizedLLMRuntime<T : DType>(
         } else {
             fctx.ops.narrow(model.forward(input, fctx), 0, n - 1, 1)
         }
+        endStep(fctx)
         position += n
         return lastRow
     }

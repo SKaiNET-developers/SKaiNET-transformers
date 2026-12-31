@@ -500,6 +500,29 @@ public final class sk/ainet/lang/nn/transformer/RecurrentState : sk/ainet/lang/n
 	public fun snapshot ()Lsk/ainet/lang/nn/transformer/LayerStateSnapshot;
 }
 
+public final class sk/ainet/lang/nn/transformer/ResidentKVCache : sk/ainet/lang/nn/transformer/KVCache {
+	public static final field Companion Lsk/ainet/lang/nn/transformer/ResidentKVCache$Companion;
+	public static final field DEFAULT_INITIAL_CAPACITY I
+	public fun <init> (IIILjava/lang/String;Ljava/lang/Integer;I)V
+	public synthetic fun <init> (IIILjava/lang/String;Ljava/lang/Integer;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun close ()V
+	public final fun getCapacity ()I
+	public fun getPosition ()I
+	public final fun getWindow ()Ljava/lang/Integer;
+	public fun reset ()V
+	public fun restore (Lsk/ainet/lang/nn/transformer/LayerStateSnapshot;)V
+	public fun snapshot ()Lsk/ainet/lang/nn/transformer/LayerStateSnapshot;
+	public fun update (Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/lang/tensor/Tensor;Lsk/ainet/context/ExecutionContext;)Lkotlin/Pair;
+}
+
+public final class sk/ainet/lang/nn/transformer/ResidentKVCache$Companion {
+}
+
+public final class sk/ainet/lang/nn/transformer/ResidentKVCacheKt {
+	public static final fun evaluateResidentState (Lsk/ainet/lang/nn/Module;Lsk/ainet/context/ExecutionContext;)V
+	public static final fun useResidentKVCaches (Lsk/ainet/lang/nn/Module;)I
+}
+
 public final class sk/ainet/lang/nn/transformer/ResidualAdd : sk/ainet/lang/nn/Module {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;)V
