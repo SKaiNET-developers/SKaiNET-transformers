@@ -27,6 +27,10 @@ name: Smoke Reference
 on:
   workflow_dispatch:
     inputs:
+      tokenizer_goldens:
+        description: "Download pinned tokenizer files and replay golden cases. No model weights required."
+        type: boolean
+        default: false
       qwen3_gguf_url:
         description: "Direct URL to Qwen3-1.7B-Q8_0.gguf (~1.9 GB). Leave blank to skip the kllama test."
         required: false
@@ -80,6 +84,20 @@ jobs:
 
       - name: Disk space (before downloads)
         run: df -h
+
+      # -PsmokeReference filters out this untagged JVM test. Run it separately
+      # and preserve its XML before the smoke tier reuses the jvmTest directory.
+      - name: Replay tokenizer goldens
+        if: inputs.tokenizer_goldens
+        env:
+          TOKENIZER_GOLDEN_FIXTURES_DIR: ${{ github.workspace }}/llm-core/build/test-fixtures/tokenizer-goldens
+        run: |
+          ./gradlew --no-daemon --stacktrace \
+            :llm-core:downloadTokenizerGoldenFixtures \
+            :llm-core:jvmTest --tests '*TokenizerJsonGoldenParityTest*'
+          cd llm-core/build/test-results
+          mkdir -p tokenizer-goldens
+          cp jvmTest/*TokenizerJsonGoldenParityTest*.xml tokenizer-goldens/
 
       - name: Stage Qwen3-1.7B Q8_0 GGUF
         if: inputs.qwen3_gguf_url != ''

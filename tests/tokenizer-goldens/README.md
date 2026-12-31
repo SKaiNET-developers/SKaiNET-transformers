@@ -56,6 +56,14 @@ After an interrupted download, rerun the command above to complete the default
 cache. For a custom directory, restore the missing files there or unset
 `TOKENIZER_GOLDEN_FIXTURES_DIR` before rerunning the command.
 
+### GitHub Actions
+
+Under **Actions → Smoke Reference → Run workflow**, enable `tokenizer_goldens`.
+Leave all model URLs blank for tokenizer-only downloads. The job verifies the
+pinned files and runs the same JVM test before the tagged smoke suite. The
+`smoke-reference-reports` artifact includes the replay XML in
+`llm-core/build/test-results/tokenizer-goldens`. The option defaults to off.
+
 ### Measurements on SKaiNET 1.0.0-beta02
 
 Each cell counts exact ID matches before applying expected failures.
