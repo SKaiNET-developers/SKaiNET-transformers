@@ -231,6 +231,44 @@ class ResidentKVCacheTest {
         assertFailsWith<IllegalArgumentException> { AppendKVCache<FP32, Float>(32, nKV, headDim).restore(saved) }
     }
 
+    /** A backend of its own: another class of ops over the same storage. */
+    private class ForeignOps(base: TensorOps, resident: ResidentTensorOps) : TensorOps by base, ResidentTensorOps by resident
+
+    // Every runtime computes through its own ops object: its step scope rebuilds the context.
+    @Test
+    fun aSnapshotContinuesThroughAnotherOpsObjectOfTheSameBackend() {
+        val second = CpuExecutionContext(schedule = Schedule.Sequential)
+        assertTrue(second.ops !== ctx.ops)
+
+        val cache = ResidentKVCache<FP32, Float>(32, nKV, headDim, initialCapacity = 2)
+        cache.update(kv(5, 1), kv(5, 2), ctx)
+        val saved = cache.snapshot()
+        val (expectK, expectV) = cache.update(kv(1, 3), kv(1, 4), ctx)
+
+        // A cache that was never used, and one that already ran a sequence through the other object.
+        val fresh = ResidentKVCache<FP32, Float>(32, nKV, headDim, initialCapacity = 2)
+        val used = ResidentKVCache<FP32, Float>(32, nKV, headDim, initialCapacity = 2)
+        used.update(kv(3, 7, second), kv(3, 8, second), second)
+        for ((what, other) in listOf("fresh" to fresh, "used" to used)) {
+            other.restore(saved)
+            assertEquals(5, other.position, what)
+            val (k, v) = other.update(kv(1, 3, second), kv(1, 4, second), second)
+            assertContentEquals(expectK.data.copyToFloatArray(), k.data.copyToFloatArray(), "$what: keys")
+            assertContentEquals(expectV.data.copyToFloatArray(), v.data.copyToFloatArray(), "$what: values")
+        }
+        // The cache that took the snapshot goes on through the second object as well.
+        cache.update(kv(1, 5, second), kv(1, 6, second), second)
+        assertEquals(7, cache.position)
+
+        // Ops of another class are another backend, as before.
+        val foreign = WithOps(ctx, ForeignOps(ctx.ops, assertIs<ResidentTensorOps>(ctx.ops)))
+        assertFailsWith<IllegalStateException> { fresh.update(kv(1, 9), kv(1, 9), foreign) }
+        val elsewhere = ResidentKVCache<FP32, Float>(32, nKV, headDim)
+        elsewhere.update(kv(2, 9), kv(2, 9), foreign)
+        assertFailsWith<IllegalArgumentException> { elsewhere.restore(saved) }
+        (saved as AutoCloseable).close()
+    }
+
     // ---- In an attention layer ----
 
     private val dim = 16
