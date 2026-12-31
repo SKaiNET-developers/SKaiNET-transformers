@@ -37,3 +37,66 @@ Six chat tokenizers add a rendered user turn with the assistant generation promp
   Its chat configuration differs. The final case uses the public snapshot's template
   with a fixed date to keep regeneration deterministic.
 - Qwen2.5 and Qwen3 have separate files. Moonshine and Vec2Text are outside this round.
+
+## Kotlin parity (#477)
+
+From the repository root, run
+
+```sh
+./gradlew :llm-core:downloadTokenizerGoldenFixtures :llm-core:jvmTest --tests '*TokenizerJsonGoldenParityTest*'
+```
+
+The download task verifies SHA-256 and reuses matching files. Set HF_TOKEN for gated
+repositories. To use a separate cache, set TOKENIZER_GOLDEN_FIXTURES_DIR to the
+absolute path containing `<family>/tokenizer.json` and run the test without the
+download task. Without a configured directory or the default cache the test prints
+a skip notice. Partial caches and incorrect hashes fail.
+
+After an interrupted download, rerun the command above to complete the default
+cache. For a custom directory, restore the missing files there or unset
+`TOKENIZER_GOLDEN_FIXTURES_DIR` before rerunning the command.
+
+### Measurements on SKaiNET 1.0.0-beta02
+
+Each cell counts exact ID matches before applying expected failures.
+
+| Tokenizer | TokenizerFactory | Legacy GGUFTokenizer |
+|---|---:|---:|
+| BERT base | 19/19 | 2/19 |
+| Gemma 4 | 20/20 | 20/20 |
+| Laya mmBERT | 19/19 | 16/19 |
+| Laya ModernBERT | 19/19 | 17/19 |
+| LFM2.5 | 20/20 | 18/20 |
+| Llama 3.2 | 20/20 | 17/20 |
+| MiniLM | 0/19 | 0/19 |
+| Qwen2.5 | 20/20 | 17/20 |
+| Qwen3 | 20/20 | 17/20 |
+| SmolLM2 | 20/20 | 19/20 |
+| **Total** | **177/196** | **143/196** |
+
+All 19 factory differences were trailing MiniLM padding. Appending zeros to
+length 128 reproduced every reference ID sequence. The test still compares
+the complete unmodified arrays. The legacy loader identified BERT base as
+BPE and also differed on several Unicode, whitespace and numeric inputs.
+
+A case's optional `expectedToFail` object maps the exact Kotlin entry point
+to its tracking issue or decision. Legacy cases track [#608](https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608).
+Factory cases follow the [padding decision](https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403).
+Only mismatches
+are marked. A newly matching case fails until its marker is removed.
+The generator carries forward annotations from the checked-in JSON only when
+the source hash, text, IDs and token strings still match. Edit the markers
+in the checked-in JSON directly. Do not change reference IDs to fit Kotlin.
+
+The MiniLM factory markers accept only the observed omission of right padding
+(ID 0 to a length of 128). A changed content ID, truncation or partial padding
+fails even with a marker. An exact match still triggers marker removal. These
+checks describe the current corpus, which has no literal trailing `[PAD]` input.
+Padding belongs to model input preparation alongside the attention mask.
+The test reads the fixed length and pad ID from the pinned tokenizer. Only
+fixed right padding without rounding to a multiple is supported.
+
+All ten families must load. Only a file-level `unsupportedFactoryIssue` with
+a GitHub issue URL permits the factory to throw `UnsupportedFrontEndException`.
+The legacy loader still runs. Remove the annotation when the factory loads
+again or the test fails. The generator preserves it for unchanged source hashes.

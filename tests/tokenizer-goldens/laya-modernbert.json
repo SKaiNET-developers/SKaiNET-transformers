@@ -117,7 +117,10 @@
         "ı",
         "½",
         "ĠÃ©"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
+      }
     },
     {
       "text": "false: No duplicate is mentioned",
@@ -327,7 +330,10 @@
         "c",
         "af",
         "Ã©"
-      ]
+      ],
+      "expectedToFail": {
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
+      }
     },
     {
       "text": "01234567890123456789",
