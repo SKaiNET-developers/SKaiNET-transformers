@@ -3,7 +3,9 @@ package sk.ainet.apps.llm.tokenizer
 import java.io.File
 import java.security.MessageDigest
 import kotlin.test.Test
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.*
 import sk.ainet.apps.llm.Tokenizer
@@ -22,25 +24,73 @@ class TokenizerJsonGoldenParityTest {
     private val factory = "TokenizerFactory.fromTokenizerJsonString"
     private val legacy = "GGUFTokenizer.fromTokenizerJson"
 
-    // The pinned MiniLM file uses right padding to 128 with ID 0. No input
-    // in the current corpus ends in a literal [PAD]. Keep full-array parity
-    // strict while checking the actual non-padding tokens on marked cases.
-    private fun onlyMissingMiniLmPadding(expected: IntArray, actual: IntArray): Boolean {
-        val contentLength = expected.indexOfLast { it != 0 } + 1
-        return expected.size == 128 && contentLength < expected.size &&
-            actual.contentEquals(expected.copyOf(contentLength))
+    private data class RightPadding(val length: Int, val id: Int) {
+        // No case in this corpus ends with a literal pad token.
+        fun missingFrom(expected: IntArray, actual: IntArray): Boolean {
+            val end = expected.indexOfLast { it != id } + 1
+            return expected.size == length && end < length && actual.contentEquals(expected.copyOf(end))
+        }
+    }
+
+    private fun rightPadding(json: String): RightPadding? {
+        val padding = Json.parseToJsonElement(json).jsonObject["padding"] as? JsonObject ?: return null
+        if (padding["direction"]?.jsonPrimitive?.content != "Right") return null
+        if (padding["pad_to_multiple_of"]?.let { it != JsonNull } == true) return null
+        val strategy = padding["strategy"] as? JsonObject ?: return null
+        val length = strategy["Fixed"]?.jsonPrimitive?.int ?: return null
+        return RightPadding(length, padding.getValue("pad_id").jsonPrimitive.int)
     }
 
     @Test
-    fun miniLmMarkerOnlyAllowsMissingRightPadding() {
+    fun factoryMarkerOnlyAllowsCompleteOmissionOfFixedRightPadding() {
+        val json = """{"padding":{"direction":"Right","strategy":{"Fixed":4},"pad_id":9}}"""
+        val padding = requireNotNull(rightPadding(json))
         val content = intArrayOf(123, 456)
-        val padded = content.copyOf(128)
-        assertTrue(onlyMissingMiniLmPadding(padded, content))
-        assertTrue(onlyMissingMiniLmPadding(IntArray(128), intArrayOf()))
-        assertFalse(onlyMissingMiniLmPadding(padded, intArrayOf(123, 457)))
-        assertFalse(onlyMissingMiniLmPadding(padded, intArrayOf(123)))
-        assertFalse(onlyMissingMiniLmPadding(padded, content.copyOf(3)))
-        assertFalse(onlyMissingMiniLmPadding(padded, padded))
+        val padded = intArrayOf(123, 456, 9, 9)
+        assertTrue(padding.missingFrom(padded, content))
+        assertTrue(padding.missingFrom(IntArray(4) { 9 }, intArrayOf()))
+        assertFalse(padding.missingFrom(padded, intArrayOf(123, 457)))
+        assertFalse(padding.missingFrom(padded, intArrayOf(123)))
+        assertFalse(padding.missingFrom(padded, intArrayOf(123, 456, 9)))
+        assertFalse(padding.missingFrom(padded, padded))
+        assertFalse(padding.missingFrom(padded.copyOf(3), content))
+        assertTrue(rightPadding(json.replace("Right", "Left")) == null)
+        assertTrue(rightPadding("""{"padding":null}""") == null)
+    }
+
+    private fun unsupportedIssue(golden: JsonObject): String? {
+        val issue = golden["unsupportedFactoryIssue"]?.jsonPrimitive?.content ?: return null
+        require(Regex("https://github[.]com/[^/]+/[^/]+/issues/[1-9][0-9]*").matches(issue)) {
+            "unsupportedFactoryIssue requires a GitHub issue link"
+        }
+        return issue
+    }
+
+    private fun loadFactory(golden: JsonObject, load: () -> Tokenizer): Tokenizer? {
+        val issue = unsupportedIssue(golden)
+        val tokenizer = try {
+            load()
+        } catch (e: UnsupportedFrontEndException) {
+            if (issue == null) throw e
+            println("Factory unsupported for ${golden["repo"]} ($issue): ${e.message}")
+            return null
+        }
+        check(issue == null) { "Factory now loads, remove unsupportedFactoryIssue $issue" }
+        return tokenizer
+    }
+
+    @Test
+    fun unsupportedFactoryRequiresAnExplicitIssue() {
+        fun unsupported(): Tokenizer = throw UnsupportedFrontEndException("test", null)
+        assertFailsWith<UnsupportedFrontEndException> {
+            loadFactory(buildJsonObject {}, ::unsupported)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            loadFactory(buildJsonObject { put("unsupportedFactoryIssue", "skip") }, ::unsupported)
+        }
+        val marked = buildJsonObject { put("unsupportedFactoryIssue", "https://github.com/example/project/issues/1") }
+        assertNull(loadFactory(marked, ::unsupported))
+        assertFailsWith<IllegalStateException> { loadFactory(marked) { error("unexpected load failure") } }
     }
 
     @Test
@@ -62,16 +112,14 @@ class TokenizerJsonGoldenParityTest {
             val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             require(hash == golden.getValue("sha256").jsonPrimitive.content) { "$family SHA-256 mismatch" }
             val json = bytes.decodeToString()
+            val padding by lazy { rightPadding(json) }
             val cases = golden.getValue("cases").jsonArray
             require(cases.isNotEmpty())
             for (entry in listOf(factory, legacy)) {
                 val tokenizer: Tokenizer = try {
-                    if (entry == factory) TokenizerFactory.fromTokenizerJsonString(json)
-                    else GGUFTokenizer.fromTokenizerJson(json)
-                } catch (e: UnsupportedFrontEndException) {
-                    if (entry != factory) throw e
-                    println("$family $entry unsupported: ${e.message}")
-                    continue
+                    if (entry == factory) {
+                        loadFactory(golden) { TokenizerFactory.fromTokenizerJsonString(json) } ?: continue
+                    } else GGUFTokenizer.fromTokenizerJson(json)
                 } catch (e: Exception) {
                     failures += "$family $entry load: $e"
                     continue
@@ -98,8 +146,8 @@ class TokenizerJsonGoldenParityTest {
                     when {
                         same && issue != null -> failures += "$label now passes, remove expectedToFail $issue"
                         same -> matched++
-                        issue != null && family == "minilm" && entry == factory -> {
-                            if (onlyMissingMiniLmPadding(expected, actual)) known++
+                        issue != null && entry == factory -> {
+                            if (padding?.missingFrom(expected, actual) == true) known++
                             else failures += "$label differs beyond padding: expected=${row["ids"]} " +
                                 "tokens=${row["tokens"]} actual=${actual.contentToString()}"
                         }

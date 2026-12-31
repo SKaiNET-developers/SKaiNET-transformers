@@ -105,7 +105,7 @@
         "ĠÃ©"
       ],
       "expectedToFail": {
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -172,7 +172,7 @@
         "'t"
       ],
       "expectedToFail": {
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -291,7 +291,7 @@
         "fÃ©"
       ],
       "expectedToFail": {
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {

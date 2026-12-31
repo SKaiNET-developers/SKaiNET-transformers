@@ -13,6 +13,7 @@ import kotlin.test.assertNotEquals
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.nn.transformer.useResidentKVCaches
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
@@ -106,6 +107,30 @@ class StateManagementTest {
     private fun createHybridRuntime(): OptimizedLLMRuntime<FP32> {
         val model = LlamaNetworkLoader.fromWeights(DecoderGgufWeights(metadata, buildWeights()))
         return OptimizedLLMRuntime(model, ctx, OptimizedLLMMode.HYBRID, FP32::class)
+    }
+
+    // ---- Caches that keep their history in the backend ----
+
+    @Test
+    fun `DIRECT - resident KV caches give the logits of the default caches`() {
+        val expected = createDirectRuntime()
+        val model = LlamaNetworkLoader.fromWeights<FP32, Float>(DecoderGgufWeights(metadata, buildWeights()))
+        assertEquals(1, model.useResidentKVCaches())
+        val runtime = OptimizedLLMRuntime(model, ctx, OptimizedLLMMode.DIRECT, FP32::class)
+
+        // Twice, with a reset between: the second sequence reuses the buffers of the first.
+        repeat(2) { round ->
+            val prompt = intArrayOf(3, 1, 4, 1, 5)
+            var diff = maxAbsDiff(expected.forwardBatched(prompt).data.copyToFloatArray(), runtime.forwardBatched(prompt).data.copyToFloatArray())
+            assertTrue(diff < 1e-4f, "round $round, prompt: maxDiff=$diff")
+            for (token in listOf(9, 2, 6, 5, 3)) {
+                diff = maxAbsDiff(expected.forward(token).data.copyToFloatArray(), runtime.forward(token).data.copyToFloatArray())
+                assertTrue(diff < 1e-4f, "round $round, token $token: maxDiff=$diff")
+            }
+            assertEquals(expected.position, runtime.position)
+            expected.reset()
+            runtime.reset()
+        }
     }
 
     // ---- Helpers ----

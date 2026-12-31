@@ -52,7 +52,11 @@ absolute path containing `<family>/tokenizer.json` and run the test without the
 download task. Without a configured directory or the default cache the test prints
 a skip notice. Partial caches and incorrect hashes fail.
 
-### Initial measurements on SKaiNET 1.0.0-beta01
+After an interrupted download, rerun the command above to complete the default
+cache. For a custom directory, restore the missing files there or unset
+`TOKENIZER_GOLDEN_FIXTURES_DIR` before rerunning the command.
+
+### Measurements on SKaiNET 1.0.0-beta02
 
 Each cell counts exact ID matches before applying expected failures.
 
@@ -76,7 +80,9 @@ the complete unmodified arrays. The legacy loader identified BERT base as
 BPE and also differed on several Unicode, whitespace and numeric inputs.
 
 A case's optional `expectedToFail` object maps the exact Kotlin entry point
-to its tracking issue. The initial markers link to #477. Only mismatches
+to its tracking issue or decision. Legacy cases track [#608](https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608).
+Factory cases follow the [padding decision](https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403).
+Only mismatches
 are marked. A newly matching case fails until its marker is removed.
 The generator carries forward annotations from the checked-in JSON only when
 the source hash, text, IDs and token strings still match. Edit the markers
@@ -86,4 +92,11 @@ The MiniLM factory markers accept only the observed omission of right padding
 (ID 0 to a length of 128). A changed content ID, truncation or partial padding
 fails even with a marker. An exact match still triggers marker removal. These
 checks describe the current corpus, which has no literal trailing `[PAD]` input.
-They leave the production padding decision open.
+Padding belongs to model input preparation alongside the attention mask.
+The test reads the fixed length and pad ID from the pinned tokenizer. Only
+fixed right padding without rounding to a multiple is supported.
+
+All ten families must load. Only a file-level `unsupportedFactoryIssue` with
+a GitHub issue URL permits the factory to throw `UnsupportedFrontEndException`.
+The legacy loader still runs. Remove the annotation when the factory loads
+again or the test fails. The generator preserves it for unchanged source hashes.

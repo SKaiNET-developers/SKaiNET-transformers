@@ -57,7 +57,7 @@ public abstract class KVCache<T : DType, V>(
     /** Reset the cache (e.g. at start of new sequence). */
     abstract override fun reset()
 
-    /** Supported by [AppendKVCache] and [PositionalKVCache]; the other variants throw. */
+    /** Supported by [AppendKVCache], [PositionalKVCache] and [ResidentKVCache]; the other variants throw. */
     override fun snapshot(): LayerStateSnapshot =
         throw UnsupportedOperationException("$name (${this::class.simpleName}): snapshot is not supported by this KV cache")
 

@@ -81,6 +81,8 @@ def preserve_markers(reference, result):
     original = json.loads(reference.read_bytes())
     if original["sha256"] != result["sha256"]:
         return
+    if "unsupportedFactoryIssue" in original:
+        result["unsupportedFactoryIssue"] = original["unsupportedFactoryIssue"]
     rows = {case["text"]: case for case in original.get("cases", [])}
     for case in result.get("cases", []):
         old = rows.get(case["text"], {})

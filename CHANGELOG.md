@@ -11,6 +11,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.72.0] — 2026-12-31
+
+Against engine **1.0.0-beta02** (was 1.0.0-beta01), the first with `ResidentTensorOps` (SKaiNET SKEEP-015).
+Headline: **a KV cache can keep its history in the backend's own storage.** `ResidentKVCache` is built on the engine's
+resident tensors, so a backend that keeps its tensors elsewhere reads nothing back and uploads nothing per layer and
+step, and no backend needs a cache class of its own. Nothing breaks against 0.71.0. A consumer has to use engine
+1.0.0-beta02; the 0.x line is kept while the engine is in beta.
+
+### Added
+
+- **`ResidentKVCache`**: a KV cache whose history stays in the backend's own storage. It asks the backend, through
+  the engine's `ResidentTensorOps`, for two tensors that belong to no step, writes each step into them and hands
+  attention a part of them, so a backend that keeps its tensors elsewhere reads nothing back and uploads nothing per
+  layer and step. The buffers double up to `maxSeqLen`; with the layer's sliding window the cache returns only the
+  positions a step can reach. `reset()` keeps the buffers for the next sequence, `close()` gives them back.
+  `snapshot()` copies the history into tensors of its own in the backend and `restore()` writes it back, both
+  without a read-back; the snapshot holds those tensors until it is closed.
+- **`RuntimeSnapshot` is an `AutoCloseable`**: `close()` gives back what the layer states keep in the backend. For
+  the caches that keep their history on the host it does nothing.
+- **`Module.useResidentKVCaches()`** replaces the caches of a loaded model that own their history by resident ones,
+  each with the window of its layer. Caches that other layers read are left as they are.
+- **`Module.evaluateResidentState(ctx)`** runs what a deferring backend has pending for those caches, all layers in
+  one call. `OptimizedLLMRuntime` calls it after every step on the module tree, so a prompt fed token by token does
+  not get slower with every token.
+
+On the CPU backends the history is already in host memory; a resident cache is not expected to be faster there, and
+the default caches stay the default.
+
+- **Reference encodings for ten tokenizer files** (`tests/tokenizer-goldens`, `scripts/tokenizer_goldens.py`; #476):
+  196 cases from the Hugging Face `tokenizers` library for BERT base, MiniLM, Gemma 4, the two Laya tokenizers,
+  LFM2.5, Llama 3.2, Qwen2.5, Qwen3 and SmolLM2, each with the hash of the tokenizer file and the pinned revision.
+  No tokenizer file is in the repository. The Kotlin test that replays them is not in this release.
+
 ## [0.71.0] — 2026-12-28
 
 Against engine **1.0.0-beta01**. Headline: **Qwen 3.5 and the dense Qwen 3.6 models generate text**, from 0.8B to 27B.

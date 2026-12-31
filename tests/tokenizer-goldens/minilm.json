@@ -269,8 +269,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -536,8 +536,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -803,8 +803,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -1070,8 +1070,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -1337,8 +1337,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -1604,8 +1604,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -1871,8 +1871,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -2138,8 +2138,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -2405,8 +2405,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -2672,8 +2672,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -2939,8 +2939,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -3206,8 +3206,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -3473,8 +3473,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -3740,8 +3740,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -4007,8 +4007,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -4274,8 +4274,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -4541,8 +4541,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -4808,8 +4808,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     },
     {
@@ -5075,8 +5075,8 @@
         "[PAD]"
       ],
       "expectedToFail": {
-        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477",
-        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/477"
+        "TokenizerFactory.fromTokenizerJsonString": "https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403",
+        "GGUFTokenizer.fromTokenizerJson": "https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608"
       }
     }
   ]

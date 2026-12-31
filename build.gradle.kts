@@ -23,7 +23,7 @@ plugins {
     alias(libs.plugins.skainet.npmPins)
 }
 
-// Core 1.0.0-beta01 marks the API its own modules share (storage, memory planning, tracing) as
+// Core (from 1.0.0-beta01 on) marks the API its own modules share (storage, memory planning, tracing) as
 // internal, and TensorEncoding and the tracing/tracker types as experimental. The loaders and
 // runtimes here are built on both, so the modules that use them opt in as a whole. A module that
 // is not listed gets the compiler warning, which is the signal to decide whether it should be.
