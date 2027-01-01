@@ -84,8 +84,11 @@ default `iree_runtime_unified`: `iree_modules_io_parameters_parameters`,
 `iree_io_formats_irpa_irpa` — any external-weights vmfb needs these, so
 they're unconditional in the build script, not per-model.
 
-The `.so` is a **checked-in artifact**, not built by CI — regenerate it by
-re-running the script when `iree_redecode_jni.c` changes. Migrating to
+The `.so` is a **checked-in artifact**. Regenerate it by re-running the
+script when the C source changes. The `IREE Android Native` workflow builds
+all five libraries on every pull request that touches `native/` or
+`src/main/jniLibs/` and fails if a committed library is not byte for byte
+what the sources build. Migrating to
 AGP's own `externalNativeBuild`/CMake (matching `skainet-backend-jni-cpu`'s
 in-repo build, against IREE's `export-android-sdk` output) is real future
 work: it means vendoring/consuming the whole IREE runtime build, not a

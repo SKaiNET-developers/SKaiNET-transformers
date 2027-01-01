@@ -1,6 +1,6 @@
 # SmolLM2 compiled vmfb — reference
 
-Generated from real `SKaiNET-iree-toolchain` (IREE `3.11.0`) tool output, not
+Generated from real `SKaiNET-IREE-tools` (IREE `3.11.0`) tool output, not
 hand-written — regenerate by re-running the commands below against a fresh
 export from `SmolLm2ExportHarness.export()`. This is the artifact
 `llm-runtime/iree-android`'s `IreeRedecodeDecoder` drives on Android; see

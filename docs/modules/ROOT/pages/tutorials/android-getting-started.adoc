@@ -23,7 +23,7 @@ flowchart LR
         A2 --> A3["Run LlamaNetworkLoader +\nOptimizedLLMRuntime, as-is"]
     end
     subgraph compiled["Compiled path — when you need it"]
-        B1["Export the model:\nDSL -> StableHLO -> IREE"] --> B2["Compile to a vmfb\n(per-ABI, via SKaiNET-iree-toolchain)"]
+        B1["Export the model:\nDSL -> StableHLO -> IREE"] --> B2["Compile to a vmfb\n(per-ABI, via SKaiNET-IREE-tools)"]
         B2 --> B3["Run via IreeRedecodeDecoder\n(llm-runtime/iree-android)"]
     end
 ----

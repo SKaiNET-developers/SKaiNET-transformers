@@ -27,7 +27,7 @@ flowchart LR
 
 == Prerequisites
 
-* Docker, and the https://github.com/SKaiNET-developers/SKaiNET-iree-toolchain[`SKaiNET-iree-toolchain`]
+* Docker, and the https://github.com/SKaiNET-developers/SKaiNET-IREE-tools[`SKaiNET-IREE-tools`]
   repo cloned as a sibling checkout (or let `bin/iree-run` auto-build the
   images on first use).
 * A GGUF checkpoint for the model you're exporting.
@@ -98,7 +98,7 @@ harnesses put into the module header states which axes are independent and is ad
 with dotprod; `--target arm32` compiles for
 `armv7a-linux-androideabi29`, `cortex-a55`, NEON only. Both are defined
 in the toolchain's `compile-cpu` subcommand — see
-`docker/compiler/entrypoint.sh` in `SKaiNET-iree-toolchain` if you need
+`docker/compiler/entrypoint.sh` in `SKaiNET-IREE-tools` if you need
 a different CPU target than either default.
 
 [TIP]

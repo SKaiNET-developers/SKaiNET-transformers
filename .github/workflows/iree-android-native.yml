@@ -1,11 +1,12 @@
 name: IREE Android Native
 
 # Builds the five JNI libraries of llm-runtime/iree-android from the C sources in
-# native/, for both Android ABIs, and compares them with the libraries committed
-# under src/main/jniLibs/. It publishes nothing and changes nothing in the repository.
+# native/, for both Android ABIs, and checks that the libraries committed under
+# src/main/jniLibs/ are byte for byte what the sources build. It publishes nothing
+# and changes nothing in the repository.
 #
-# First step of issue 603: find out whether a hosted runner can build the libraries
-# and how long it takes, before the release depends on it.
+# First step of issue 603. The build trees are not cached: the five libraries of one
+# ABI build in under a minute from nothing, most of the job is building the image.
 
 on:
   pull_request:
@@ -33,7 +34,7 @@ jobs:
   build:
     name: build (${{ matrix.abi }})
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -60,15 +61,6 @@ jobs:
           docker image inspect "$IREE_IMAGE" --format 'image {{.Id}} {{.Size}} bytes'
           echo "IMAGE_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
 
-      # The IREE host tools and the runtime tree of this ABI. Without them every run
-      # compiles the IREE runtime again.
-      - name: Cache the IREE build trees
-        id: iree-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .iree-cache
-          key: iree-android-${{ env.IREE_TOOLS_REF }}-${{ matrix.abi }}
-
       - name: Build the libraries
         run: |
           mkdir -p built
@@ -80,9 +72,6 @@ jobs:
             cp "$NATIVE/out/$lib" "built/$lib"
             printf '%s\t%s\n' "$lib" "$(( $(date +%s) - start ))" >> timings.tsv
           done
-          # The container writes as root; the cache step has to read the trees.
-          sudo chown -R "$(id -u):$(id -g)" .iree-cache "$NATIVE/out"
-          echo "CACHE_SIZE=$(du -sh .iree-cache | cut -f1)" >> "$GITHUB_ENV"
           ls -l built
 
       - name: Compare with the committed libraries
@@ -95,8 +84,6 @@ jobs:
             echo "## IREE Android libraries, ${{ matrix.abi }}"
             echo
             echo "- Image build: ${IMAGE_SECONDS} s"
-            echo "- IREE build trees restored from cache: ${{ steps.iree-cache.outputs.cache-hit == 'true' && 'yes' || 'no' }}"
-            echo "- Size of the build trees after the build: ${CACHE_SIZE}"
             echo
             echo "| Library | Build (s) | Built (bytes) | Committed (bytes) | Exported symbols | Symbols equal | Dependencies equal | Bytes equal |"
             echo "|---|---|---|---|---|---|---|---|"
@@ -116,7 +103,10 @@ jobs:
             if [ "$(machine "$new")" != "$(machine "$old")" ]; then
               fail=1; echo "::error::$lib: ELF class or machine differs"
             fi
-            cmp -s "$new" "$old" || bytes=no
+            if ! cmp -s "$new" "$old"; then
+              bytes=no; fail=1
+              echo "::error::$lib: the committed library is not what the sources build. Rebuild it with native/build-*.sh, or take it from the artifact of this run, and commit it."
+            fi
             echo "| \`$lib\` | $seconds | $(stat -c%s "$new") | $(stat -c%s "$old") | $(wc -l < new.sym) | $sym | $dep | $bytes |" >> "$GITHUB_STEP_SUMMARY"
           done < timings.tsv
           exit $fail
