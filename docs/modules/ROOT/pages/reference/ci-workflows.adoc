@@ -45,6 +45,54 @@ build, published unsigned to Maven Local on the runner, with no access to the re
 |Opens pull requests for new versions of Gradle dependencies and of the pinned Actions.
 |===
 
+== The path of a change
+
+The states are the places a change passes on its way to a release. Each state lists the
+workflows that start there. A workflow marked with `*` only starts when its files changed:
+`docs/**` for Docs, the tokenizer code or the golden cases for Tokenizer Goldens.
+
+[mermaid]
+....
+stateDiagram-v2
+    direction LR
+
+    state "Feature branch" as Branch
+    state "Pull request" as PR
+    state "develop" as Develop
+    state "release/x.y.z" as Release
+    state "main" as Main
+    state "Tag" as Tag
+    state "Maven Central" as Central
+
+    Branch : Build & Test
+    PR : Build & Test
+    PR : Docs *
+    PR : Tokenizer Goldens *
+    Develop : Build & Test
+    Develop : Docs * (deploys the site)
+    Release : Build & Test
+    Release : Tokenizer Goldens
+    Main : Build & Test
+    Main : Tokenizer Goldens
+    Main : Docs * (no deployment)
+    Tag : Build & Test
+    Tag : release (publishes)
+
+    [*] --> Branch : push
+    Branch --> PR : open pull request
+    PR --> Develop : merge
+    Develop --> Release : create release branch
+    Release --> Develop : merge back
+    Release --> Main : merge
+    Develop --> Tag : push tag
+    Main --> Tag : push tag
+    Tag --> Central : release finished
+    Central --> [*]
+....
+
+Smoke Reference is not in the diagram. It starts only by hand, on any branch. Tokenizer
+Goldens, Docs and the dry run of release can be started by hand as well.
+
 == By event
 
 [cols="2,4"]
