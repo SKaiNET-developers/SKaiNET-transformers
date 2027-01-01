@@ -58,7 +58,11 @@ cache. For a custom directory, restore the missing files there or unset
 
 ### GitHub Actions
 
-Under **Actions → Smoke Reference → Run workflow**, enable `tokenizer_goldens`.
+The **Tokenizer Goldens** workflow runs this replay on a push to `main` or a release
+branch, and on a pull request that changes the tokenizer code in `llm-core`, these
+golden files or the workflow. It caches the downloaded tokenizer files.
+
+To run it inside the model smoke run instead: under **Actions → Smoke Reference → Run workflow**, enable `tokenizer_goldens`.
 Leave all model URLs blank for tokenizer-only downloads. The job verifies the
 pinned files and runs the same JVM test before the tagged smoke suite. The
 `smoke-reference-reports` artifact includes the replay XML in
