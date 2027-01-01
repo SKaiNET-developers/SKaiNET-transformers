@@ -14,6 +14,42 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
+ * Optional interface a [sk.ainet.lang.tensor.ops.TensorOps] implementation can provide to rotate
+ * the pairs of a rotary position embedding in one operation. Without it [RoPE] composes the
+ * rotation from `narrow`, `multiply`, `subtract`, `add` and `concat`: nine operations and two
+ * uploaded tables for every query and key tensor of every layer.
+ */
+public interface FusedRopeOps {
+    /**
+     * Rotate [pairs] pairs in every row of the last axis of [input].
+     *
+     * Pair `i` is the elements `a = i * pairStride` and `b = a + pairOffset` of a row. With
+     * `c = cos[s * pairs + i]` and `sn = sin[s * pairs + i]`, where `s` is the row's index on
+     * the second-to-last axis:
+     *
+     *     out[a] = in[a] * c - in[b] * sn
+     *     out[b] = in[b] * c + in[a] * sn
+     *
+     * Every other element of the row is copied. Interleaved pairs are `pairStride = 2,
+     * pairOffset = 1`; split-half pairs are `pairStride = 1` and `pairOffset` the distance
+     * between the halves. The pairs do not overlap.
+     *
+     * @param cos `[seqLen * pairs]` cosines, `seqLen` the size of the second-to-last axis
+     * @param sin `[seqLen * pairs]` sines
+     * @return the rotated tensor with the shape of [input], or `null` if this implementation
+     *   cannot handle the input; [RoPE] then takes its own path
+     */
+    public fun <T : DType, V> fusedRope(
+        input: Tensor<T, V>,
+        cos: FloatArray,
+        sin: FloatArray,
+        pairs: Int,
+        pairStride: Int,
+        pairOffset: Int,
+    ): Tensor<T, V>?
+}
+
+/**
  * RoPE pairing strategy for how dimension pairs are laid out in the head vector.
  */
 public enum class RoPEMode {
@@ -161,11 +197,37 @@ public class RoPE<T : DType, V>(
     }
 
     private fun applyRoPE(input: Tensor<T, V>, position: Int, ctx: ExecutionContext): Tensor<T, V> {
+        (ctx.ops as? FusedRopeOps)?.let { fused -> fusedRotation(input, position, fused)?.let { return it } }
         return when (mode) {
             RoPEMode.SPLIT_HALF -> applyRoPESplitHalf(input, position, ctx)
             RoPEMode.INTERLEAVED -> applyRoPEInterleaved(input, position, ctx)
             RoPEMode.SPLIT_HALF_CONTIGUOUS -> applyRoPEContiguous(input, position, ctx)
         }
+    }
+
+    /**
+     * The rotation in one operation of [fused], or `null` when it declines or the input is not
+     * one the tables cover.
+     */
+    private fun fusedRotation(input: Tensor<T, V>, position: Int, fused: FusedRopeOps): Tensor<T, V>? {
+        if (input.rank < 2 || input.shape[input.rank - 1] != headDim) return null
+        val seqLen = input.shape[input.rank - 2]
+        if (position < 0 || seqLen <= 0 || position + seqLen > maxSeqLen) return null
+        val from = position * halfRotary
+        val to = (position + seqLen) * halfRotary
+        val (stride, offset) = when (mode) {
+            RoPEMode.INTERLEAVED -> 2 to 1
+            RoPEMode.SPLIT_HALF -> 1 to headDim / 2
+            RoPEMode.SPLIT_HALF_CONTIGUOUS -> 1 to halfRotary
+        }
+        return fused.fusedRope(
+            input,
+            cosTable.copyOfRange(from, to),
+            sinTable.copyOfRange(from, to),
+            pairs = halfRotary,
+            pairStride = stride,
+            pairOffset = offset,
+        )
     }
 
     /** Rotate the leading [rotaryDim] dims as one split-half block and pass the rest through. */
