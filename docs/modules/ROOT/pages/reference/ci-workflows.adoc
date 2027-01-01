@@ -1,0 +1,159 @@
+= CI Workflows
+:description: Which GitHub Actions workflow runs when, what it checks and what it does not.
+
+All workflows are in `.github/workflows/`. This page says when each one starts and what it
+leaves out, so that a green check is not read as more than it is.
+
+== Overview
+
+[cols="2,3,4"]
+|===
+|Workflow |Starts on |What it does
+
+|*Build & Test* +
+`build.yml`
+|Every push to any branch and every pull request
+|Builds all modules and runs all tests (`assemble allTests`). A pull request also runs `clean` first.
+
+|*Tokenizer Goldens* +
+`tokenizer-goldens.yml`
+|A push to `main` or to a `release/**` branch. A pull request that changes the tokenizer code
+in `llm-core`, the files in `tests/tokenizer-goldens/` or the workflow itself. By hand.
+|Downloads the pinned Hugging Face tokenizer files and replays the golden cases through both
+Kotlin loaders.
+
+|*Smoke Reference* +
+`smoke-reference.yml`
+|Only by hand
+|Runs the tests tagged `smoke-reference` against real model files. Each model is an input;
+a test without its model skips.
+
+|*Docs* +
+`docs.yml`
+|A push to `main` or `develop` and a pull request, when `docs/**` or the workflow changes. By hand.
+|Builds this site and checks that the search index is built identically twice. A push to
+`develop` also deploys the site to GitHub Pages.
+
+|*release* +
+`publish.yml`
+|A push of any tag. By hand.
+|A tag publishes all modules to Maven Central. A run started by hand is a dry run: the same
+build, published unsigned to Maven Local on the runner, with no access to the release secrets.
+
+|*Dependabot Updates*
+|Daily, run by GitHub
+|Opens pull requests for new versions of Gradle dependencies and of the pinned Actions.
+|===
+
+== The path of a change
+
+The states are the places a change passes on its way to a release. Each state lists the
+workflows that start there. A workflow marked with `*` only starts when its files changed:
+`docs/**` for Docs, the tokenizer code or the golden cases for Tokenizer Goldens.
+
+[mermaid]
+....
+stateDiagram-v2
+    state "Feature branch" as Branch
+    state "Pull request" as PR
+    state "develop" as Develop
+    state "release/x.y.z" as Release
+    state "main" as Main
+    state "Tag" as Tag
+    state "Maven Central" as Central
+
+    Branch : Build & Test
+    PR : Build & Test
+    PR : Docs *
+    PR : Tokenizer Goldens *
+    Develop : Build & Test
+    Develop : Docs * (deploys the site)
+    Release : Build & Test
+    Release : Tokenizer Goldens
+    Main : Build & Test
+    Main : Tokenizer Goldens
+    Main : Docs * (no deployment)
+    Tag : Build & Test
+    Tag : release (publishes)
+
+    [*] --> Branch : push
+    Branch --> PR : open pull request
+    PR --> Develop : merge
+    Develop --> Release : create release branch
+    Release --> Develop : merge back
+    Release --> Main : merge
+    Develop --> Tag : push tag
+    Main --> Tag : push tag
+    Tag --> Central : release finished
+    Central --> [*]
+....
+
+Smoke Reference is not in the diagram. It starts only by hand, on any branch. Tokenizer
+Goldens, Docs and the dry run of release can be started by hand as well.
+
+== By event
+
+[cols="2,4"]
+|===
+|Event |Workflows that start
+
+|Pull request
+|Build & Test. Docs, if `docs/**` changed. Tokenizer Goldens, if tokenizer code or golden cases changed.
+
+|Push to `develop`
+|Build & Test. Docs with deployment, if `docs/**` changed.
+
+|Push to `main`
+|Build & Test. Tokenizer Goldens. Docs without deployment, if `docs/**` changed.
+
+|Push to `release/**`
+|Build & Test. Tokenizer Goldens.
+
+|Push of a tag
+|Build & Test. release, which publishes to Maven Central.
+
+|Started by hand
+|Smoke Reference, Tokenizer Goldens, Docs, and release as a dry run.
+|===
+
+== What a green Build & Test does not tell you
+
+Build & Test has no model files and no tokenizer files. Tests that need them skip and are
+counted as passed:
+
+* `TokenizerJsonGoldenParityTest` prints a skip notice when the tokenizer files are absent.
+  The real replay runs in Tokenizer Goldens.
+* The tests tagged `smoke-reference` need model files of 0.5 GB to 4.6 GB. They only run in
+  Smoke Reference, and only for the models given as inputs.
+
+A tag push publishes without waiting for any other workflow. Check that Build & Test and
+Tokenizer Goldens passed on the release branch before you push the tag.
+
+== Tokenizer Goldens
+
+The workflow sets `TOKENIZER_GOLDEN_FIXTURES_DIR`, so a missing or partial set of tokenizer
+files fails the job and cannot skip. The downloaded files are cached under a key made from
+the hash of `tests/tokenizer-goldens/*.json`. These files pin repository, revision and SHA-256
+of every tokenizer file. With a cache hit the download task fetches nothing, and the job does
+not depend on Hugging Face being reachable. The first run after a golden file changed
+downloads again.
+
+The job also caches the Gradle dependencies and the local build cache (`gradle/actions/setup-gradle`).
+When neither the code nor the tokenizer files changed since a cached run on the same branch,
+Gradle takes the test result from the build cache and does not run the test again.
+
+GitHub only shares a cache from the default branch with other branches. A cache written on a
+release branch or in a pull request is reused only there. To give every branch a filled cache,
+start the workflow once by hand on `develop`.
+
+The test result is uploaded as the artifact `tokenizer-goldens-reports`, and the job summary
+shows the test counts and the time of the Gradle step.
+
+To run the same replay locally:
+
+[source,sh]
+----
+./gradlew :llm-core:downloadTokenizerGoldenFixtures :llm-core:jvmTest --tests '*TokenizerJsonGoldenParityTest*'
+----
+
+Smoke Reference has an input `tokenizer_goldens` that runs the same replay before the model tests.

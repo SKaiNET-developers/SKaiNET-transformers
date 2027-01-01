@@ -31,6 +31,7 @@
 * xref:reference/model-registry.adoc[Model Registry]
 * xref:reference/cli-reference.adoc[CLI Reference]
 * xref:reference/iree-android-runtime.adoc[IREE Android Runtime API]
+* xref:reference/ci-workflows.adoc[CI Workflows]
 
 .Explanation
 * xref:explanation/pipeline-design.adoc[Pipeline Design Decisions]

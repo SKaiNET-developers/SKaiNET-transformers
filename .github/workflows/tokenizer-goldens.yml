@@ -1,0 +1,105 @@
+name: Tokenizer Goldens
+
+# Replays the pinned Hugging Face tokenizer cases through both Kotlin loaders
+# (TokenizerJsonGoldenParityTest). "Build & Test" compiles and runs the same
+# test, but without the tokenizer files it prints a skip notice and passes.
+# This workflow downloads the files, so the replay really runs.
+#
+# It starts on the events where a wrong token id would reach users or where
+# the replay itself can change:
+#  - a push to main or to a release branch (a release merge),
+#  - a pull request that touches the tokenizer code, the golden cases or this file,
+#  - by hand.
+# See docs/modules/ROOT/pages/reference/ci-workflows.adoc for all workflows.
+
+on:
+  push:
+    branches: [ main, 'release/**' ]
+  pull_request:
+    paths:
+      - 'llm-core/src/commonMain/kotlin/sk/ainet/apps/llm/tokenizer/**'
+      - 'llm-core/src/jvmTest/kotlin/sk/ainet/apps/llm/tokenizer/TokenizerJsonGoldenParityTest.kt'
+      - 'tests/tokenizer-goldens/**'
+      - '.github/workflows/tokenizer-goldens.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # An explicit directory makes a missing or partial set of files fail
+      # instead of skipping.
+      TOKENIZER_GOLDEN_FIXTURES_DIR: ${{ github.workspace }}/llm-core/build/test-fixtures/tokenizer-goldens
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Copy CI gradle.properties
+        run: mkdir -p ~/.gradle ; cp .github/ci-gradle.properties ~/.gradle/gradle.properties
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'zulu'
+          java-version: 25
+
+      # Caches the Gradle dependencies, the wrapper and the local build cache.
+      # By default only runs on the default branch write this cache. This
+      # workflow never runs there on its own, so it writes from every branch.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: false
+
+      # The key is the hash of the golden files, which pin repository, revision
+      # and SHA-256 of every tokenizer file. With a hit the download task finds
+      # matching files and fetches nothing, so the job does not depend on
+      # Hugging Face being reachable.
+      - name: Cache tokenizer files
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: llm-core/build/test-fixtures/tokenizer-goldens
+          key: tokenizer-goldens-${{ hashFiles('tests/tokenizer-goldens/*.json') }}
+
+      - name: Download tokenizer files and replay the golden cases
+        run: |
+          start=$(date +%s)
+          ./gradlew --no-daemon --stacktrace \
+            :llm-core:downloadTokenizerGoldenFixtures \
+            :llm-core:jvmTest --tests '*TokenizerJsonGoldenParityTest*'
+          echo "REPLAY_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      - name: Summary
+        if: always()
+        run: |
+          xml="$(ls llm-core/build/test-results/jvmTest/*TokenizerJsonGoldenParityTest*.xml 2>/dev/null | head -n 1)"
+          {
+            echo "## Tokenizer golden replay"
+            echo ""
+            if [ -n "$xml" ]; then
+              echo "- Result: \`$(grep -o '<testsuite [^>]*' "$xml" | grep -oE '(tests|skipped|failures|errors)="[0-9]+"' | tr '\n' ' ')\`"
+            else
+              echo "- Result: no test result file was written"
+            fi
+            echo "- Gradle step: ${REPLAY_SECONDS:-not finished} seconds"
+            echo "- Tokenizer files: $(find "$TOKENIZER_GOLDEN_FIXTURES_DIR" -name tokenizer.json 2>/dev/null | wc -l | tr -d ' ')"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tokenizer-goldens-reports
+          path: |
+            llm-core/build/reports/tests/**
+            llm-core/build/test-results/**
+          retention-days: 14
