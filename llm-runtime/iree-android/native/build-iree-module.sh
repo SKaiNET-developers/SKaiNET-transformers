@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Cross-build libskainet_iree_module.so for an Android ABI using the consolidated
-# skainet/iree-android image from SKaiNET-iree-toolchain (IREE v3.11 runtime tree + NDK
+# skainet/iree-android image from SKaiNET-IREE-tools (IREE v3.11 runtime tree + NDK
 # r27c; build it there with `make android`). The build-so subcommand injects the CMake
 # target, configures the local-task/local-sync CPU drivers (+ Vulkan when --vulkan is
 # passed), builds and strips.

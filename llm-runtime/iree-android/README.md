@@ -68,7 +68,7 @@ append *before* the compiled bytecode module, since its `util.global`
 initializers resolve against it at link time → invoke by name → transfer
 result → rank/length-guard against the redecode contract).
 
-Cross-built via [`SKaiNET-iree-toolchain`](https://github.com/SKaiNET-developers/SKaiNET-iree-toolchain)'s
+Cross-built via [`SKaiNET-IREE-tools`](https://github.com/SKaiNET-developers/SKaiNET-IREE-tools)'s
 `skainet/iree-android:3.11.0` image:
 
 ```bash

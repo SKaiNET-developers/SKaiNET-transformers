@@ -1,0 +1,130 @@
+name: IREE Android Native
+
+# Builds the five JNI libraries of llm-runtime/iree-android from the C sources in
+# native/, for both Android ABIs, and compares them with the libraries committed
+# under src/main/jniLibs/. It publishes nothing and changes nothing in the repository.
+#
+# First step of issue 603: find out whether a hosted runner can build the libraries
+# and how long it takes, before the release depends on it.
+
+on:
+  pull_request:
+    paths:
+      - 'llm-runtime/iree-android/native/**'
+      - 'llm-runtime/iree-android/src/main/jniLibs/**'
+      - '.github/workflows/iree-android-native.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iree-android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Commit of SKaiNET-IREE-tools that holds the build image (IREE 3.11.0, NDK r27c, API 29).
+  # The build scripts in native/ name the image skainet/iree-android:3.11.0, so a commit
+  # that changes IREE_VERSION needs the scripts changed with it.
+  IREE_TOOLS_REF: 1abb54963d338324d609d9f4c38a4eb1a96b1c11
+  IREE_IMAGE: skainet/iree-android:3.11.0
+
+jobs:
+  build:
+    name: build (${{ matrix.abi }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [ arm64-v8a, armeabi-v7a ]
+    env:
+      IREE_CACHE: ${{ github.workspace }}/.iree-cache
+      NATIVE: llm-runtime/iree-android/native
+      COMMITTED: llm-runtime/iree-android/src/main/jniLibs/${{ matrix.abi }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Checkout the build image sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: SKaiNET-developers/SKaiNET-IREE-tools
+          ref: ${{ env.IREE_TOOLS_REF }}
+          path: .iree-tools
+
+      - name: Build the image
+        run: |
+          start=$(date +%s)
+          make -C .iree-tools android
+          docker image inspect "$IREE_IMAGE" --format 'image {{.Id}} {{.Size}} bytes'
+          echo "IMAGE_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+
+      # The IREE host tools and the runtime tree of this ABI. Without them every run
+      # compiles the IREE runtime again.
+      - name: Cache the IREE build trees
+        id: iree-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .iree-cache
+          key: iree-android-${{ env.IREE_TOOLS_REF }}-${{ matrix.abi }}
+
+      - name: Build the libraries
+        run: |
+          mkdir -p built
+          : > timings.tsv
+          for name in iree-kv iree-module iree-redecode moonshine-stream whisper-session; do
+            lib="libskainet_$(echo "$name" | tr '-' '_').so"
+            start=$(date +%s)
+            "$NATIVE/build-$name.sh" "${{ matrix.abi }}" --vulkan
+            cp "$NATIVE/out/$lib" "built/$lib"
+            printf '%s\t%s\n' "$lib" "$(( $(date +%s) - start ))" >> timings.tsv
+          done
+          # The container writes as root; the cache step has to read the trees.
+          sudo chown -R "$(id -u):$(id -g)" .iree-cache "$NATIVE/out"
+          echo "CACHE_SIZE=$(du -sh .iree-cache | cut -f1)" >> "$GITHUB_ENV"
+          ls -l built
+
+      - name: Compare with the committed libraries
+        run: |
+          symbols() { readelf --dyn-syms -W "$1" | awk 'NR>3 && $7!="UND" && $8!="" {print $8}' | sort -u; }
+          needed()  { readelf -d -W "$1" | grep -E 'NEEDED|SONAME' | sed -E 's/^.*\((NEEDED|SONAME)\)\s*//' | sort; }
+          machine() { readelf -h "$1" | grep -E 'Class|Machine' | tr -s ' '; }
+          fail=0
+          {
+            echo "## IREE Android libraries, ${{ matrix.abi }}"
+            echo
+            echo "- Image build: ${IMAGE_SECONDS} s"
+            echo "- IREE build trees restored from cache: ${{ steps.iree-cache.outputs.cache-hit == 'true' && 'yes' || 'no' }}"
+            echo "- Size of the build trees after the build: ${CACHE_SIZE}"
+            echo
+            echo "| Library | Build (s) | Built (bytes) | Committed (bytes) | Exported symbols | Symbols equal | Dependencies equal | Bytes equal |"
+            echo "|---|---|---|---|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          while IFS=$'\t' read -r lib seconds; do
+            new="built/$lib"; old="$COMMITTED/$lib"
+            [ -f "$old" ] || { echo "::error::no committed library $old"; fail=1; continue; }
+            symbols "$new" > new.sym; symbols "$old" > old.sym
+            needed "$new" > new.dep;  needed "$old" > old.dep
+            sym=yes; dep=yes; bytes=yes
+            if ! diff old.sym new.sym > sym.diff; then
+              sym=no; fail=1; echo "::error::$lib: exported symbols differ"; cat sym.diff
+            fi
+            if ! diff old.dep new.dep > dep.diff; then
+              dep=no; fail=1; echo "::error::$lib: dependencies differ"; cat dep.diff
+            fi
+            if [ "$(machine "$new")" != "$(machine "$old")" ]; then
+              fail=1; echo "::error::$lib: ELF class or machine differs"
+            fi
+            cmp -s "$new" "$old" || bytes=no
+            echo "| \`$lib\` | $seconds | $(stat -c%s "$new") | $(stat -c%s "$old") | $(wc -l < new.sym) | $sym | $dep | $bytes |" >> "$GITHUB_STEP_SUMMARY"
+          done < timings.tsv
+          exit $fail
+
+      - name: Upload the built libraries
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iree-android-native-${{ matrix.abi }}
+          path: built/
+          if-no-files-found: warn
