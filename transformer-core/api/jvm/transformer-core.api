@@ -249,6 +249,10 @@ public final class sk/ainet/lang/nn/transformer/DeltaNetTensors {
 	public final fun getMemory ()Lsk/ainet/lang/tensor/Tensor;
 }
 
+public abstract interface class sk/ainet/lang/nn/transformer/FusedRopeOps {
+	public abstract fun fusedRope (Lsk/ainet/lang/tensor/Tensor;[F[FIII)Lsk/ainet/lang/tensor/Tensor;
+}
+
 public final class sk/ainet/lang/nn/transformer/GatedDeltaNet : sk/ainet/lang/nn/Module, sk/ainet/lang/nn/topology/ModuleParameters, sk/ainet/lang/nn/transformer/PaddedBatchAware {
 	public static final field CONV_COST I
 	public static final field MIN_PARALLEL_COST J

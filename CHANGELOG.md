@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`FusedRopeOps`** (`transformer-core`): an optional interface of a `TensorOps` implementation that rotates
+  the pairs of a rotary position embedding in one operation. `RoPE` asks for it before it composes the rotation
+  from `narrow`, `multiply`, `subtract`, `add` and `concat` (nine operations and two uploaded tables for every
+  query and key tensor of a layer), and takes its own path when the ops do not implement it or return `null`.
+  One signature covers the three pairings (`INTERLEAVED`, `SPLIT_HALF`, `SPLIT_HALF_CONTIGUOUS`) and partial
+  rotation.
+
 ### Fixed
 
 - **A snapshot with resident KV caches continues in another runtime** (#611). `ResidentKVCache` told backends apart
