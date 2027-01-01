@@ -54,8 +54,6 @@ workflows that start there. A workflow marked with `*` only starts when its file
 [mermaid]
 ....
 stateDiagram-v2
-    direction LR
-
     state "Feature branch" as Branch
     state "Pull request" as PR
     state "develop" as Develop
@@ -139,6 +137,14 @@ the hash of `tests/tokenizer-goldens/*.json`. These files pin repository, revisi
 of every tokenizer file. With a cache hit the download task fetches nothing, and the job does
 not depend on Hugging Face being reachable. The first run after a golden file changed
 downloads again.
+
+The job also caches the Gradle dependencies and the local build cache (`gradle/actions/setup-gradle`).
+When neither the code nor the tokenizer files changed since a cached run on the same branch,
+Gradle takes the test result from the build cache and does not run the test again.
+
+GitHub only shares a cache from the default branch with other branches. A cache written on a
+release branch or in a pull request is reused only there. To give every branch a filled cache,
+start the workflow once by hand on `develop`.
 
 The test result is uploaded as the artifact `tokenizer-goldens-reports`, and the job summary
 shows the test counts and the time of the Gradle step.
