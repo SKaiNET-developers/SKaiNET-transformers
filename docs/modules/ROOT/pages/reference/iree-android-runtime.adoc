@@ -155,7 +155,7 @@ already uses.
 == Native build
 
 `native/iree_redecode_jni.c`, cross-built via
-https://github.com/SKaiNET-developers/SKaiNET-iree-toolchain[`SKaiNET-iree-toolchain`]'s
+https://github.com/SKaiNET-developers/SKaiNET-IREE-tools[`SKaiNET-IREE-tools`]'s
 `skainet/iree-android:3.11.0` image:
 
 [source,bash]
@@ -164,9 +164,11 @@ native/build-iree-redecode.sh arm64-v8a --vulkan
 native/build-iree-redecode.sh armeabi-v7a --vulkan
 ----
 
-Both ABIs' `.so`s are checked into the module (`src/main/jniLibs/`), not
-built by CI — regenerate them by re-running the script when the C source
-changes. `--link` targets required beyond the runtime default
+Both ABIs' `.so`s are checked into the module (`src/main/jniLibs/`).
+Regenerate them by re-running the script when the C source changes. The
+`IREE Android Native` workflow (see xref:reference/ci-workflows.adoc[CI Workflows])
+rebuilds them on pull requests that touch the sources or the libraries and fails
+if a committed library is not byte for byte what the sources build. `--link` targets required beyond the runtime default
 (`iree_runtime_unified`), because weights are external (see the graph
 contract above): `iree_modules_io_parameters_parameters`,
 `iree_io_parameter_index`, `iree_io_parameter_index_provider`,

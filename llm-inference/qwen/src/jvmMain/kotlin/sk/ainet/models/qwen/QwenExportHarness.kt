@@ -97,7 +97,7 @@ import java.nio.ByteOrder
  * follow-up; Qwen2.5-0.5B export is blocked on it, Qwen3-0.6B is not.
  *
  * Downstream: `iree-convert-parameters` turns each safetensors into an `.irpa`, `iree-compile`
- * (llvm-cpu / vulkan-spirv) turns each MLIR into a vmfb — see `SKaiNET-iree-toolchain`'s
+ * (llvm-cpu / vulkan-spirv) turns each MLIR into a vmfb — see `SKaiNET-IREE-tools`'s
  * `skainet/iree-compiler:3.11.0` image.
  */
 public object QwenExportHarness {

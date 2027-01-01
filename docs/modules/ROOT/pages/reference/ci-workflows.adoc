@@ -22,6 +22,13 @@ in `llm-core`, the files in `tests/tokenizer-goldens/` or the workflow itself. B
 |Downloads the pinned Hugging Face tokenizer files and replays the golden cases through both
 Kotlin loaders.
 
+|*IREE Android Native* +
+`iree-android-native.yml`
+|A pull request that changes `llm-runtime/iree-android/native/`, the libraries in
+`llm-runtime/iree-android/src/main/jniLibs/` or the workflow itself. By hand.
+|Builds the five JNI libraries for both Android ABIs from the C sources and fails if a
+committed library is not byte for byte what the sources build.
+
 |*Smoke Reference* +
 `smoke-reference.yml`
 |Only by hand
