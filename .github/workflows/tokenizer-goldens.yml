@@ -52,6 +52,14 @@ jobs:
           distribution: 'zulu'
           java-version: 25
 
+      # Caches the Gradle dependencies, the wrapper and the local build cache.
+      # By default only runs on the default branch write this cache. This
+      # workflow never runs there on its own, so it writes from every branch.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-read-only: false
+
       # The key is the hash of the golden files, which pin repository, revision
       # and SHA-256 of every tokenizer file. With a hit the download task finds
       # matching files and fetches nothing, so the job does not depend on
