@@ -16,9 +16,17 @@ permissions:
   contents: read
 
 jobs:
+  # The Android JNI libraries of llm-runtime/iree-android are not in git. This builds them
+  # on Linux (the build needs Docker) and checks them against native/jniLibs.sha256; the
+  # two jobs below download them before Gradle packages the AAR.
+  native:
+    name: IREE Android libraries
+    uses: ./.github/workflows/iree-android-native.yml
+
   publish:
     name: Release build and publish
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    needs: native
     runs-on: macOS-latest
     # The only job that reads the release secrets. To gate it, protect the `release` environment
     # in the repository settings (required reviewers, a tag rule) and move the four secrets into it.
@@ -31,6 +39,19 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
+      - name: Download the IREE Android libraries (arm64-v8a)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iree-android-native-arm64-v8a
+          path: llm-runtime/iree-android/src/main/jniLibs/arm64-v8a
+      - name: Download the IREE Android libraries (armeabi-v7a)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iree-android-native-armeabi-v7a
+          path: llm-runtime/iree-android/src/main/jniLibs/armeabi-v7a
+      # All ten libraries, each equal to its recorded sum. A missing file fails here.
+      - name: Check the IREE Android libraries
+        run: llm-runtime/iree-android/native/build-all.sh --verify
       - name: Validate signing configuration
         run: |
           if ! grep -Eq '^[[:space:]]*signAllPublications[[:space:]]*=[[:space:]]*true[[:space:]]*$' gradle.properties; then
@@ -50,6 +71,7 @@ jobs:
   dry-run:
     name: Dry run (no secrets, no upload)
     if: github.event_name == 'workflow_dispatch'
+    needs: native
     runs-on: macOS-latest
     steps:
       - name: Check out code
@@ -59,6 +81,19 @@ jobs:
         with:
           distribution: 'zulu'
           java-version: 25
+      - name: Download the IREE Android libraries (arm64-v8a)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iree-android-native-arm64-v8a
+          path: llm-runtime/iree-android/src/main/jniLibs/arm64-v8a
+      - name: Download the IREE Android libraries (armeabi-v7a)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: iree-android-native-armeabi-v7a
+          path: llm-runtime/iree-android/src/main/jniLibs/armeabi-v7a
+      # All ten libraries, each equal to its recorded sum. A missing file fails here.
+      - name: Check the IREE Android libraries
+        run: llm-runtime/iree-android/native/build-all.sh --verify
       - name: Validate signing configuration
         run: |
           if ! grep -Eq '^[[:space:]]*signAllPublications[[:space:]]*=[[:space:]]*true[[:space:]]*$' gradle.properties; then
@@ -80,6 +115,9 @@ jobs:
           REPO="$HOME/.m2/repository/sk/ainet"
           MODULES="$(find "$REPO" -type d -name "$VERSION" | wc -l | tr -d ' ')"
           POMS="$(find "$REPO" -path "*/$VERSION/*.pom" | wc -l | tr -d ' ')"
+          AAR="$(find "$REPO/transformers/skainet-transformers-runtime-iree-android/$VERSION" -name '*.aar' | head -1)"
+          test -n "$AAR" || { echo "No AAR of skainet-transformers-runtime-iree-android in Maven Local" >&2; exit 1; }
+          NATIVE_LIBS="$(unzip -Z1 "$AAR" | grep -cE '^jni/(arm64-v8a|armeabi-v7a)/libskainet_[a-z_]+\.so$' || true)"
           {
             echo "## Publish dry run — nothing was uploaded"
             echo ""
@@ -89,5 +127,7 @@ jobs:
             echo "| Version | \`${VERSION}\` |"
             echo "| Modules | ${MODULES} |"
             echo "| POMs | ${POMS} |"
+            echo "| IREE Android libraries in the AAR | ${NATIVE_LIBS} of 10 |"
           } >> "$GITHUB_STEP_SUMMARY"
           test "$MODULES" -gt 0 || { echo "No modules were published to Maven Local" >&2; exit 1; }
+          test "$NATIVE_LIBS" -eq 10 || { echo "The AAR holds $NATIVE_LIBS of the 10 IREE Android libraries" >&2; unzip -Z1 "$AAR" >&2; exit 1; }

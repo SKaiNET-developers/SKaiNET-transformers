@@ -51,3 +51,6 @@ out/
 
 ### Build artifacts ###
 com/
+
+### IREE Android JNI libraries: built by llm-runtime/iree-android/native/build-all.sh, not committed
+llm-runtime/iree-android/src/main/jniLibs/

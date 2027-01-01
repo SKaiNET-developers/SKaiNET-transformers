@@ -24,10 +24,11 @@ Kotlin loaders.
 
 |*IREE Android Native* +
 `iree-android-native.yml`
-|A pull request that changes `llm-runtime/iree-android/native/`, the libraries in
-`llm-runtime/iree-android/src/main/jniLibs/` or the workflow itself. By hand.
-|Builds the five JNI libraries for both Android ABIs from the C sources and fails if a
-committed library is not byte for byte what the sources build.
+|A pull request that changes `llm-runtime/iree-android/native/` or the workflow itself.
+By hand. Called by *release*.
+|Builds the five JNI libraries for both Android ABIs from the C sources and fails if one
+does not match its SHA-256 in `native/jniLibs.sha256`. The libraries are not in git; the
+release packages what this workflow built.
 
 |*Smoke Reference* +
 `smoke-reference.yml`
@@ -45,7 +46,9 @@ a test without its model skips.
 `publish.yml`
 |A push of any tag. By hand.
 |A tag publishes all modules to Maven Central. A run started by hand is a dry run: the same
-build, published unsigned to Maven Local on the runner, with no access to the release secrets.
+build, published unsigned to Maven Local on the runner, with no access to the release secrets. Both first
+build the Android JNI libraries through *IREE Android Native* and check them against their
+recorded sums; the dry run also fails unless the AAR holds all ten.
 
 |*Dependabot Updates*
 |Daily, run by GitHub

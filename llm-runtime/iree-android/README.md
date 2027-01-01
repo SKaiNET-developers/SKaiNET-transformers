@@ -74,7 +74,8 @@ Cross-built via [`SKaiNET-IREE-tools`](https://github.com/SKaiNET-developers/SKa
 ```bash
 native/build-iree-redecode.sh arm64-v8a --vulkan
 native/build-iree-redecode.sh armeabi-v7a --vulkan
-# copy native/out/libskainet_iree_redecode.so to src/main/jniLibs/<abi>/
+# or all five libraries for both ABIs, copied to src/main/jniLibs/<abi>/:
+native/build-all.sh
 ```
 
 Because weights are **external** (unlike `skainet-embedder-android`'s
@@ -84,11 +85,22 @@ default `iree_runtime_unified`: `iree_modules_io_parameters_parameters`,
 `iree_io_formats_irpa_irpa` — any external-weights vmfb needs these, so
 they're unconditional in the build script, not per-model.
 
-The `.so` is a **checked-in artifact**. Regenerate it by re-running the
-script when the C source changes. The `IREE Android Native` workflow builds
-all five libraries on every pull request that touches `native/` or
-`src/main/jniLibs/` and fails if a committed library is not byte for byte
-what the sources build. Migrating to
+The libraries are **not in git**. `src/main/jniLibs/` is ignored; a fresh
+checkout builds an AAR without them.
+
+- `native/build-all.sh` builds all five libraries for both ABIs and puts
+  them into `src/main/jniLibs/<abi>/`. Run it before you run the device
+  tests or publish to Maven Local.
+- `native/jniLibs.sha256` records the SHA-256 of each library. After a
+  change to a C source, run `native/build-all.sh` and then
+  `native/build-all.sh --update-checksums`, and commit the sums with the
+  source change.
+- The `IREE Android Native` workflow builds the libraries on every pull
+  request that touches `native/` and fails if one does not match its sum.
+- The release workflow calls the same workflow, downloads what it built and
+  checks the sums again before Gradle packages the AAR.
+
+Migrating to
 AGP's own `externalNativeBuild`/CMake (matching `skainet-backend-jni-cpu`'s
 in-repo build, against IREE's `export-android-sdk` output) is real future
 work: it means vendoring/consuming the whole IREE runtime build, not a
