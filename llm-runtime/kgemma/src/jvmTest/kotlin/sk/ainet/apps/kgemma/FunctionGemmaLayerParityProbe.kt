@@ -39,7 +39,7 @@ class FunctionGemmaLayerParityProbe {
         }
         val referenceIds = intArrayOf(2, 105, 2364)
 
-        val tokenizer2 = sk.ainet.apps.kllama.GGUFTokenizer.fromRandomAccessSource(
+        val tokenizer2 = sk.ainet.apps.llm.tokenizer.TokenizerFactory.fromGgufSource(
             JvmRandomAccessSource.open(gguf)
         )
         val ctx = CpuExecutionContext.create()

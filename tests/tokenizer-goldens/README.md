@@ -70,30 +70,33 @@ pinned files and runs the same JVM test before the tagged smoke suite. The
 
 ### Measurements on SKaiNET 1.0.0-beta02
 
-Each cell counts exact ID matches before applying expected failures.
+Exact ID matches of `TokenizerFactory.fromTokenizerJsonString`, before applying expected failures.
 
-| Tokenizer | TokenizerFactory | Legacy GGUFTokenizer |
-|---|---:|---:|
-| BERT base | 19/19 | 2/19 |
-| Gemma 4 | 20/20 | 20/20 |
-| Laya mmBERT | 19/19 | 16/19 |
-| Laya ModernBERT | 19/19 | 17/19 |
-| LFM2.5 | 20/20 | 18/20 |
-| Llama 3.2 | 20/20 | 17/20 |
-| MiniLM | 0/19 | 0/19 |
-| Qwen2.5 | 20/20 | 17/20 |
-| Qwen3 | 20/20 | 17/20 |
-| SmolLM2 | 20/20 | 19/20 |
-| **Total** | **177/196** | **143/196** |
+| Tokenizer | Matches |
+|---|---:|
+| BERT base | 19/19 |
+| Gemma 4 | 20/20 |
+| Laya mmBERT | 19/19 |
+| Laya ModernBERT | 19/19 |
+| LFM2.5 | 20/20 |
+| Llama 3.2 | 20/20 |
+| MiniLM | 0/19 |
+| Qwen2.5 | 20/20 |
+| Qwen3 | 20/20 |
+| SmolLM2 | 20/20 |
+| **Total** | **177/196** |
 
-All 19 factory differences were trailing MiniLM padding. Appending zeros to
+All 19 differences were trailing MiniLM padding. Appending zeros to
 length 128 reproduced every reference ID sequence. The test still compares
-the complete unmodified arrays. The legacy loader identified BERT base as
-BPE and also differed on several Unicode, whitespace and numeric inputs.
+the complete unmodified arrays.
 
-A case's optional `expectedToFail` object maps the exact Kotlin entry point
-to its tracking issue or decision. Legacy cases track [#608](https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608).
-Factory cases follow the [padding decision](https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403).
+The legacy loader of this repository matched 143 of the 196 cases. It was removed in
+[#608](https://github.com/SKaiNET-developers/SKaiNET-transformers/issues/608), and its
+column and markers with it.
+
+A case's optional `expectedToFail` object maps the Kotlin entry point
+`TokenizerFactory.fromTokenizerJsonString` to its tracking issue or decision.
+The MiniLM cases follow the [padding decision](https://github.com/SKaiNET-developers/SKaiNET-transformers/pull/606#pullrequestreview-6572457403).
 Only mismatches
 are marked. A newly matching case fails until its marker is removed.
 The generator carries forward annotations from the checked-in JSON only when
@@ -110,5 +113,5 @@ fixed right padding without rounding to a multiple is supported.
 
 All ten families must load. Only a file-level `unsupportedFactoryIssue` with
 a GitHub issue URL permits the factory to throw `UnsupportedFrontEndException`.
-The legacy loader still runs. Remove the annotation when the factory loads
+Remove the annotation when the factory loads
 again or the test fails. The generator preserves it for unchanged source hashes.

@@ -1,9 +1,9 @@
 package sk.ainet.apps.kgemma
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import sk.ainet.apps.kllama.GGUFTokenizer
 import sk.ainet.apps.kllama.chat.ToolDefinition
 import sk.ainet.io.JvmRandomAccessSource
 import kotlin.test.Test
@@ -45,7 +45,7 @@ class FunctionGemmaOfficialGgufTest {
         }
         val embedded = fields["tokenizer.chat_template"] as? String
         val tokenizer = JvmRandomAccessSource.open(gguf).use { src ->
-            GGUFTokenizer.fromRandomAccessSource(src)
+            TokenizerFactory.fromGgufSource(src)
         }
 
         val required = listOf(
@@ -57,7 +57,7 @@ class FunctionGemmaOfficialGgufTest {
         )
         for (tok in required) {
             assertTrue(
-                tokenizer.tokenId(tok) != null,
+                tokenizer.vocabulary.tokenToId(tok) != null,
                 "vocab must carry $tok as a single token (official FunctionGemma release)",
             )
             // Presence is not enough — encode must emit the single id (token_type
@@ -65,8 +65,8 @@ class FunctionGemmaOfficialGgufTest {
             // fails, the model never actually sees the declaration blocks.
             val ids = tokenizer.encode(tok)
             assertTrue(
-                ids.size == 1 && ids[0] == tokenizer.tokenId(tok),
-                "$tok must encode atomically to its vocab id ${tokenizer.tokenId(tok)}, got ${ids.toList()}",
+                ids.size == 1 && ids[0] == tokenizer.vocabulary.tokenToId(tok),
+                "$tok must encode atomically to its vocab id ${tokenizer.vocabulary.tokenToId(tok)}, got ${ids.toList()}",
             )
         }
         if (embedded != null) {
@@ -89,7 +89,7 @@ class FunctionGemmaOfficialGgufTest {
     fun pin_prompt_tokenization_against_llamacpp_reference() {
         val gguf = requireGguf() ?: return
         val tokenizer = JvmRandomAccessSource.open(gguf).use { src ->
-            GGUFTokenizer.fromRandomAccessSource(src)
+            TokenizerFactory.fromGgufSource(src)
         }
         // The exact prompt FunctionGemmaOfficialChatTemplate renders for the
         // e2e get_weather case, tokenized by llama.cpp b10621 (/tokenize,

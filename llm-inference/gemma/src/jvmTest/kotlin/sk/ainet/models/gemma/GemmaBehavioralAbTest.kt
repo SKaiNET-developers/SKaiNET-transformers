@@ -1,5 +1,6 @@
 package sk.ainet.models.gemma
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import org.junit.jupiter.api.Tag
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.buffered
@@ -12,7 +13,6 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
-import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.types.FP32
@@ -43,7 +43,7 @@ class GemmaBehavioralAbTest {
     @Test
     fun behavioralParity() = runBlocking {
         val ctx = CpuExecutionContext.create()
-        val tokenizer = GGUFTokenizer.fromSource(SystemFileSystem.source(Path(gguf)).buffered())
+        val tokenizer = (sk.ainet.io.openRandomAccessSource(gguf) ?: error("could not open the GGUF for random access")).use { TokenizerFactory.fromGgufSource(it) }
         val weights = GemmaWeightLoader(
             randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
             weightForm = GEMMA_DEQUANTIZE_ALL,

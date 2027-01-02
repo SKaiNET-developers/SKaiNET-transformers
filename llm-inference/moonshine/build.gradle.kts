@@ -12,7 +12,7 @@ plugins {
 // model runs on the edge NPU / phone target set as well as the host. The encoder uses
 // transformer-core's eager `TransformerBlock` (not llm-core's compile-capable
 // `HybridTransformerBlock`), which is why llm-core / io / compile drop out of commonMain — they
-// were only ever used by the jvmTest MLIR-dump / GGUFTokenizer path. (GH #239.)
+// were only ever used by the jvmTest MLIR-dump / tokenizer path. (GH #239.)
 kotlin {
     jvm()
     androidNativeArm32()
@@ -46,7 +46,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.skainet.backend.cpu)
-                implementation(project(":llm-core"))     // GGUFTokenizer for the E2E decode test
+                implementation(project(":llm-core"))     // TokenizerFactory for the E2E decode test
                 implementation(libs.skainet.io.safetensors)   // synthetic checkpoint for MoonshineV2ExportTest
                 implementation(libs.kotlinx.io.core)
                 // DSL -> ComputeGraph -> StableHLO export (host tooling), for the

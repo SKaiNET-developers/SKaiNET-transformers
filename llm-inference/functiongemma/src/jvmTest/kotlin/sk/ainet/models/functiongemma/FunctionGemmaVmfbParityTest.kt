@@ -1,5 +1,6 @@
 package sk.ainet.models.functiongemma
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.io.File
 import kotlin.math.cos
 import kotlin.math.pow
@@ -7,7 +8,6 @@ import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -77,7 +77,7 @@ class FunctionGemmaVmfbParityTest {
         }
 
         // ---- tokenize "turn the light on" with the Octopus-v2 chat template (matches GemmaKvDecoder) ----
-        val tok = GGUFTokenizer.fromSource(SystemFileSystem.source(Path(spec.gguf)).buffered())
+        val tok = (sk.ainet.io.openRandomAccessSource(spec.gguf) ?: error("could not open the GGUF for random access")).use { TokenizerFactory.fromGgufSource(it) }
         val prompt = "<start_of_turn>user\nturn the light on<end_of_turn>\n<start_of_turn>model\n"
         val eot = tok.encode("<end_of_turn>").single()
         val eos = tok.eosTokenId

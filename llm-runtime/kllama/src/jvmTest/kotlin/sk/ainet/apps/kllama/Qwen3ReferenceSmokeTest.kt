@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.io.File
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -51,7 +52,7 @@ class Qwen3ReferenceSmokeTest {
 
             println("[smoke-reference] Loading Qwen3 tokenizer from $modelPath")
             val tokenizer = JvmRandomAccessSource.open(modelPath.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
 
             println("[smoke-reference] Loading Qwen3 model (Q8_0, DEQUANTIZE_TO_FP32)")

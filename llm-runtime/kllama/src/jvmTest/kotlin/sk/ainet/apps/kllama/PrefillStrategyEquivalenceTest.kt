@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.random.Random
@@ -48,7 +49,7 @@ class PrefillStrategyEquivalenceTest {
         runBlocking {
             val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
             val prompt = "The capital of France is"
             val promptTokens = tokenizer.encode(prompt)
@@ -109,7 +110,7 @@ class PrefillStrategyEquivalenceTest {
         runBlocking {
             val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
             val prompt = "The capital of France is Paris and"
             val promptTokens = tokenizer.encode(prompt)

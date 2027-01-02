@@ -1,6 +1,6 @@
 package sk.ainet.models.moonshine
 
-import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.tensor.Shape
@@ -117,7 +117,7 @@ class MoonshineDecoderE2ECpuTest {
             next = argmaxRow(past.logits.data.copyToFloatArray(), row = 0, cols = cfg.vocabSize)
             pos++
         }
-        val text = GGUFTokenizer.fromTokenizerJson(File(tokJson).readText()).decode(ids.drop(1).toIntArray()).trim()
+        val text = TokenizerFactory.fromTokenizerJsonString(File(tokJson).readText()).decode(ids.drop(1).toIntArray()).trim()
         println("two-graph KV loop → ids=${ids.drop(1)}  text=\"$text\"")
         assertEquals("One, two, three.", text, "prefill + decoder_with_past loop must match the transcript")
     }
@@ -149,7 +149,7 @@ class MoonshineDecoderE2ECpuTest {
             if (next == end) break
             ids.add(next)
         }
-        val tokenizer = GGUFTokenizer.fromTokenizerJson(File(tokJson).readText())
+        val tokenizer = TokenizerFactory.fromTokenizerJsonString(File(tokJson).readText())
         return tokenizer.decode(ids.drop(1).toIntArray()).trim()
     }
 

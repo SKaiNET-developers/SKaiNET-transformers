@@ -62,14 +62,11 @@ its weight name maps (`nameMaps`, from `TransformerNameMaps` for Llama, Qwen and
 (`ModelFamilyRegistry.empty + all`); compose your own descriptor with `+`. `GGUFModelInfo.identity` is the string identity
 (`family` / `variant`) the registry assigns.
 
-== Deprecated (removed in 0.61)
+== Deprecated
 
 [cols="1,2",options="header"]
 |===
 | Symbol | Replacement
-
-| `GGUFTokenizer`, `BPEStrategy`, `SentencePieceStrategy`, `WordPieceStrategy`, `UnknownStrategy`, `TokenizerType`, `TokenizerStrategy`
-| `TokenizerFactory` (engine-backed). The legacy class keeps its behaviour — including its reference-divergent ids — while deprecated; it is never silently forwarded.
 
 | `SentencePieceSpecialTokens`
 | engine `SpecialTokenSplitter`, applied by the engine for every algorithm
@@ -83,9 +80,13 @@ its weight name maps (`nameMaps`, from `TransformerNameMaps` for Llama, Qwen and
 | `ModelFamily` enum, `ModelRegistry.detect`
 | `TransformersFamilies`, `GGUFModelInfo.identity`
 
-| `sk.ainet.apps.kllama.GGUFTokenizer` alias
-| `TokenizerFactory`
 |===
+
+`GGUFTokenizer`, its strategies (`BPEStrategy`, `SentencePieceStrategy`, `WordPieceStrategy`,
+`UnknownStrategy`), `TokenizerType`, `TokenizerStrategy` and the `sk.ainet.apps.kllama.GGUFTokenizer`
+alias are removed. Use `TokenizerFactory`: `fromGgufSource` in place of `fromRandomAccessSource` and
+`fromSource`, `fromTokenizerJsonString` in place of `fromTokenizerJson`. Token ids change to the
+reference ids where the legacy class differed.
 
 `HuggingFaceBPETokenizer` (no callers since 0.58) was removed in 0.59.0. The schedule for the
 rest moved by one minor in 0.59.0, 0.60.0, 0.61.0 and again in 0.62.0: the legacy classes stay at

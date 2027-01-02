@@ -535,7 +535,7 @@ fun main(args: Array<String>) {
             }
         }
 
-        // Dispatch to chat/agent/demo mode — works with any Tokenizer, not just GGUFTokenizer
+        // Dispatch to chat/agent/demo mode — works with any Tokenizer
         if (cliArgs.chatMode || cliArgs.agentMode || cliArgs.demoMode) {
             val metadata = ggufMetadata ?: hfMetadata ?: ModelMetadata()
             when {

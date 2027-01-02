@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **`GGUFTokenizer` is removed** (#608), a breaking change announced by its deprecation since 0.58 (SKEEP-006).
+  With it go `BPEStrategy`, `SentencePieceStrategy`, `WordPieceStrategy`, `UnknownStrategy`, `TokenizerType`,
+  `TokenizerStrategy` (all `llm-core`) and the alias `sk.ainet.apps.kllama.GGUFTokenizer` (`kllama`). Use
+  `TokenizerFactory`: `fromGgufSource(source)` in place of `fromRandomAccessSource` and `fromSource`,
+  `fromTokenizerJsonString(json)` in place of `fromTokenizerJson`. Token ids change to the reference ids where the
+  legacy class differed: on the pinned Hugging Face tokenizer files it matched 143 of 196 cases, the factory 177
+  (the other 19 are MiniLM padding). `NativeFunctionGemma` (androidNativeArm32), its last caller outside tests,
+  reads the tokenizer through `TokenizerFactory` now. `TokenizerJsonGoldenParityTest` replays one entry point.
+
 ### Added
 
 - **`FusedRopeOps`** (`transformer-core`): an optional interface of a `TensorOps` implementation that rotates

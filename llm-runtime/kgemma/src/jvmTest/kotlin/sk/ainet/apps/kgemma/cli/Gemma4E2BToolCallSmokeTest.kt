@@ -1,5 +1,6 @@
 package sk.ainet.apps.kgemma.cli
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.io.File
 import java.lang.management.BufferPoolMXBean
 import java.lang.management.ManagementFactory
@@ -20,7 +21,6 @@ import kotlinx.serialization.json.putJsonObject
 import sk.ainet.apps.kgemma.GemmaIngestion
 import sk.ainet.apps.kgemma.Gemma4LoadConfig
 import sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL
-import sk.ainet.apps.kllama.GGUFTokenizer
 import sk.ainet.apps.kllama.chat.AgentListener
 import sk.ainet.apps.kllama.chat.ChatSession
 import sk.ainet.apps.kllama.chat.ModelMetadata
@@ -168,7 +168,7 @@ class Gemma4E2BToolCallSmokeTest {
                 memDump("after-load")
 
                 val tokenizer = JvmRandomAccessSource.open(path.toString()).use { source ->
-                    GGUFTokenizer.fromRandomAccessSource(source)
+                    TokenizerFactory.fromGgufSource(source)
                 }
                 memDump("after-tokenizer")
 

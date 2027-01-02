@@ -1,5 +1,6 @@
 package sk.ainet.apps.kgemma.cli
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
@@ -7,7 +8,6 @@ import kotlin.test.Test
 import kotlinx.coroutines.runBlocking
 import sk.ainet.apps.kgemma.GemmaIngestion
 import sk.ainet.apps.kgemma.Gemma4LoadConfig
-import sk.ainet.apps.kllama.GGUFTokenizer
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.data.MemorySegmentTensorDataFactory
@@ -72,7 +72,7 @@ class Gemma4ReferenceParityDiagnostic {
                     randomAccessProvider = { JvmRandomAccessSource.open(path.toString()) }
                 )
                 val tokenizer = JvmRandomAccessSource.open(path.toString()).use { source ->
-                    GGUFTokenizer.fromRandomAccessSource(source)
+                    TokenizerFactory.fromGgufSource(source)
                 }
 
                 // Use llama.cpp's exact reference token sequence so any

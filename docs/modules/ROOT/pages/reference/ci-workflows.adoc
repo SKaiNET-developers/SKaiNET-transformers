@@ -19,8 +19,8 @@ leaves out, so that a green check is not read as more than it is.
 `tokenizer-goldens.yml`
 |A push to `main` or to a `release/**` branch. A pull request that changes the tokenizer code
 in `llm-core`, the files in `tests/tokenizer-goldens/` or the workflow itself. By hand.
-|Downloads the pinned Hugging Face tokenizer files and replays the golden cases through both
-Kotlin loaders.
+|Downloads the pinned Hugging Face tokenizer files and replays the golden cases through
+`TokenizerFactory`.
 
 |*IREE Android Native* +
 `iree-android-native.yml`

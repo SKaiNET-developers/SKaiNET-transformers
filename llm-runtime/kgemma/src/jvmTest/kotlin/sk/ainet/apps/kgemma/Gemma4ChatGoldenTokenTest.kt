@@ -1,6 +1,6 @@
 package sk.ainet.apps.kgemma
 
-import sk.ainet.apps.kllama.GGUFTokenizer
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.apps.kllama.chat.ChatMessage
 import sk.ainet.apps.kllama.chat.ChatRole
 import sk.ainet.apps.kllama.chat.Gemma4ChatTemplate
@@ -56,7 +56,7 @@ class Gemma4ChatGoldenTokenTest {
             println("[skip] set GEMMA4_E2B_GGUF_PATH and GEMMA4_PROBE=1"); return
         }
         KgemmaKernels.ensureInstalled()
-        val tokenizer = JvmRandomAccessSource.open(path).use { GGUFTokenizer.fromRandomAccessSource(it) }
+        val tokenizer = JvmRandomAccessSource.open(path).use { TokenizerFactory.fromGgufSource(it) }
         val memSeg = MemorySegmentTensorDataFactory()
         val ctx = CpuExecutionContext(tensorDataFactory = memSeg)
         try {
@@ -105,7 +105,7 @@ class Gemma4ChatGoldenTokenTest {
             println("[skip] set GEMMA4_E2B_GGUF_PATH and GEMMA4_PROBE=1"); return
         }
         KgemmaKernels.ensureInstalled()
-        val tokenizer = JvmRandomAccessSource.open(path).use { GGUFTokenizer.fromRandomAccessSource(it) }
+        val tokenizer = JvmRandomAccessSource.open(path).use { TokenizerFactory.fromGgufSource(it) }
         for ((label, cfg) in listOf(
             "packed(default)" to Gemma4LoadConfig(),
             "dense(DEQUANT_ALL)" to Gemma4LoadConfig(weightForm = sk.ainet.models.gemma.GEMMA_DEQUANTIZE_ALL),
@@ -144,7 +144,7 @@ class Gemma4ChatGoldenTokenTest {
         }
         KgemmaKernels.ensureInstalled()
 
-        val tokenizer = JvmRandomAccessSource.open(path).use { GGUFTokenizer.fromRandomAccessSource(it) }
+        val tokenizer = JvmRandomAccessSource.open(path).use { TokenizerFactory.fromGgufSource(it) }
 
         // 1) Tokenizer parity: our template's rendering must produce llama.cpp's ids.
         val rendered = Gemma4ChatTemplate().apply(
