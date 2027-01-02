@@ -164,11 +164,13 @@ native/build-iree-redecode.sh arm64-v8a --vulkan
 native/build-iree-redecode.sh armeabi-v7a --vulkan
 ----
 
-Both ABIs' `.so`s are checked into the module (`src/main/jniLibs/`).
-Regenerate them by re-running the script when the C source changes. The
+The libraries are not in git. `native/build-all.sh` builds all five for both ABIs
+and puts them into `src/main/jniLibs/<abi>/`, which git ignores. `native/jniLibs.sha256`
+records the SHA-256 of each library: after a change to a C source, rebuild, run
+`native/build-all.sh --update-checksums` and commit the sums with the source. The
 `IREE Android Native` workflow (see xref:reference/ci-workflows.adoc[CI Workflows])
-rebuilds them on pull requests that touch the sources or the libraries and fails
-if a committed library is not byte for byte what the sources build. `--link` targets required beyond the runtime default
+builds the libraries on pull requests that touch `native/` and for every release, and
+fails if one does not match its sum. `--link` targets required beyond the runtime default
 (`iree_runtime_unified`), because weights are external (see the graph
 contract above): `iree_modules_io_parameters_parameters`,
 `iree_io_parameter_index`, `iree_io_parameter_index_provider`,
