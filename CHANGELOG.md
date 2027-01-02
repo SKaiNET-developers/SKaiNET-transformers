@@ -13,6 +13,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`ResidentTurboQuantKVCache`** (`transformer-core`): a KV cache whose history stays in the backend's own
+  storage as TurboQuant codes. It is `TurboQuantKVCache` for a backend whose tensors do not live on the heap: a
+  step's keys and values are encoded where they were computed and the positions attention reads are decoded
+  there, so nothing is read back. The backend supplies the codec through the new optional interface
+  **`ResidentTurboQuantOps`** (allocate, encode, decode, copy, evaluate and release rows, held as
+  **`TurboQuantRows`**). Every row has the rotation `TurboQuantKVCache` gives it, so with the same seed and bits
+  both caches return the same rows. The cache grows by doubling, takes the sliding
+  window of its layer, and supports `snapshot` and `restore` without decoding.
+  `Module.useResidentTurboQuantKVCaches(preset)` installs it in a model, and `evaluateResidentState` covers it.
 - **`FusedRopeOps`** (`transformer-core`): an optional interface of a `TensorOps` implementation that rotates
   the pairs of a rotary position embedding in one operation. `RoPE` asks for it before it composes the rotation
   from `narrow`, `multiply`, `subtract`, `add` and `concat` (nine operations and two uploaded tables for every
