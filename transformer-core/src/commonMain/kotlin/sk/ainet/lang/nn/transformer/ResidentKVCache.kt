@@ -256,6 +256,22 @@ public class ResidentKVCache<T : DType, V>(
     }
 }
 
+/** The caches of this model that other layers read through a sharing cache. */
+internal fun Module<*, *>.sharedKVCaches(): Set<KVCache<*, *>> {
+    val shared = HashSet<KVCache<*, *>>()
+    fun visit(module: Module<*, *>) {
+        when (module) {
+            is SharedKVCache<*, *> -> shared += module.delegate
+            is SharedPositionalKVCache<*, *> -> shared += module.delegate
+            is PaddedSharedPositionalKVCache<*, *> -> shared += module.delegate
+            is OwnerReadOnlyKVCache<*, *> -> shared += module.delegate
+            else -> module.modules.forEach(::visit)
+        }
+    }
+    visit(this)
+    return shared
+}
+
 /**
  * Replaces the caches of this model that own their history ([AppendKVCache],
  * [SlidingWindowKVCache], [PositionalKVCache]) by [ResidentKVCache]s of the same size, each
@@ -269,17 +285,7 @@ public class ResidentKVCache<T : DType, V>(
  * @return the number of caches replaced
  */
 public fun <T : DType, V> Module<T, V>.useResidentKVCaches(): Int {
-    val shared = HashSet<KVCache<*, *>>()
-    fun visit(module: Module<*, *>) {
-        when (module) {
-            is SharedKVCache<*, *> -> shared += module.delegate
-            is SharedPositionalKVCache<*, *> -> shared += module.delegate
-            is PaddedSharedPositionalKVCache<*, *> -> shared += module.delegate
-            is OwnerReadOnlyKVCache<*, *> -> shared += module.delegate
-            else -> module.modules.forEach(::visit)
-        }
-    }
-    visit(this)
+    val shared = sharedKVCaches()
     var replaced = 0
     replaceKVCaches { layer, old ->
         val owns = old is AppendKVCache || old is SlidingWindowKVCache || old is PositionalKVCache
@@ -294,8 +300,8 @@ public fun <T : DType, V> Module<T, V>.useResidentKVCaches(): Int {
 }
 
 /**
- * Runs what the backend has deferred for the [ResidentKVCache]s of this model, all layers in
- * one call. Call it once per forward step, after the step.
+ * Runs what the backend has deferred for the [ResidentKVCache]s and
+ * [ResidentTurboQuantKVCache]s of this model, all layers in one call. Call it once per forward step, after the step.
  *
  * A backend that defers work computes a step when one of its results is read. A loop that
  * feeds a prompt token by token reads nothing, so without this every step would hang on the
@@ -303,11 +309,16 @@ public fun <T : DType, V> Module<T, V>.useResidentKVCaches(): Int {
  * was read, and on a backend that computes at once, this finds nothing to do.
  */
 public fun Module<*, *>.evaluateResidentState(ctx: ExecutionContext) {
-    val resident = ctx.ops as? ResidentTensorOps ?: return
     val tensors = ArrayList<Tensor<*, *>>()
+    val rows = ArrayList<TurboQuantRows>()
     fun visit(module: Module<*, *>) {
-        if (module is ResidentKVCache<*, *>) tensors += module.residentTensors() else module.modules.forEach(::visit)
+        when (module) {
+            is ResidentKVCache<*, *> -> tensors += module.residentTensors()
+            is ResidentTurboQuantKVCache<*, *> -> rows += module.residentRows()
+            else -> module.modules.forEach(::visit)
+        }
     }
     visit(this)
-    if (tensors.isNotEmpty()) resident.evaluate(tensors)
+    if (tensors.isNotEmpty()) (ctx.ops as? ResidentTensorOps)?.evaluate(tensors)
+    if (rows.isNotEmpty()) (ctx.ops as? ResidentTurboQuantOps)?.evaluateRows(rows)
 }
