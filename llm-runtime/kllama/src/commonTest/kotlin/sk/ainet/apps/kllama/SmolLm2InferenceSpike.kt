@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import kotlinx.coroutines.test.runTest
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -35,7 +36,7 @@ expect fun readEnv(name: String): String?
  * `OptimizedLLMRuntime(DIRECT)` — which is the only Llama loader that honors
  * the engine loader's keep-packed default (packed block
  * tensor data since engine 0.49.0). The tokenizer is read from the GGUF's own
- * metadata (`GGUFTokenizer.fromSource`), so only the model path is needed.
+ * metadata (`TokenizerFactory.fromGgufSource`), so only the model path is needed.
  *
  * Gated: skips cleanly unless `SMOLLM2_MODEL` points at an existing `.gguf`.
  * Knobs: `SMOLLM2_QUANT` = `native` (default) | `dequant`; `SMOLLM2_STEPS`
@@ -79,9 +80,7 @@ class SmolLm2InferenceSpike {
         installPlatformNativeKernels()
         val ctx = CpuExecutionContext()
 
-        val tokenizer = GGUFTokenizer.fromSource(
-            SystemFileSystem.source(Path(modelPath)).buffered()
-        )
+        val tokenizer = (sk.ainet.io.openRandomAccessSource(modelPath) ?: error("could not open the GGUF for random access")).use { TokenizerFactory.fromGgufSource(it) }
 
         // Use the RandomAccessSource (streaming) overload: it keeps packed
         // quant weights packed under NATIVE_OPTIMIZED, whereas the

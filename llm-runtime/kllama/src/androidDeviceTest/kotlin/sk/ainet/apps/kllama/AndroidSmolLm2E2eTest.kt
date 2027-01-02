@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -100,7 +101,7 @@ class AndroidSmolLm2E2eTest {
             // on the ART heap — instant OOM on a standard app heap, and the
             // exact failure mode the mobile field report described. The
             // streaming path reads metadata only.
-            val tokenizer = GGUFTokenizer.fromRandomAccessSource(
+            val tokenizer = TokenizerFactory.fromGgufSource(
                 openRandomAccessSource(modelPath)
                     ?: error("openRandomAccessSource returned null on Android")
             )

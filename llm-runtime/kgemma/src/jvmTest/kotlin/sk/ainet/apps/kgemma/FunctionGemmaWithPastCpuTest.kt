@@ -1,7 +1,7 @@
 package sk.ainet.apps.kgemma
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import kotlinx.coroutines.runBlocking
-import sk.ainet.apps.kllama.GGUFTokenizer
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.JvmRandomAccessSource
 import sk.ainet.lang.tensor.Shape
@@ -41,7 +41,7 @@ class FunctionGemmaWithPastCpuTest {
         FunctionGemmaFixture.assumeRealCheckpointRunnable()
         runBlocking {
             val ctx = CpuExecutionContext.create()
-            val tok = GGUFTokenizer.fromRandomAccessSource(JvmRandomAccessSource.open(gguf))
+            val tok = TokenizerFactory.fromGgufSource(JvmRandomAccessSource.open(gguf))
             val weights = GemmaWeightLoader(
                 randomAccessProvider = { JvmRandomAccessSource.open(gguf) },
                 weightForm = GEMMA_DEQUANTIZE_ALL,

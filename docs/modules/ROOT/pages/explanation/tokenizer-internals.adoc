@@ -1,5 +1,5 @@
 = Tokenizer Internals
-:description: Where tokenization happens since 0.58, what this repository still owns, and why the legacy GGUFTokenizer is deprecated rather than fixed.
+:description: Where tokenization happens since 0.58, what this repository still owns, and why the legacy GGUFTokenizer was removed rather than fixed.
 
 == One stack, in the engine
 
@@ -35,9 +35,12 @@ Every `added_tokens` entry is matched atomically before pre-tokenization, specia
 behaviour the runtimes rely on); `encode(text, addSpecialTokens = true)` applies the checkpoint's
 `add_bos_token` / `add_eos_token` policy.
 
-== Why the legacy class is deprecated, not fixed
+== Why the legacy class was removed, not fixed
 
-Forwarding `GGUFTokenizer` to the engine silently would change token ids under consumers that
-changed no code; a loud deprecation is better than a quiet behaviour change. The class keeps its
-behaviour at WARNING level in 0.58 and 0.59, ERROR in 0.60, and is removed in 0.61. Goldens recorded
-against it must be re-recorded from the reference library before a call site migrates.
+Forwarding `GGUFTokenizer` to the engine silently would have changed token ids under consumers
+that changed no code; a loud deprecation was better than a quiet behaviour change. The class kept
+its behaviour while it was deprecated (from 0.58) and is removed now, together with its four
+strategies, `TokenizerType`, `TokenizerStrategy` and the `sk.ainet.apps.kllama.GGUFTokenizer`
+alias. On the pinned Hugging Face tokenizer files it matched the reference ids on 143 of 196
+cases, `TokenizerFactory.fromTokenizerJsonString` on 177 (the other 19 are MiniLM padding).
+Goldens recorded against the legacy class must be re-recorded from the reference library.

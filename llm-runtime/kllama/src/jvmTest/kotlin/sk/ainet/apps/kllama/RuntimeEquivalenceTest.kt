@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import kotlin.math.abs
 import kotlin.test.Test
 import org.junit.jupiter.api.Tag
@@ -187,7 +188,7 @@ class RuntimeEquivalenceTest {
             val ctx = CpuExecutionContext()
 
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
 
             val prompts = listOf(

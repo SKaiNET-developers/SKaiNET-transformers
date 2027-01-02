@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.lang.foreign.Arena
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -141,7 +142,7 @@ class SmolLM2ToolCallSmokeTest {
                 )
 
                 val tokenizer = JvmRandomAccessSource.open(path.toString()).use { source ->
-                    GGUFTokenizer.fromRandomAccessSource(source)
+                    TokenizerFactory.fromGgufSource(source)
                 }
 
                 val metadata = ModelMetadata(

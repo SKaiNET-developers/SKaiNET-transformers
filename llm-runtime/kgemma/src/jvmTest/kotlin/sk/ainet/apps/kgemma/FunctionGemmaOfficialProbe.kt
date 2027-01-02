@@ -75,7 +75,7 @@ class FunctionGemmaOfficialProbe {
         val buf = logits.data.copyToFloatArray()
         val top5 = buf.toList().mapIndexed { i, v -> i to v }.sortedByDescending { it.second }.take(5)
         println("OURS top-5 after ${referenceIds.size} reference prompt tokens:")
-        val tok = sk.ainet.apps.kllama.GGUFTokenizer.fromRandomAccessSource(
+        val tok = sk.ainet.apps.llm.tokenizer.TokenizerFactory.fromGgufSource(
             sk.ainet.io.JvmRandomAccessSource.open(gguf)
         )
         for ((id, score) in top5) {

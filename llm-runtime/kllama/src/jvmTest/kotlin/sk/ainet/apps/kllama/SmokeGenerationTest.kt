@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.Tag
@@ -33,7 +34,7 @@ class SmokeGenerationTest {
 
             println("Loading tokenizer...")
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
 
             println("Loading model (new DSL path)...")

@@ -1,17 +1,12 @@
-@file:Suppress("DEPRECATION") // androidNativeArm32 has no pread-backed RandomAccessSource yet, so the
-// GGUF-embedded tokenizer is still read with the legacy streaming parser (SKEEP-006 follow-up).
-
 package sk.ainet.apps.kgemma
 
 import kotlinx.coroutines.runBlocking
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
 import sk.ainet.apps.llm.InferenceRuntime
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
-import sk.ainet.apps.llm.tokenizer.GGUFTokenizer
+import sk.ainet.apps.llm.Tokenizer
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.io.openRandomAccessSource
 import sk.ainet.lang.types.BF16
@@ -30,8 +25,7 @@ import kotlin.random.Random
  * androidNativeArm32's [FunctionGemma]: identical contract (`fromGguf(path).call(text)`),
  * same `gemmaNetwork()` DSL + `CpuExecutionContext` as the JVM facade — only the
  * file-access layer differs, because `JvmRandomAccessSource`/`java.io.File` don't exist
- * here. Tokenizer loading mirrors [sk.ainet.transformers.gemma.iree.GemmaKvDecoder]'s own
- * native GGUF read (`SystemFileSystem`/`kotlinx-io`); weight loading uses
+ * here. Tokenizer and weight loading both use
  * `sk.ainet.io.openRandomAccessSource` — POSIX `pread` via
  * `Posix32PreadRandomAccessSource` on this 32-bit target (see that class's own doc for why
  * it isn't the same implementation the 64-bit natives share).
@@ -41,7 +35,7 @@ import kotlin.random.Random
  */
 public class NativeFunctionGemma private constructor(
     private val runtime: InferenceRuntime<FP32>,
-    private val tokenizer: GGUFTokenizer,
+    private val tokenizer: Tokenizer,
     private val bos: Int,
     private val eot: Int,
     private val eos: Int,
@@ -66,7 +60,8 @@ public class NativeFunctionGemma private constructor(
 
     public companion object {
         public fun fromGguf(gguf: String, partialRotary: Float = 1.0f): NativeFunctionGemma = runBlocking {
-            val tok = GGUFTokenizer.fromSource(SystemFileSystem.source(Path(gguf)).buffered())
+            val tok = (openRandomAccessSource(gguf) ?: error("could not open $gguf for random access (pread failed?)"))
+                .use { TokenizerFactory.fromGgufSource(it) }
             val ctx = CpuExecutionContext.create()
             val weights = GemmaWeightLoader(
                 randomAccessProvider = {
@@ -89,7 +84,7 @@ public class NativeFunctionGemma private constructor(
                 runtime = runtime,
                 tokenizer = tok,
                 bos = tok.bosTokenId,
-                eot = tok.encode("<end_of_turn>").single(),
+                eot = tok.vocabulary.tokenToId("<end_of_turn>") ?: tok.encode("<end_of_turn>").single(),
                 eos = tok.eosTokenId,
             )
         }

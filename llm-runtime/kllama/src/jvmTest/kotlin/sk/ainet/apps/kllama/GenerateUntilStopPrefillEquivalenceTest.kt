@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.random.Random
@@ -70,7 +71,7 @@ class GenerateUntilStopPrefillEquivalenceTest {
         }
         runBlocking {
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
             val promptTokens = tokenizer.encode("The capital of France is")
             val maxTokens = 12
@@ -94,7 +95,7 @@ class GenerateUntilStopPrefillEquivalenceTest {
         }
         runBlocking {
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
             val promptTokens = tokenizer.encode("The capital of France is Paris and")
             val maxTokens = 8

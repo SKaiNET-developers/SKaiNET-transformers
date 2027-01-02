@@ -1,5 +1,6 @@
 package sk.ainet.apps.kllama
 
+import sk.ainet.apps.llm.tokenizer.TokenizerFactory
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.test.Test
@@ -61,7 +62,7 @@ class BatchedPrefillEquivalenceTest {
             // Tokenizer is loaded but the integer prompt is what we feed.
             val ctx = CpuExecutionContext()
             val tokenizer = JvmRandomAccessSource.open(MODEL_PATH.toString()).use { source ->
-                GGUFTokenizer.fromRandomAccessSource(source)
+                TokenizerFactory.fromGgufSource(source)
             }
             val prompt = "The capital of France is"
             val promptTokens = tokenizer.encode(prompt)

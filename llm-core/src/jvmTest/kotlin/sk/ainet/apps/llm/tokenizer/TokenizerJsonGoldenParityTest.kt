@@ -15,14 +15,12 @@ import sk.ainet.frontend.UnsupportedFrontEndException
  * Run :llm-core:downloadTokenizerGoldenFixtures first or set TOKENIZER_GOLDEN_FIXTURES_DIR.
  * Only an absent default cache skips. A partial or explicitly configured cache must be complete.
  *
- * A case may have expectedToFail = {"GGUFTokenizer.fromTokenizerJson": "<issue URL>"}
- * or the corresponding TokenizerFactory.fromTokenizerJsonString key. Only an ID mismatch
- * is expected. Remove the marker when the case matches. Exceptions never count as a mismatch.
+ * A case may have expectedToFail = {"TokenizerFactory.fromTokenizerJsonString": "<issue URL>"}.
+ * The only mismatch a marker may cover is fixed right padding that the factory leaves out.
+ * Remove the marker when the case matches. Exceptions never count as a mismatch.
  */
-@Suppress("DEPRECATION")
 class TokenizerJsonGoldenParityTest {
     private val factory = "TokenizerFactory.fromTokenizerJsonString"
-    private val legacy = "GGUFTokenizer.fromTokenizerJson"
 
     private data class RightPadding(val length: Int, val id: Int) {
         // No case in this corpus ends with a literal pad token.
@@ -115,14 +113,13 @@ class TokenizerJsonGoldenParityTest {
             val padding by lazy { rightPadding(json) }
             val cases = golden.getValue("cases").jsonArray
             require(cases.isNotEmpty())
-            for (entry in listOf(factory, legacy)) {
+            run {
+                val entry = factory
                 val tokenizer: Tokenizer = try {
-                    if (entry == factory) {
-                        loadFactory(golden) { TokenizerFactory.fromTokenizerJsonString(json) } ?: continue
-                    } else GGUFTokenizer.fromTokenizerJson(json)
+                    loadFactory(golden) { TokenizerFactory.fromTokenizerJsonString(json) } ?: return@run
                 } catch (e: Exception) {
                     failures += "$family $entry load: $e"
-                    continue
+                    return@run
                 }
                 var matched = 0
                 var known = 0
@@ -132,7 +129,7 @@ class TokenizerJsonGoldenParityTest {
                     val expected = row.getValue("ids").jsonArray.map { it.jsonPrimitive.int }.toIntArray()
                     val markers = row["expectedToFail"]?.jsonObject.orEmpty()
                     require(markers.all { (key, value) ->
-                        key in listOf(factory, legacy) && value.jsonPrimitive.content.startsWith("https://")
+                        key == factory && value.jsonPrimitive.content.startsWith("https://")
                     }) { "$family[$index] invalid expectedToFail" }
                     val issue = markers[entry]
                     val label = "$family[$index] $entry text=${row["text"]}"
@@ -146,12 +143,11 @@ class TokenizerJsonGoldenParityTest {
                     when {
                         same && issue != null -> failures += "$label now passes, remove expectedToFail $issue"
                         same -> matched++
-                        issue != null && entry == factory -> {
+                        issue != null -> {
                             if (padding?.missingFrom(expected, actual) == true) known++
                             else failures += "$label differs beyond padding: expected=${row["ids"]} " +
                                 "tokens=${row["tokens"]} actual=${actual.contentToString()}"
                         }
-                        issue != null -> known++
                         else -> failures += "$label expected=${row["ids"]} tokens=${row["tokens"]} actual=${actual.contentToString()}"
                     }
                 }

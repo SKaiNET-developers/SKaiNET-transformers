@@ -58,7 +58,7 @@ kotlin {
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.skainet.backend.cpu)
-                // GGUFTokenizer for the vmfb greedy-parity test prompt/decode.
+                // TokenizerFactory for the vmfb greedy-parity test prompt/decode.
                 implementation(project(":llm-core"))
                 implementation(libs.kotlinx.io.core)
             }

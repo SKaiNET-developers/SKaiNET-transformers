@@ -62,8 +62,9 @@ A runner creates one `ChatSession` and gets chat, agent, and demo modes for free
 Instead of if/else chains in each CLI to determine which loader to use, `ModelRegistry.detect(architecture)` returns a `ModelFamily` enum with capabilities (tool calling support, chat template family).
 The unified `skainet` CLI uses this to load any GGUF model without architecture-specific flags.
 
-=== GGUFTokenizer in llm-core
+=== The tokenizer entry point in llm-core
 
-Moving `GGUFTokenizer` from `kllama` to `llm-core` was essential.
-Every runner needed it, but depending on `kllama` just for the tokenizer created circular dependency pressure.
-The `TokenizerFactory` in `llm-core` provides a clean entry point.
+The GGUF tokenizer first lived in `kllama`. Every runner needed it, and depending on `kllama`
+just for the tokenizer created circular dependency pressure, so it moved to `llm-core`.
+That class (`GGUFTokenizer`) is removed now; `TokenizerFactory` in `llm-core` is the entry
+point, backed by the engine's tokenizers.

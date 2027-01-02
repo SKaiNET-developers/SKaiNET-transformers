@@ -1,6 +1,6 @@
 name: Tokenizer Goldens
 
-# Replays the pinned Hugging Face tokenizer cases through both Kotlin loaders
+# Replays the pinned Hugging Face tokenizer cases through TokenizerFactory
 # (TokenizerJsonGoldenParityTest). "Build & Test" compiles and runs the same
 # test, but without the tokenizer files it prints a skip notice and passes.
 # This workflow downloads the files, so the replay really runs.
